@@ -16,3 +16,12 @@ Invoke-RestMethod "$api/$($job.id)"
 ```
 
 Run `dotnet test src/AIShiftImporter.slnx` for offline tests and `pwsh src/build/verify-rules.ps1` for build rule probes.
+
+## Operator workspace
+
+Open [AIShiftImporter](http://localhost:5176) and import [operations-week.csv](samples/operations-week.csv).
+Select December 7, 2026 in the date picker to see the shifts.
+
+![Weekly shift schedule](docs/images/schedule.png)
+
+The **Review queue** keeps the original file and incomplete rows together. **Import history** shows the processing method and the evidence behind each decision.
