@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.IO.Compression;
+using System.Net.Mime;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -27,7 +28,7 @@ internal sealed class Document
                 var names = document._sheets.Keys.ToArray();
                 trace.Add(new("table_list", string.Join(", ", names)));
                 var index = JsonSerializer.Serialize(new { sheets = names });
-                document.Content = [new { type = "input_text", text = index }];
+                document.Content = [new { type = TEXT_INPUT, text = index }];
                 break;
             case ".jpg":
             case ".jpeg":
@@ -38,7 +39,7 @@ internal sealed class Document
                     throw new InvalidDataException();
                 }
 
-                var mime = png ? "image/png" : "image/jpeg";
+                var mime = png ? MediaTypeNames.Image.Png : MediaTypeNames.Image.Jpeg;
                 trace.Add(new("inspect_image", $"Roster image · {mime}"));
                 document.Content = [new
                 {
@@ -54,7 +55,7 @@ internal sealed class Document
 
                 trace.Add(new("read_file", $"Read the full text · {text.Length} characters"));
                 document.Source = text;
-                document.Content = [new { type = "input_text", text }];
+                document.Content = [new { type = TEXT_INPUT, text }];
                 break;
         }
 
@@ -143,6 +144,7 @@ internal sealed class Document
         _ => Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty
     };
 
+    private const string TEXT_INPUT = "input_text";
     private const int MAX_EXPANDED_BYTES = 32 * 1024 * 1024;
     private const int MAX_CHARS = 16000;
     private const int MAX_SHEETS = 6;

@@ -64,6 +64,29 @@ public sealed class AgentTests
     }
 
     [Fact]
+    public async Task EmployeeNamesStayInTheLocalTraceAsync()
+    {
+        var script = new Script([
+            ("lookup_employees", new { ids = new[] { "E104", "E104", "E999" } }),
+            ("submit_roster", new { issue = "Unknown number", evidence = "Note", rows = Array.Empty<Draft>() })
+        ]);
+        using var http = new HttpClient(script);
+        var agent = new RosterAgent(http, Options.Create(new AgentOptions { ApiKey = "test" }),
+            new DirectoryStub(), new Ledger());
+        var job = new Job(Guid.NewGuid(), 1, new("note.txt", "E104 and E999"u8.ToArray()));
+        List<Evidence> trace = [];
+
+        var result = await agent.ExtractAsync(job, trace, CancellationToken.None);
+
+        Assert.Contains("E999", result.Issue);
+        Assert.Contains(trace, step => step.Action == "lookup_employees" && step.Detail.Contains("E104 — Name"));
+        var output = JsonSerializer.Deserialize<JsonElement>(script.LastToolResult!);
+        Assert.Equal(2, output.EnumerateObject().Count());
+        Assert.Equal("E104", Assert.Single(output.GetProperty("found").EnumerateArray()).GetString());
+        Assert.Equal("E999", Assert.Single(output.GetProperty("missing").EnumerateArray()).GetString());
+    }
+
+    [Fact]
     public async Task MissingDirectoryEntryBlocksCompletionAsync()
     {
         var result = await RunAsync("duty.txt", [],
@@ -176,7 +199,9 @@ public sealed class AgentTests
             Assert.Equal(1 + 2 * _index, input.GetArrayLength());
             if (_index > 0)
             {
-                Assert.Equal("function_call_output", input[input.GetArrayLength() - 1].GetProperty("type").GetString());
+                var previous = input[input.GetArrayLength() - 1];
+                Assert.Equal("function_call_output", previous.GetProperty("type").GetString());
+                LastToolResult = previous.GetProperty("output").GetString();
             }
 
             var (name, args) = _calls[_index++];
@@ -194,6 +219,8 @@ public sealed class AgentTests
                 })
             };
         }
+
+        internal string? LastToolResult { get; private set; }
 
         private readonly (string Name, object Args)[] _calls;
         private int _index;
