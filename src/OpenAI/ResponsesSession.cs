@@ -47,7 +47,16 @@ internal sealed class ResponsesSession : IRosterSession
         using var response = await client.SendAsync(request, ct);
         response.EnsureSuccessStatusCode();
         await using var body = await response.Content.ReadAsStreamAsync(ct);
-        var decoded = await _decoder.DecodeAsync(body, ct);
+        DecodedResponse decoded;
+        try
+        {
+            decoded = await _decoder.DecodeAsync(body, ct);
+        }
+        catch (JsonException error)
+        {
+            throw new ProcessingException(ProcessingFault.ModelResponse, error);
+        }
+
         _input.AddRange(decoded.Output.Cast<object>());
         _callId = decoded.CallId;
         return decoded.Step;

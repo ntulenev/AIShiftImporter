@@ -23,7 +23,15 @@ public sealed class ModelUsageRecorder : IModelUsageRecorder
     {
         var usage = new TokenUsage(job.Id, job.Attempt, turn, _model, step.Tokens);
         using var write = new CancellationTokenSource(_writeTimeout);
-        await _ledger.RecordAsync(usage, write.Token);
+        try
+        {
+            await _ledger.RecordAsync(usage, write.Token);
+        }
+        catch (Exception error)
+        {
+            throw new ProcessingException(ProcessingFault.Accounting, error);
+        }
+
         string tokens = usage.Tokens.Total?.ToString() ?? "Unreported";
         job.Trace.Append(new($"Step {turn.Value} · {_model}", $"{step.Label} · {tokens} tokens"));
     }

@@ -11,6 +11,36 @@ namespace Importer.Tests;
 [Trait("Category", "Unit")]
 public sealed class ImportProcessorTests
 {
+    [Theory]
+    [InlineData(ProcessingFault.Directory, "Employee lookup failed.")]
+    [InlineData(ProcessingFault.Accounting, "Token usage could not be saved.")]
+    [InlineData(ProcessingFault.ModelResponse, "Invalid model response.")]
+    public async Task AdapterFailuresKeepTheirOriginAsync(ProcessingFault fault, string issue)
+    {
+        var job = CreateJob(1);
+        _reader.Setup(r => r.ReadAsync(job, It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new ProcessingException(fault, new TimeoutException("private data")));
+
+        var result = await ProcessAsync(job, []);
+
+        result.Issue.Should().Be(issue);
+        result.Stage.Should().Be(Stage.Failed);
+        _logger.Entries.Single().Message.Should().NotContain("private data");
+    }
+
+    [Fact]
+    public async Task InternalErrorsAreNotAttributedToTheModelAsync()
+    {
+        var job = CreateJob(1);
+        _reader.Setup(r => r.ReadAsync(job, It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("private data"));
+
+        var result = await ProcessAsync(job, []);
+
+        result.Method.Should().Be(ImportMethod.Worker);
+        result.Issue.Should().Be("Import processing failed.");
+    }
+
     [Fact]
     public async Task LastAllowedAttemptCanStillPublishAsync()
     {
@@ -60,7 +90,7 @@ public sealed class ImportProcessorTests
 
     [Theory]
     [InlineData(true, "Processing timed out.")]
-    [InlineData(false, "Processing or model request failed.")]
+    [InlineData(false, "Model request failed.")]
     public async Task DistinguishesProcessingDeadlineFromModelFailureAsync(bool timeout, string reason)
     {
         var job = CreateJob(1);
@@ -79,7 +109,7 @@ public sealed class ImportProcessorTests
         var result = await ProcessAsync(job, []);
 
         result.Stage.Should().Be(Stage.Failed);
-        result.Method.Should().Be(ImportMethod.Agent);
+        result.Method.Should().Be(timeout ? ImportMethod.Worker : ImportMethod.Agent);
         result.Issue.Should().Be(reason);
         result.Audit().Should().NotContain(e => e.Detail.Contains("Provider diagnostics"));
         var warning = _logger.Entries.Should().ContainSingle().Which;

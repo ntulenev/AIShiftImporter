@@ -18,7 +18,16 @@ public sealed class LookupEmployeesTool : ILookupEmployeesTool
     public async Task ExecuteAsync(LookupEmployees command, string label, RosterToolContext context,
         IEmployeeReply reply, CancellationToken ct)
     {
-        var matches = await _directory.LookupAsync(command.Numbers, ct);
+        System.Collections.Immutable.ImmutableArray<Employee> matches;
+        try
+        {
+            matches = await _directory.LookupAsync(command.Numbers, ct);
+        }
+        catch (Exception error) when (!ct.IsCancellationRequested)
+        {
+            throw new ProcessingException(ProcessingFault.Directory, error);
+        }
+
         var missing = context.Evidence.RecordLookup(command.Numbers, matches);
         var labels = matches.Select(employee => $"{employee.Id} — {employee.Name}")
             .Concat(missing.Select(number => $"{number} — not found"));
