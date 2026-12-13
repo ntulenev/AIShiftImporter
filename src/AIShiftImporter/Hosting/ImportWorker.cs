@@ -10,7 +10,7 @@ internal sealed class ImportWorker : BackgroundService
     /// <param name="scopes">Creates one processor scope per attempt.</param>
     /// <param name="clock">Clock for idle polling.</param>
     /// <param name="logger">Host diagnostic log.</param>
-    public ImportWorker(IImportQueue queue, IServiceScopeFactory scopes, IWorkerClock clock,
+    public ImportWorker(IJobClaimer queue, IServiceScopeFactory scopes, IPollDelay clock,
         ILogger<ImportWorker> logger)
     {
         ArgumentNullException.ThrowIfNull(logger);
@@ -47,8 +47,8 @@ internal sealed class ImportWorker : BackgroundService
         }
     }
 
-    private readonly IImportQueue _queue;
+    private readonly IJobClaimer _queue;
     private readonly IServiceScopeFactory _scopes;
-    private readonly IWorkerClock _clock;
+    private readonly IPollDelay _clock;
     private readonly ILogger<ImportWorker> _logger;
 }

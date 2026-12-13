@@ -13,7 +13,7 @@ public sealed class ImportProcessor : IImportProcessor
     /// <param name="publisher">Commits a decision only for the current lease.</param>
     /// <param name="clock">Starts a deadline for document processing.</param>
     /// <param name="logger">Diagnostics for processing failures.</param>
-    public ImportProcessor(IRosterReader reader, IImportPublisher publisher, IWorkerClock clock,
+    public ImportProcessor(IRosterReader reader, IImportPublisher publisher, IProcessingTimeout clock,
         ILogger<ImportProcessor> logger)
     {
         ArgumentNullException.ThrowIfNull(logger);
@@ -57,6 +57,6 @@ public sealed class ImportProcessor : IImportProcessor
     private const int MAX_ATTEMPTS = 3;
     private readonly IRosterReader _reader;
     private readonly IImportPublisher _publisher;
-    private readonly IWorkerClock _clock;
+    private readonly IProcessingTimeout _clock;
     private readonly ILogger<ImportProcessor> _logger;
 }

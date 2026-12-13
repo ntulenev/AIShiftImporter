@@ -6,7 +6,7 @@ using Npgsql;
 namespace AIShiftImporter.Persistence;
 
 /// <summary>Reads employee records for the agent, calendar and publisher.</summary>
-public sealed class PostgresDirectory : IPostgresDirectory, IEmployeeDirectory
+public sealed class PostgresDirectory : ICalendarDirectory, IPublicationDirectory, IEmployeeDirectory
 {
     /// <summary>Uses the shared pool for standalone agent lookups.</summary>
     /// <param name="pool">PostgreSQL connection pool.</param>

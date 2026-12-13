@@ -6,7 +6,7 @@ namespace AIShiftImporter.Routing;
 /// <summary>Queues a validated attachment and returns its polling location.</summary>
 internal static class UploadEndpoint
 {
-    internal static async Task<IResult> HandleAsync(HttpRequest request, IUploadReader reader, IImportQueue queue,
+    internal static async Task<IResult> HandleAsync(HttpRequest request, IUploadReader reader, IImportInbox queue,
         CancellationToken ct)
     {
         var result = await reader.ReadAsync(request, ct);

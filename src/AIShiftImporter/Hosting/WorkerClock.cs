@@ -3,7 +3,7 @@ using AIShiftImporter.Abstractions;
 namespace AIShiftImporter.Hosting;
 
 /// <summary>Uses the system clock for idle polling and per-file timeouts.</summary>
-internal sealed class WorkerClock : IWorkerClock
+internal sealed class WorkerClock : IPollDelay, IProcessingTimeout
 {
     /// <inheritdoc />
     public Task WaitForPollAsync(CancellationToken ct) => Task.Delay(_pollInterval, TimeProvider.System, ct);

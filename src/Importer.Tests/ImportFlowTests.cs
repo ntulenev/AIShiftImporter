@@ -174,7 +174,7 @@ public sealed class ImportFlowTests
         await host.InitializeSchemaAsync();
         using var client = host.CreateClient();
         var publisher = host.Services.GetRequiredService<IImportPublisher>();
-        var queries = host.Services.GetRequiredService<IImportQueries>();
+        var queries = host.Services.GetRequiredService<IImportDetails>();
         var db = host.Services.GetRequiredService<IPostgresPool>();
         var ct = CancellationToken.None;
         // Simulate a worker which has already claimed a job but stopped before writing a result.
