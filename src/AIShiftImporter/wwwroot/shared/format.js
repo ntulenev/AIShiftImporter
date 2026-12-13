@@ -23,7 +23,7 @@ export const esc = (val) =>
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;')
     .replaceAll("'", '&#39;');
-/** @param {import('./api/contracts.js').Stage} stage */
+/** @param {import('../api/contracts.js').Stage} stage */
 export const badge = (stage) => `<span class="badge ${esc(stage)}">${esc(types[stage])}</span>`;
 /** @param {string} name */
 export const method = (name) => `${name === 'agent' ? icon('spark') : ''}${methods[name] || 'Queued'}`;

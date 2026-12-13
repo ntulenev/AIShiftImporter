@@ -1,6 +1,6 @@
-import { bindSelectors } from './shared/dom.js';
+import { bindSelectors } from '../shared/dom.js';
 
-/** @import { DailyUsage } from './api/contracts.js' */
+/** @import { DailyUsage } from '../api/contracts.js' */
 const format = new Intl.NumberFormat('en-US');
 const date = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
 /** @param {string} value */

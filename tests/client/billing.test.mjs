@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createBilling } from '../../src/AIShiftImporter/wwwroot/billing.js';
+import { createBilling } from '../../src/AIShiftImporter/wwwroot/billing/billing-page.js';
 
 function setup(t) {
   t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2027-01-02T00:05:00Z') });

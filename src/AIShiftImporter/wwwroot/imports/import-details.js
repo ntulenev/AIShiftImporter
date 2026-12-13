@@ -1,9 +1,9 @@
-import { icon } from './icons.js';
-import { esc, badge, method, stamp } from './format.js';
+import { icon } from '../shared/icons.js';
+import { esc, badge, method, stamp } from '../shared/format.js';
 
-import { bindSelectors, message } from './shared/dom.js';
+import { bindSelectors, message } from '../shared/dom.js';
 
-/** @import { Draft, Employee, ImportResponse } from './api/contracts.js' */
+/** @import { Draft, Employee, ImportResponse } from '../api/contracts.js' */
 /**
  * @param {Partial<Draft>} row
  * @param {Employee[]} staff
@@ -44,7 +44,7 @@ async function loadPreview(pre, read) {
 
 /**
  * @param {{detail:HTMLDialogElement, job:ImportResponse, employees:Employee[],
- *   imports:import('./api/imports-api.js').ImportsApi, confirm:(message:string)=>boolean,
+ *   imports:import('../api/imports-api.js').ImportsApi, confirm:(message:string)=>boolean,
  *   isCurrent:()=>boolean, toast:(message:string)=>void, refresh:()=>void, jump:(day:string)=>void}} options
  */
 export function renderDetail({ detail, job, employees, imports, confirm, isCurrent, toast, refresh, jump }) {

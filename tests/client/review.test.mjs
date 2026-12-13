@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { setImmediate } from 'node:timers/promises';
 import test from 'node:test';
-import { renderDetail } from '../../src/AIShiftImporter/wwwroot/review.js';
+import { renderDetail } from '../../src/AIShiftImporter/wwwroot/imports/import-details.js';
 
 import { createHttpClient } from '../../src/AIShiftImporter/wwwroot/api/http-client.js';
 import { createImportsApi } from '../../src/AIShiftImporter/wwwroot/api/imports-api.js';
