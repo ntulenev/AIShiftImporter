@@ -14,19 +14,4 @@ namespace AIShiftImporter.Models;
 /// <param name="Rows">Proposed or accepted data in the detail view.</param>
 /// <param name="Trace">Decision history in the detail view.</param>
 public sealed record Import(Guid Id, string Name, DateTime CreatedAt, DateTime UpdatedAt, Stage Stage,
-    string Method, int Count, string? Issue, ImmutableArray<Draft> Rows, ImmutableArray<Evidence> Trace)
-{
-    /// <summary>Gets the three-state external polling contract.</summary>
-    public string Status => Stage switch
-    {
-        Stage.Processing => IN_PROGRESS,
-        Stage.Imported => "ok",
-        _ => "failed"
-    };
-
-    /// <summary>Gets whether the operator can still resolve the job.</summary>
-    public bool Pending => Stage == Stage.Pending;
-
-    /// <summary>Polling status for both newly accepted and leased imports.</summary>
-    public const string IN_PROGRESS = "in_progress";
-}
+    string Method, int Count, string? Issue, ImmutableArray<Draft> Rows, ImmutableArray<Evidence> Trace);

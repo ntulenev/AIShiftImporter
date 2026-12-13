@@ -10,4 +10,5 @@
   <Project Path="Models/Models.csproj" />
   <Project Path="OpenAI/OpenAI.csproj" />
   <Project Path="Persistence/Persistence.csproj" />
+  <Project Path="Transport/Transport.csproj" />
 </Solution>

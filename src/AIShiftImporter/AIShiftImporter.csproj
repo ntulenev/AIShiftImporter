@@ -7,5 +7,6 @@
     <ProjectReference Include="../Logic/Logic.csproj" />
     <ProjectReference Include="../OpenAI/OpenAI.csproj" />
     <ProjectReference Include="../Agent/Agent.csproj" />
+    <ProjectReference Include="../Transport/Transport.csproj" />
   </ItemGroup>
 </Project>

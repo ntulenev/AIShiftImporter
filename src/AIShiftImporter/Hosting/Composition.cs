@@ -16,8 +16,6 @@ internal static class Composition
         var services = builder.Services;
         services.AddProblemDetails();
         services.AddSingleton<IUploadReader, MultipartUploadReader>();
-        services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(
-            new System.Text.Json.Serialization.JsonStringEnumConverter<Models.Stage>()));
         services.AddOptions<DatabaseOptions>().BindConfiguration(DATABASE)
             .Validate(o => !string.IsNullOrWhiteSpace(o.ConnectionString), "Configure Database connection.")
             .ValidateOnStart();

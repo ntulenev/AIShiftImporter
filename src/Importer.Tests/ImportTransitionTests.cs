@@ -45,21 +45,6 @@ public sealed class ImportTransitionTests
     }
 
     [Theory]
-    [InlineData(Stage.Processing, "in_progress", false)]
-    [InlineData(Stage.Pending, "failed", true)]
-    [InlineData(Stage.Rejected, "failed", false)]
-    [InlineData(Stage.Failed, "failed", false)]
-    [InlineData(Stage.Imported, "ok", false)]
-    public void ExternalStatusAndReviewEligibilityAreIndependent(Stage stage, string status, bool pending)
-    {
-        var import = new Import(_job.Id, "file.csv", DateTime.UnixEpoch, DateTime.UnixEpoch,
-            stage, "csv", stage == Stage.Imported ? 1 : 0, null, [], []);
-
-        import.Status.Should().Be(status);
-        import.Pending.Should().Be(pending);
-    }
-
-    [Theory]
     [InlineData(Stage.Imported)]
     [InlineData(Stage.Rejected)]
     [InlineData(Stage.Failed)]

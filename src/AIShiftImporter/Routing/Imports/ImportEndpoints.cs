@@ -1,5 +1,6 @@
 using System.Net.Mime;
 using AIShiftImporter.Abstractions;
+using AIShiftImporter.Transport;
 
 namespace AIShiftImporter.Routing;
 
@@ -10,10 +11,11 @@ internal static class ImportEndpoints
     {
         var imports = endpoints.MapGroup(PATH);
         imports.MapPost("/", UploadEndpoint.HandleAsync);
-        imports.MapGet("/", (bool? pending, int? offset, IImportQueries store, CancellationToken ct) =>
-            store.ListAsync(pending ?? false, Math.Max(offset ?? 0, 0), ct));
+        imports.MapGet("/", async (bool? pending, int? offset, IImportQueries store, CancellationToken ct) =>
+            (await store.ListAsync(pending ?? false, Math.Max(offset ?? 0, 0), ct)).Select(ImportResponse.From));
         imports.MapGet("/{id:guid}", async (Guid id, IImportQueries store, CancellationToken ct) =>
-            await store.GetAsync(id, ct) is { } job ? Results.Ok(job) : Results.NotFound());
+            await store.GetAsync(id, ct) is { } job ? Results.Ok(new ImportDetailsResponse(job))
+                : Results.NotFound());
         imports.MapGet("/{id:guid}/source", async (Guid id, IImportQueries store, CancellationToken ct) =>
             await store.SourceAsync(id, ct) is { } file
                 ? Results.File(file.OpenRead(), MediaTypeNames.Application.Octet, file.Name)
