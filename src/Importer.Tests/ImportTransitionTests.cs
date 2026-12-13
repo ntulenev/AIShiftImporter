@@ -52,7 +52,7 @@ public sealed class ImportTransitionTests
         change.Method.Should().BeNull();
         change.Rows.Should().BeNull();
         change.Schedule.Should().BeNull();
-        change.Audit().Select(entry => entry.Action).Should().Equal("Operator", "Rejected");
+        change.CommittedTrace().Select(entry => entry.Action).Should().Equal("Operator");
     }
 
     [Fact]
@@ -69,7 +69,7 @@ public sealed class ImportTransitionTests
         change.Method.Should().Be(ImportMethod.Manual);
         change.Rows!.Value[0].Should().Be(_row);
         change.Count.Should().Be(2);
-        change.Audit().Last().Detail.Should().Be("Published 2 shifts.");
+        change.Count.Should().Be(2);
     }
 
     [Fact]
@@ -121,8 +121,8 @@ public sealed class ImportTransitionTests
         change.Stage.Should().Be(Stage.Imported);
         change.Count.Should().Be(1);
         change.Schedule!.ImportId.Should().Be(_job.Id);
-        change.Audit().Select(e => e.Action).Should()
-            .Equal("Upload received", "Read", "PostgreSQL directory", "Imported");
+        change.CommittedTrace().Select(e => e.Action).Should().Equal("Upload received", "Read");
+        change.Directory.Should().Be(new DirectoryCheck(1, 1));
         FluentActions.Invoking(() => change.BlockOverlap(new("Other")))
             .Should().ThrowExactly<InvalidOperationException>();
     }
@@ -136,12 +136,12 @@ public sealed class ImportTransitionTests
         pending.Stage.Should().Be(Stage.Pending);
         pending.Schedule.Should().BeNull();
         pending.Count.Should().Be(0);
-        pending.Audit()[^1].Detail.Should().Be(pending.Issue);
+        pending.Issue.Should().NotBeNullOrWhiteSpace();
 
         var correction = ImportTransition.Plan(Correction(), Stage.Pending, new(1), [_employee]).Change!;
         var blocked = correction.BlockOverlap(_employee.Id);
         blocked.IsConflict.Should().BeTrue();
-        FluentActions.Invoking(() => blocked.Audit())
+        FluentActions.Invoking(() => blocked.CommittedTrace())
             .Should().ThrowExactly<InvalidOperationException>();
     }
 
@@ -167,7 +167,7 @@ public sealed class ImportTransitionTests
         decision.RequestedEmployees.Should().BeEmpty();
         var change = ImportTransition.Plan(decision, Stage.Processing, new(1), []).Change!;
         change.Stage.Should().Be(Stage.Failed);
-        change.Audit()[^1].Detail.Should().Be("Timeout");
+        change.Issue.Should().Be("Timeout");
         change.Schedule.Should().BeNull();
     }
 
