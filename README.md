@@ -256,6 +256,8 @@ The [build rules](src/build/AgentRules) check XML documentation, configuration a
 
 ### Portal tests
 
+Run `npm ci` and `npm run typecheck` to check the browser modules with strict JSDoc types. The [contract samples](tests/contracts/portal.json) are checked against the C# transport serializers and the client types. The application serves JavaScript directly.
+
 The [client tests](tests/client) use Node.js 24 and run without a browser, database or installed npm packages. Run `npm run test:client` to check billing date ranges, display labels, escaping, source previews and late review responses.
 
 The [Playwright tests](tests/e2e) run the portal in headless Chromium. Each test starts the Release build on a random loopback port with AI disabled and creates its own PostgreSQL schema in the Compose database. The test removes that schema on teardown. The agent timeline and billing scenarios use fixture records. No API key is required.

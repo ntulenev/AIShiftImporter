@@ -1,3 +1,4 @@
+/** @type {Record<string, string>} */
 const paths = {
   chart: 'M3 3v18h18M8 16v-4m5 4V5m5 11V9',
   calendar:
@@ -26,4 +27,5 @@ const paths = {
   spark: 'M10 3q1 8 8 9-7 1-8 9-1-8-8-9 7-1 8-9M19 3v6m-3-3h6',
 };
 
+/** @param {string} name */
 export const icon = (name) => `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${paths[name]}"/></svg>`;

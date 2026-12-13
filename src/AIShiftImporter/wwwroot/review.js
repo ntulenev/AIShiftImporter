@@ -1,6 +1,13 @@
 import { icon } from './icons.js';
 import { esc, badge, method, stamp } from './format.js';
 
+import { bindSelectors, message } from './shared/dom.js';
+
+/** @import { Draft, Employee, ImportResponse } from './api/contracts.js' */
+/**
+ * @param {Partial<Draft>} row
+ * @param {Employee[]} staff
+ */
 const rowMarkup = (row, staff) => {
   const unknown = row.employeeId && !staff.some((e) => e.id === row.employeeId);
   const options = staff
@@ -22,6 +29,11 @@ const rowMarkup = (row, staff) => {
 
 const previewLimit = 8000;
 
+/**
+ * @param {HTMLPreElement} pre
+ * @param {string} source
+ * @param {typeof fetch} fetch
+ */
 async function loadPreview(pre, source, fetch) {
   try {
     const response = await fetch(source);
@@ -33,8 +45,13 @@ async function loadPreview(pre, source, fetch) {
   }
 }
 
+/**
+ * @param {{detail:HTMLDialogElement, job:ImportResponse, employees:Employee[], fetch:typeof fetch,
+ *   request:(url:string, options:RequestInit)=>Promise<unknown>, confirm:(message:string)=>boolean,
+ *   isCurrent:()=>boolean, toast:(message:string)=>void, refresh:()=>void, jump:(day:string)=>void}} options
+ */
 export function renderDetail({ detail, job, employees, request, fetch, confirm, isCurrent, toast, refresh, jump }) {
-  const $ = (sel) => detail.querySelector(sel);
+  const { one: $ } = bindSelectors(detail);
   const url = '/api/imports/' + job.id;
   const source = url + '/source';
   const review = job.pending;
@@ -105,17 +122,20 @@ export function renderDetail({ detail, job, employees, request, fetch, confirm, 
     preview.innerHTML = `<img alt="Original schedule" src="${source}">`;
   }
   $('#add').onclick = () => $('#rows').insertAdjacentHTML('beforeend', rowMarkup({}, employees));
-  $('#rows').onchange = (e) => e.target.classList.remove('invalid');
-  $('#rows').onclick = (e) => {
-    if (e.target.closest('.remove')) e.target.closest('.editrow').remove();
+  $('#rows').onchange = (e) => {
+    if (e.target instanceof Element) e.target.classList.remove('invalid');
   };
+  $('#rows').onclick = (e) => {
+    if (e.target instanceof Element && e.target.closest('.remove')) e.target.closest('.editrow')?.remove();
+  };
+  /** @param {boolean} reject */
   async function submit(reject) {
     const rows = [...detail.querySelectorAll('#rows .editrow')].map((div) => {
-      const [employeeId, date, start, end] = [...div.querySelectorAll('input,select')].map((el) => el.value);
+      const [employeeId, date, start, end] = [...div.querySelectorAll('input,select')].map((el) => /** @type {HTMLInputElement|HTMLSelectElement} */ (el).value);
       return { employeeId, date, start, end };
     });
     if (reject && !confirm('Reject this file without publishing any shifts?')) return;
-    const buttons = [...detail.querySelectorAll('.actions button')];
+    const buttons = /** @type {HTMLButtonElement[]} */ ( [...detail.querySelectorAll('.actions button')]);
     buttons.forEach((b) => (b.disabled = true));
     try {
       await request(url + '/review', {
@@ -130,7 +150,7 @@ export function renderDetail({ detail, job, employees, request, fetch, confirm, 
       refresh();
     } catch (e) {
       if (!isCurrent()) return;
-      $('.problem').textContent = e.message;
+      $('.problem').textContent = message(e);
       buttons.forEach((b) => (b.disabled = false));
     }
   }

@@ -1,20 +1,31 @@
+import { bindSelectors } from './shared/dom.js';
+
+/** @import { DailyUsage } from './api/contracts.js' */
 const format = new Intl.NumberFormat('en-US');
 const date = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+/** @param {string} value */
 const day = (value) => date.format(new Date(value + 'T00:00:00Z'));
+/** @param {number} value */
 const number = (value) => format.format(value);
+/** @param {Date} value */
 const iso = (value) => value.toISOString().slice(0, 10);
 
+/**
+ * @param {Document} document
+ * @param {() => void} refresh
+ */
 export function createBilling(document, refresh) {
-  const panel = document.querySelector('#billing');
-  const $ = (sel) => panel.querySelector(sel);
-  const from = $('#from');
-  const to = $('#to');
-  let activeRange;
+  const panel = bindSelectors(document).one('#billing');
+  const { one: $, all } = bindSelectors(panel);
+  const from = /** @type {HTMLInputElement} */ ($('#from'));
+  const to = /** @type {HTMLInputElement} */ ($('#to'));
+  let activeRange = '';
   function applyRange() {
     activeRange = '/api/billing?from=' + from.value + '&to=' + to.value;
     to.setCustomValidity('');
   }
   $('form').oninput = () => to.setCustomValidity('');
+  /** @param {number} size */
   function preset(size) {
     const end = new Date();
     const start = new Date(end);
@@ -22,12 +33,12 @@ export function createBilling(document, refresh) {
     from.value = iso(start);
     to.value = iso(end);
     applyRange();
-    for (const button of panel.querySelectorAll('[data-days]')) {
+    for (const button of all('[data-days]')) {
       button.classList.toggle('selected', Number(button.dataset.days) === size);
     }
   }
   preset(30);
-  for (const button of panel.querySelectorAll('[data-days]')) {
+  for (const button of all('[data-days]')) {
     button.onclick = () => {
       preset(Number(button.dataset.days));
       refresh();
@@ -42,10 +53,12 @@ export function createBilling(document, refresh) {
       return;
     }
     applyRange();
-    for (const button of panel.querySelectorAll('[data-days]')) button.classList.remove('selected');
+    for (const button of all('[data-days]')) button.classList.remove('selected');
     refresh();
   };
+  /** @param {DailyUsage[]} rows */
   function render(rows) {
+    /** @param {Exclude<keyof DailyUsage, 'day'>} key */
     const sum = (key) => rows.reduce((total, row) => total + row[key], 0);
     const total = sum('total');
     const missing = sum('missing');
@@ -54,6 +67,7 @@ export function createBilling(document, refresh) {
     const unit = Math.max(1, 10 ** (Math.floor(Math.log10(peak)) - 1));
     const step = Math.ceil(peak / (4 * unit)) * unit;
     const max = step * 4;
+    /** @type {[string, number][]} */
     const metrics = [
       ['Total tokens', total],
       ['Input tokens', sum('input')],
