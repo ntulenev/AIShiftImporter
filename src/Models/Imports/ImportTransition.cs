@@ -8,6 +8,18 @@ public sealed class ImportTransition
     private ImportTransition(ImportDecision decision, Stage stage, string? issue = null,
         Roster? roster = null, int matches = 0)
     {
+        if (stage is Stage.Pending or Stage.Failed)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(issue);
+        }
+
+        if ((stage == Stage.Imported) != (roster is not null)
+            || (stage == Stage.Rejected) != (decision is OperatorRejection)
+            || stage == Stage.Processing || (issue is not null && stage is Stage.Imported or Stage.Rejected))
+        {
+            throw new InvalidOperationException("Inconsistent publication result.");
+        }
+
         _decision = decision;
         Stage = stage;
         Issue = issue;
@@ -30,12 +42,12 @@ public sealed class ImportTransition
             return new("Import missing or already resolved.");
         }
 
-        if (decision.Kind == DecisionKind.Rejection)
+        if (decision is not RosterSubmission submission)
         {
             return new(new ImportTransition(decision, Stage.Rejected));
         }
 
-        var proposal = decision.Proposal!;
+        var proposal = submission.Proposal;
         if (proposal.Outcome != ProposalOutcome.Candidate)
         {
             var stage = proposal.Outcome == ProposalOutcome.Failure ? Stage.Failed : Stage.Pending;
@@ -70,7 +82,7 @@ public sealed class ImportTransition
         }
 
         var trace = _decision.Trace;
-        if (_decision.Proposal is { Outcome: ProposalOutcome.Candidate })
+        if ((_decision as RosterSubmission)?.Proposal is { Outcome: ProposalOutcome.Candidate })
         {
             int requested = _decision.RequestedEmployees.Length;
             trace = trace.Add(new("PostgreSQL directory", $"Matched {_matches} of {requested} employees."));
@@ -80,7 +92,7 @@ public sealed class ImportTransition
         {
             Stage.Rejected => "The operator rejected the file.",
             Stage.Imported => Count == 1 ? "Published one shift." : $"Published {Count} shifts.",
-            _ => Issue!
+            _ => Issue ?? throw new InvalidOperationException("Missing publication issue.")
         };
         return trace.Add(new(Stage.ToString(), outcome));
     }
@@ -98,13 +110,13 @@ public sealed class ImportTransition
     public string? Issue { get; }
 
     /// <summary>Gets whether an invalid correction must leave the pending record unchanged.</summary>
-    public bool IsConflict => _decision.Kind == DecisionKind.Approval && Stage == Stage.Pending;
+    public bool IsConflict => _decision is OperatorApproval && Stage == Stage.Pending;
 
     /// <summary>Gets the new method, or null when rejection preserves the original one.</summary>
-    public ImportMethod? Method => _decision.Proposal?.Method;
+    public ImportMethod? Method => (_decision as RosterSubmission)?.Proposal?.Method;
 
     /// <summary>Gets the new draft, or null when rejection preserves the original one.</summary>
-    public ImmutableArray<Draft>? Rows => _decision.Proposal?.Rows;
+    public ImmutableArray<Draft>? Rows => (_decision as RosterSubmission)?.Proposal?.Rows;
 
     private readonly ImportDecision _decision;
     private readonly int _matches;
