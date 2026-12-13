@@ -50,11 +50,12 @@ public sealed class WorkbookFormat : IDocumentFormat
         {
             using var reader = ExcelReaderFactory.CreateOpenXmlReader(stream);
             List<Worksheet> sheets = [];
+            HashSet<string> names = new(StringComparer.OrdinalIgnoreCase);
             int chars = 0;
             do
             {
                 List<ImmutableArray<string>> rows = [];
-                if (sheets.Count >= MAX_SHEETS)
+                if (sheets.Count >= MAX_SHEETS || string.IsNullOrWhiteSpace(reader.Name) || !names.Add(reader.Name))
                 {
                     throw new InvalidDataException();
                 }
@@ -65,7 +66,7 @@ public sealed class WorkbookFormat : IDocumentFormat
                     var row = Enumerable.Range(0, reader.FieldCount).Select(i => Format(reader.GetValue(i)))
                         .ToImmutableArray();
                     chars += row.Sum(cell => cell.Length + CELL_OVERHEAD) + 1;
-                    if (chars > MAX_CHARS)
+                    if (chars > MAX_CHARS || row.Any(value => value.Contains(char.MinValue)))
                     {
                         throw new InvalidDataException();
                     }
@@ -78,7 +79,8 @@ public sealed class WorkbookFormat : IDocumentFormat
 
             return new(sheets);
         }
-        catch (Exception ex) when (ex is ExcelReaderException or System.Xml.XmlException or ArgumentException)
+        catch (Exception ex) when (ex is ExcelReaderException or System.Xml.XmlException or ArgumentException
+            or OverflowException or FormatException or EndOfStreamException)
         {
             throw new InvalidDataException("Invalid workbook.", ex);
         }

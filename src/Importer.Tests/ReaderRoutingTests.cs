@@ -62,6 +62,29 @@ public sealed class ReaderRoutingTests
     }
 
     [Fact]
+    public void TextReaderSkipsUtf8PreambleAndRejectsBrokenSequences()
+    {
+        var reader = new TextFormat();
+        var job = new Job(Guid.NewGuid(), new(1), new("duty.txt", [0xef, 0xbb, 0xbf, 65]));
+        reader.TryOpen(job.File, job.Trace, CancellationToken.None)!.Text.Should().Be("A");
+        var broken = new Upload("duty.txt", [0xc3]);
+        FluentActions.Invoking(() => reader.TryOpen(broken, job.Trace, CancellationToken.None))
+            .Should().ThrowExactly<InvalidDataException>();
+    }
+
+    [Fact]
+    public void TruncatedImagesCannotBeSubmittedForPaidProcessing()
+    {
+        var reader = new ImageFormat();
+        var job = new Job(Guid.NewGuid(), new(1), new("photo.jpg", [255, 216, 255, 1]));
+        var png = new Upload("photo.png", [137, 80, 78, 71, 13, 10, 26, 10]);
+        FluentActions.Invoking(() => reader.TryOpen(job.File, job.Trace, CancellationToken.None))
+            .Should().ThrowExactly<InvalidDataException>();
+        FluentActions.Invoking(() => reader.TryOpen(png, job.Trace, CancellationToken.None))
+            .Should().ThrowExactly<InvalidDataException>();
+    }
+
+    [Fact]
     public void InvalidImagesCannotFallThroughToText()
     {
         var reader = new RosterDocumentReader([new ImageFormat(), new TextFormat()]);
@@ -69,9 +92,10 @@ public sealed class ReaderRoutingTests
         FluentActions.Invoking(() => reader.Open(job.File, job.Trace, CancellationToken.None))
             .Should().ThrowExactly<InvalidDataException>();
         job.Trace.Snapshot().Should().ContainSingle();
-        var image = new Upload("photo.JPEG", [255, 216, 255, 1]);
+        var image = new Upload("photo.PNG", Convert.FromBase64String(
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="));
         var document = reader.Open(image, job.Trace, CancellationToken.None);
-        document.MediaType.Should().Be("image/jpeg");
+        document.MediaType.Should().Be("image/png");
         document.Image.Should().BeSameAs(image);
     }
 }

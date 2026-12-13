@@ -34,6 +34,9 @@ public sealed class ResponseDecoderTests
     [InlineData("table_read", """{"sheet":42}""")]
     [InlineData("", "{}")]
     [InlineData("table_read", null)]
+    [InlineData("submit_roster", """{"rows":[],"evidence":"bad\u0000text","issue":""}""")]
+    [InlineData("submit_roster", """{"rows":[{"date":"\u0000"}],"issue":"","evidence":"note"}""")]
+    [InlineData("table_read", """{"sheet":"A\u0000B"}""")]
     public async Task InvalidToolDataCannotProduceAnExecutableActionAsync(string name, string? arguments)
     {
         var body = JsonSerializer.Serialize(new

@@ -45,15 +45,28 @@ public sealed class ResponseDecoder : IResponseDecoder
         try
         {
             var args = JsonSerializer.Deserialize<JsonElement>(arguments);
+            if (!SafeArguments(args) || name.Contains(char.MinValue) || id.Contains(char.MinValue))
+            {
+                return Review(tokens, INVALID_ARGUMENTS);
+            }
+
             var action = ReadAction(name, args);
             return new(new(action, name, tokens), id, output);
         }
-        catch (JsonException)
+        catch (Exception error) when (error is JsonException or InvalidOperationException)
         {
             // A malformed function call still incurred the usage reported by the provider.
             return Review(tokens, INVALID_ARGUMENTS);
         }
     }
+
+    private static bool SafeArguments(JsonElement value) => value.ValueKind switch
+    {
+        JsonValueKind.String => value.GetString() is { } text && !text.Contains(char.MinValue),
+        JsonValueKind.Array => value.EnumerateArray().All(SafeArguments),
+        JsonValueKind.Object => value.EnumerateObject().All(property => SafeArguments(property.Value)),
+        _ => true
+    };
 
     private static RosterAction ReadAction(string name, JsonElement args)
     {

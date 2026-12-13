@@ -21,7 +21,9 @@ public sealed class TextFormat : IDocumentFormat
         string text;
         try
         {
-            text = _utf8.GetString(file.Content);
+            var content = file.Content;
+            text = _utf8.GetString(content.StartsWith(Encoding.UTF8.Preamble)
+                ? content[Encoding.UTF8.Preamble.Length..] : content);
         }
         catch (DecoderFallbackException error)
         {
