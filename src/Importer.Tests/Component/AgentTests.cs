@@ -194,6 +194,26 @@ public sealed class AgentTests
         ledger.Rows[1].Turn.Should().Be(new TurnNumber(2));
     }
 
+    [Theory]
+    [InlineData(1, 5000, 0)]
+    [InlineData(30000, 20, 1)]
+    public async Task BudgetStopsBeforeAnotherCallAndRetainsBilledUsageAsync(int input, int output, int billed)
+    {
+        using var http = new Script([("lookup_employees", new { ids = new[] { "E104" } })]);
+        var ledger = new Ledger();
+        var agent = CreateAgent(http, Options.Create(new AgentOptions
+        {
+            ApiKey = "test", MaxInputTokens = input, MaxOutputTokens = output
+        }), new DirectoryStub(), ledger);
+        var job = new Job(Guid.NewGuid(), new(1), new("note.txt", "E104"u8));
+
+        var proposal = await agent.ExtractAsync(job, CancellationToken.None);
+
+        proposal.Outcome.Should().Be(ProposalOutcome.Review);
+        proposal.Issue.Should().Contain("token budget");
+        ledger.Rows.Should().HaveCount(billed);
+    }
+
     private static async Task<(Proposal, ImmutableArray<Evidence>)> RunAsync(string name,
         params (string Name, object Args)[] calls)
     {

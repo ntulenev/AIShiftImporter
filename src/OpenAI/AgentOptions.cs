@@ -17,4 +17,13 @@ public sealed class AgentOptions
 
     /// <summary>Gets whether document processing can use the configured model.</summary>
     public bool IsAvailable => Enabled && !string.IsNullOrWhiteSpace(ApiKey);
+
+    /// <summary>Gets the cumulative input allowance per attempt.</summary>
+    public int MaxInputTokens { get; init; } = 30000;
+
+    /// <summary>Gets the cumulative generated token allowance per attempt.</summary>
+    public int MaxOutputTokens { get; init; } = 5000;
+
+    /// <summary>Gets the combined token allowance per attempt.</summary>
+    public int MaxTotalTokens { get; init; } = 35000;
 }

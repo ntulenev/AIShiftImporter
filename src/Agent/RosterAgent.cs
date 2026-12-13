@@ -38,7 +38,15 @@ public sealed class RosterAgent : IRosterAgent
         var context = new RosterToolContext(document, job.Trace);
         for (int turn = 1; turn <= _maxTurns; turn++)
         {
-            var step = await session.NextAsync(ct);
+            ModelStep step;
+            try
+            {
+                step = await session.NextAsync(ct);
+            }
+            catch (TokenLimitException error)
+            {
+                return Proposal.Review(ImportMethod.Agent, error.Message);
+            }
             await _usage.RecordAsync(job, new(turn), step);
             var result = await _tools.ExecuteAsync(step, context, session, ct);
             if (result.Finished)
