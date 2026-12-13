@@ -4,28 +4,28 @@ using Microsoft.Extensions.Options;
 
 namespace AIShiftImporter.Agent;
 
-/// <summary>Coordinates a bounded sequence of model requests, local tools and evidence checks.</summary>
+/// <summary>Coordinates the bounded sequence of model requests, accounting and tool execution.</summary>
 public sealed class RosterAgent : IRosterAgent
 {
-    /// <summary>Uses the configured model and the read-only staff directory.</summary>
-    /// <param name="documents">Bounded access to input documents.</param>
-    /// <param name="model">Starts a fresh conversation per document.</param>
-    /// <param name="options">Model name and turn limit.</param>
-    /// <param name="directory">Read-only staff lookup.</param>
-    /// <param name="ledger">Usage accounting independent of publication.</param>
-    public RosterAgent(IRosterDocumentReader documents, IRosterModel model, IOptions<AgentLoopOptions> options,
-        IEmployeeDirectory directory, ITokenLedger ledger)
+    /// <summary>Creates a coordinator for independent roster conversations.</summary>
+    /// <param name="documents">Opens partner documents.</param>
+    /// <param name="sessions">Starts one conversation per extraction.</param>
+    /// <param name="options">Maximum model turns.</param>
+    /// <param name="tools">Dispatches typed commands to roster tools.</param>
+    /// <param name="usage">Accounts for each completed response before acting on it.</param>
+    public RosterAgent(IRosterDocumentReader documents, IRosterSessionFactory sessions,
+        IOptions<AgentLoopOptions> options, IRosterToolDispatcher tools, IModelUsageRecorder usage)
     {
         ArgumentNullException.ThrowIfNull(documents);
-        ArgumentNullException.ThrowIfNull(model);
+        ArgumentNullException.ThrowIfNull(sessions);
         ArgumentNullException.ThrowIfNull(options);
-        ArgumentNullException.ThrowIfNull(directory);
-        ArgumentNullException.ThrowIfNull(ledger);
+        ArgumentNullException.ThrowIfNull(tools);
+        ArgumentNullException.ThrowIfNull(usage);
         _documents = documents;
-        _model = model;
-        _options = options.Value;
-        _directory = directory;
-        _ledger = ledger;
+        _sessions = sessions;
+        _maxTurns = options.Value.MaxTurns;
+        _tools = tools;
+        _usage = usage;
     }
 
     /// <inheritdoc />
@@ -33,74 +33,26 @@ public sealed class RosterAgent : IRosterAgent
     {
         ArgumentNullException.ThrowIfNull(job);
         ct.ThrowIfCancellationRequested();
-        var trace = job.Trace;
-        var document = _documents.Open(job.File, trace, ct);
-        var session = StartSession(document);
-        var checks = new RosterEvidence();
-        for (int turn = 1; turn <= _options.MaxTurns; turn++)
+        var document = _documents.Open(job.File, job.Trace, ct);
+        var session = _sessions.Start(document);
+        var context = new RosterToolContext(document, job.Trace);
+        for (int turn = 1; turn <= _maxTurns; turn++)
         {
             var step = await session.NextAsync(ct);
-            var usage = new TokenUsage(job.Id, job.Attempt, new(turn), _options.Model, step.Tokens);
-            await RecordUsageAsync(usage);
-            string tokens = step.Tokens.Total?.ToString() ?? "Unreported";
-            trace.Append(new($"Step {turn} · {_options.Model}", $"{step.Label} · {tokens} tokens"));
-
-            switch (step.Action)
+            await _usage.RecordAsync(job, new(turn), step);
+            var result = await _tools.ExecuteAsync(step, context, session, ct);
+            if (result.Finished)
             {
-                case ReadSheet sheet when document.IsWorkbook:
-                    var worksheet = document.ReadSheet(sheet.Name);
-                    var detail = worksheet is null ? "unknown sheet" : $"{worksheet.Rows.Length} rows";
-                    trace.Append(new(step.Label, $"{sheet.Name} · {detail}"));
-                    session.ReportSheet(worksheet);
-                    break;
-                case LookupEmployees lookup:
-                    var matches = await _directory.LookupAsync(lookup.Numbers, ct);
-                    var missing = checks.RecordLookup(lookup.Numbers, matches);
-                    trace.Append(new(step.Label, DescribeLookup(matches, missing)));
-                    session.ReportEmployees(matches.Select(employee => employee.Id), missing);
-                    break;
-                case SubmitRoster submission:
-                    trace.Append(new("Source evidence", submission.Evidence));
-                    return checks.Submit(submission.Rows, document.PersonnelNumbers(), document.Complete,
-                        submission.Evidence, submission.Issue);
-                case RequestReview review:
-                    return Proposal.Review(ImportMethod.Agent, review.Reason);
-                default:
-                    return Proposal.Review(ImportMethod.Agent, "Unexpected tool for this document.");
+                return result.Proposal;
             }
         }
 
         return Proposal.Review(ImportMethod.Agent, "Agent turn limit reached.");
     }
 
-    private IRosterSession StartSession(RosterDocument document)
-    {
-        if (document.Image is { } image)
-        {
-            return _model.FromImage(image, document.MediaType!);
-        }
-
-        return document.IsWorkbook ? _model.FromWorkbook(document.SheetNames) : _model.FromText(document.Text!);
-    }
-
-    private async Task RecordUsageAsync(TokenUsage usage)
-    {
-        // A completed call remains billable even when the import deadline has just expired.
-        using var write = new CancellationTokenSource(_writeTimeout);
-        await _ledger.RecordAsync(usage, write.Token);
-    }
-
-    private static string DescribeLookup(IEnumerable<Employee> matches, IEnumerable<EmployeeNumber> missing)
-    {
-        var labels = matches.Select(employee => $"{employee.Id} — {employee.Name}")
-            .Concat(missing.Select(number => $"{number} — not found"));
-        return string.Join(", ", labels);
-    }
-
-    private static readonly TimeSpan _writeTimeout = TimeSpan.FromSeconds(10);
-    private readonly IRosterModel _model;
     private readonly IRosterDocumentReader _documents;
-    private readonly AgentLoopOptions _options;
-    private readonly IEmployeeDirectory _directory;
-    private readonly ITokenLedger _ledger;
+    private readonly IRosterSessionFactory _sessions;
+    private readonly int _maxTurns;
+    private readonly IRosterToolDispatcher _tools;
+    private readonly IModelUsageRecorder _usage;
 }

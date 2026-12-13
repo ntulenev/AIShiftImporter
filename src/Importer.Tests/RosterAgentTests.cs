@@ -13,6 +13,35 @@ namespace Importer.Tests;
 public sealed class RosterAgentTests
 {
     [Fact]
+    public async Task LoopAccountsBeforeDispatchAndStopsOnTheFirstFinalResultAsync()
+    {
+        var sessions = new Mock<IRosterSessionFactory>(MockBehavior.Strict);
+        var usage = new Mock<IModelUsageRecorder>(MockBehavior.Strict);
+        var tools = new Mock<IRosterToolDispatcher>(MockBehavior.Strict);
+        var sequence = new MockSequence();
+        var source = new RosterDocument("E104");
+        var step = new ModelStep(new RequestReview("Check"), "Review", new(4, 2, 6));
+        var review = Proposal.Review(ImportMethod.Agent, "Check");
+        var ct = CancellationToken.None;
+        _documents.InSequence(sequence).Setup(d => d.Open(_job.File, _job.Trace, ct)).Returns(source);
+        sessions.InSequence(sequence).Setup(s => s.Start(source)).Returns(_session.Object);
+        _session.InSequence(sequence).Setup(s => s.NextAsync(ct)).ReturnsAsync(step);
+        usage.InSequence(sequence).Setup(u => u.RecordAsync(_job, new TurnNumber(1), step))
+            .Returns(Task.CompletedTask);
+        tools.InSequence(sequence).Setup(t => t.ExecuteAsync(step,
+            It.Is<RosterToolContext>(c => c.Source == source && c.History == _job.Trace), _session.Object, ct))
+            .ReturnsAsync(ToolResult.Finish(review));
+        var agent = new RosterAgent(_documents.Object, sessions.Object,
+            Options.Create(new AgentLoopOptions(MODEL, 3)), tools.Object, usage.Object);
+
+        var result = await agent.ExtractAsync(_job, ct);
+
+        result.Should().BeSameAs(review);
+        _session.Verify(s => s.NextAsync(ct), Times.Once);
+        usage.Verify(u => u.RecordAsync(_job, new TurnNumber(1), step), Times.Once);
+    }
+
+    [Fact]
     public async Task VerifiedLookupPrecedesSubmissionAndEachStepIsChargedOnceAsync()
     {
         var employee = new Employee(new("E104"), "Anna", "Support");
@@ -110,7 +139,7 @@ public sealed class RosterAgentTests
         return CreateAgent();
     }
 
-    private IRosterAgent CreateAgent() => new RosterAgent(_documents.Object, _model.Object,
+    private IRosterAgent CreateAgent() => AgentFixture.Create(_documents.Object, _model.Object,
         Options.Create(new AgentLoopOptions(MODEL, 2)), _directory.Object, _ledger.Object);
 
     private const string MODEL = "test-model";

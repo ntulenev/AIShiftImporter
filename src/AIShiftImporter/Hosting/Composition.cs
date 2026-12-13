@@ -53,6 +53,12 @@ internal static class Composition
         services.AddHttpClient();
         services.AddSingleton<IResponseDecoder, ResponseDecoder>();
         services.AddScoped<IRosterModel, ResponsesModel>();
+        services.AddScoped<IRosterSessionFactory, RosterSessionFactory>();
+        services.AddScoped<IModelUsageRecorder, ModelUsageRecorder>();
+        services.AddScoped<IReadSheetTool, ReadSheetTool>();
+        services.AddScoped<ILookupEmployeesTool, LookupEmployeesTool>();
+        services.AddScoped<ISubmitRosterTool, SubmitRosterTool>();
+        services.AddScoped<IRosterToolDispatcher, RosterToolDispatcher>();
         services.AddKeyedScoped<IRosterAgent, RosterAgent>(AGENT);
         services.AddScoped<IRosterAgent>(sp =>
         {
