@@ -1,4 +1,5 @@
 import { bindSelectors, message } from './shared/dom.js';
+import { createReadScope, createTimer } from './shared/polling.js';
 import { icon } from './shared/icons.js';
 import { bindNavigation } from './shared/navigation.js';
 import { createNotifications } from './shared/notifications.js';
@@ -15,7 +16,10 @@ import { createBilling } from './billing/billing-page.js';
 export function createWorkspace({ document, window, imports, schedule, billingApi }) {
   const { one: $, all } = bindSelectors(document);
   for (const mark of all('[data-icon]')) mark.outerHTML = icon(mark.dataset.icon ?? '');
-  const toast = createNotifications(document);
+  const lifetime = new AbortController();
+  const reads = createReadScope();
+  const timer = createTimer(15000);
+  const toast = createNotifications(document, lifetime.signal);
   const calendar = createSchedulePage(document, refresh);
   const history = createImportHistory(document, refresh);
   const billing = createBilling(document, refresh);
@@ -23,27 +27,28 @@ export function createWorkspace({ document, window, imports, schedule, billingAp
   let page;
   /** @type {import('./api/contracts.js').Employee[]} */
   let staff = [];
-  let generation = 0;
   const detail = createImportController({
     document, window, imports, toast, refresh,
     employees: () => staff,
     jump(day) {
       calendar.jump(day);
-      window.location.hash = 'schedule';
-      refresh();
+      if (page === 'schedule') refresh();
+      else window.location.hash = 'schedule';
     },
   });
-  const uploading = bindUpload(document, imports, refresh, detail.open);
+  const uploading = bindUpload(document, imports, refresh, detail.open, lifetime.signal);
 
   async function refresh() {
-    const current = ++generation;
+    if (lifetime.signal.aborted) return;
+    timer.cancel();
+    const signal = reads.begin();
     try {
       const [week, jobs, usage] = await Promise.all([
-        schedule.getWeek(calendar.from()),
-        page === 'history' || page === 'review' ? imports.list(history.offset(), page === 'review') : null,
-        page === 'billing' ? billingApi.getUsage(billing.period()) : null,
+        schedule.getWeek(calendar.from(), signal),
+        page === 'history' || page === 'review' ? imports.list(history.offset(), page === 'review', signal) : null,
+        page === 'billing' ? billingApi.getUsage(billing.period(), signal) : null,
       ]);
-      if (current !== generation) return;
+      if (signal.aborted) return;
       staff = week.employees;
       $('#pending').textContent = String(week.pending);
       $('#pending').hidden = !week.pending;
@@ -54,31 +59,47 @@ export function createWorkspace({ document, window, imports, schedule, billingAp
       $('#connection').className = 'online';
       $('#error').hidden = true;
     } catch (e) {
-      if (current !== generation) return;
+      if (signal.aborted) return;
+      history.restore();
       $('#error').textContent = message(e);
       $('#error').hidden = false;
       $('#connection').textContent = 'Offline';
       $('#connection').className = '';
+    } finally {
+      if (!signal.aborted) timer.schedule(poll);
     }
+  }
+
+  function poll() {
+    if (document.hidden || detail.isOpen() || uploading()) timer.schedule(poll);
+    else refresh();
   }
 
   document.addEventListener('click', (event) => {
     if (!(event.target instanceof Element)) return;
     const id = event.target.closest('[data-id]')?.getAttribute('data-id');
     if (id) detail.open(id);
+    if (event.target.closest('#upload, #guide')) detail.cancel();
     if (event.target.closest('.close')) event.target.closest('dialog')?.close();
-  });
+  }, { signal: lifetime.signal });
   $('#refresh').onclick = () => {
     refresh();
     $('#refresh svg').animate([{ transform: 'rotate(360deg)' }], 400);
   };
   $('#guide').onclick = () => (/** @type {HTMLDialogElement} */ ($('#help'))).showModal();
-  setInterval(() => {
-    if (!document.hidden && !detail.isOpen() && !uploading()) refresh();
-  }, 15000);
-  bindNavigation(document, window, (next) => {
+  const unbind = bindNavigation(document, window, (next) => {
+    detail.cancel();
     page = next;
     history.reset();
     refresh();
   });
+
+  window.addEventListener('pagehide', (event) => {
+    if (event.persisted) return;
+    lifetime.abort();
+    unbind();
+    timer.cancel();
+    reads.cancel();
+    detail.cancel();
+  }, { signal: lifetime.signal });
 }

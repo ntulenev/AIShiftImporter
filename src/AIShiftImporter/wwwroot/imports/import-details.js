@@ -45,9 +45,9 @@ async function loadPreview(pre, read) {
 /**
  * @param {{detail:HTMLDialogElement, job:ImportResponse, employees:Employee[],
  *   imports:import('../api/imports-api.js').ImportsApi, confirm:(message:string)=>boolean,
- *   isCurrent:()=>boolean, toast:(message:string)=>void, refresh:()=>void, jump:(day:string)=>void}} options
+ *   signal?:AbortSignal, isCurrent:()=>boolean, toast:(message:string)=>void, refresh:()=>void, jump:(day:string)=>void}} options
  */
-export function renderDetail({ detail, job, employees, imports, confirm, isCurrent, toast, refresh, jump }) {
+export function renderDetail({ detail, job, employees, imports, signal, confirm, isCurrent, toast, refresh, jump }) {
   const { one: $ } = bindSelectors(detail);
   const source = imports.sourceUrl(job.id);
   const review = job.pending;
@@ -113,7 +113,7 @@ export function renderDetail({ detail, job, employees, imports, confirm, isCurre
   if (/\.(txt|csv)$/i.test(job.name)) {
     const pre = detail.ownerDocument.createElement('pre');
     preview.append(pre);
-    void loadPreview(pre, () => imports.preview(job.id));
+    void loadPreview(pre, () => imports.preview(job.id, signal));
   } else if (/\.(png|jpe?g)$/i.test(job.name)) {
     preview.innerHTML = `<img alt="Original schedule" src="${source}">`;
   }

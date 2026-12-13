@@ -1,4 +1,5 @@
 import { bindSelectors, message } from '../shared/dom.js';
+import { createReadScope, createTimer } from '../shared/polling.js';
 import { renderDetail } from './import-details.js';
 
 /** @import { ImportsApi } from '../api/imports-api.js' */
@@ -9,40 +10,44 @@ import { renderDetail } from './import-details.js';
 export function createImportController({ document, window, imports, toast, employees, refresh, jump }) {
   const { one: $ } = bindSelectors(document);
   const detail = (/** @type {HTMLDialogElement} */ ($('#detail')));
-  let detailGeneration = 0;
+  const reads = createReadScope();
+  const poll = createTimer(1500);
+
+  function cancel() {
+    poll.cancel();
+    reads.cancel();
+    if (detail.open) detail.close();
+  }
+
   /** @param {string} id */
-  async function open(id) {
-    const current = ++detailGeneration;
-    const isCurrent = () => current === detailGeneration;
-    try {
-      const job = await imports.getDetails(id);
-      if (!isCurrent()) return;
-      renderDetail({
-        detail,
-        job,
-        employees: employees(),
-        imports,
-        confirm: (message) => window.confirm(message),
-        isCurrent,
-        toast,
-        refresh,
-        jump,
-      });
-      if (!detail.open) detail.showModal();
-      if (job.status === 'in_progress')
-        setTimeout(() => {
-          if (isCurrent() && detail.open) {
-            open(id);
-            refresh();
-          }
-        }, 1500);
-    } catch (e) {
-      if (isCurrent()) toast(message(e));
+  function open(id) {
+    poll.cancel();
+    const signal = reads.begin();
+    const isCurrent = () => !signal.aborted && detail.open;
+
+    async function read(polling = false) {
+      let retry = polling;
+      try {
+        const job = await imports.getDetails(id, signal);
+        if (signal.aborted || (polling && !detail.open)) return;
+        retry = job.status === 'in_progress';
+        renderDetail({
+          detail, job, employees: employees(), imports, signal, isCurrent, toast, refresh, jump,
+          confirm: (message) => window.confirm(message),
+        });
+        if (!detail.open) detail.showModal();
+        if (polling) refresh();
+      } catch (e) {
+        if (!signal.aborted) toast(message(e));
+      } finally {
+        if (retry && isCurrent()) poll.schedule(() => read(true));
+      }
     }
+    void read();
   }
 
   detail.onclose = () => {
-    detailGeneration++;
+    if (!detail.open) cancel();
   };
-  return { open, isOpen: () => detail.open };
+  return { open, cancel, isOpen: () => detail.open };
 }
