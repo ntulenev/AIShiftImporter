@@ -17,7 +17,7 @@ public sealed class AgentTests
     {
         var model = new TypedModel();
         var ledger = new Ledger();
-        var agent = new RosterAgent(new RosterDocumentReader(), model, Options.Create(new AgentLoopOptions("fake", 2)),
+        var agent = new RosterAgent(Documents(), model, Options.Create(new AgentLoopOptions("fake", 2)),
             new DirectoryStub(), ledger);
         var job = new Job(Guid.NewGuid(), 1, new("note.txt", "E104 night shift"u8));
 
@@ -47,7 +47,7 @@ public sealed class AgentTests
         var job = new Job(Guid.NewGuid(), 1, new("shifts.csv", bytes));
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            new RosterReader(agent).ReadAsync(job, new CancellationToken(canceled: true)));
+            new RosterReader(new CsvRosterParser(), agent).ReadAsync(job, new CancellationToken(canceled: true)));
         Assert.Equal("Upload received", Assert.Single(job.Trace.Snapshot()).Action);
     }
 
@@ -132,7 +132,7 @@ public sealed class AgentTests
         using var http = new Script([]);
         var agent = CreateAgent(http, Options.Create(new AgentOptions()), new DirectoryStub(), new Ledger());
         var bytes = "employee_id,shift_date,start_time,end_time\nE104,2026-12-05,20:00,08:00\n\nE207,?"u8.ToArray();
-        var result = await new RosterReader(agent).ReadAsync(
+        var result = await new RosterReader(new CsvRosterParser(), agent).ReadAsync(
             new Job(Guid.NewGuid(), 1, new("broken.csv", bytes)), CancellationToken.None);
         Assert.Contains("line 4", result.Issue);
         Assert.Empty(result.Rows);
@@ -186,16 +186,19 @@ public sealed class AgentTests
             new DirectoryStub(), new Ledger());
         var bytes = await File.ReadAllBytesAsync(Path.Combine(AppContext.BaseDirectory, name));
         var job = new Job(Guid.NewGuid(), 1, new(name, bytes));
-        var result = await new RosterReader(agent).ReadAsync(job, CancellationToken.None);
+        var result = await new RosterReader(new CsvRosterParser(), agent).ReadAsync(job, CancellationToken.None);
         return (result, job.Trace.Snapshot());
     }
 
-    private static RosterAgent CreateAgent(IHttpClientFactory http, IOptions<AgentOptions> options,
+    private static IRosterDocumentReader Documents() =>
+        new RosterDocumentReader([new WorkbookFormat(), new ImageFormat(), new TextFormat()]);
+
+    private static IRosterAgent CreateAgent(IHttpClientFactory http, IOptions<AgentOptions> options,
         IEmployeeDirectory directory, ITokenLedger ledger)
     {
         var model = new ResponsesModel(http, options, new ResponseDecoder());
         var loop = Options.Create(new AgentLoopOptions(options.Value.Model, options.Value.MaxTurns));
-        return new(new RosterDocumentReader(), model, loop, directory, ledger);
+        return new RosterAgent(Documents(), model, loop, directory, ledger);
     }
 
     private static readonly Draft _row = new("E104", "2026-12-19", "20:00", "08:00");
