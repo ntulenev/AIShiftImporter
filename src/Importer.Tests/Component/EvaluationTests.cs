@@ -91,7 +91,8 @@ public sealed class EvaluationTests
                 falsePublication = wrong,
                 published = change.Count,
                 turns = ledger.Rows.Count,
-                tokens = ledger.Rows.Sum(row => row.Tokens.Total),
+                tokens = ledger.Rows.Any(row => row.Tokens.Total is null)
+                    ? null : ledger.Rows.Sum(row => row.Tokens.Total),
                 elapsedMs = timer.Elapsed.TotalMilliseconds
             });
         }

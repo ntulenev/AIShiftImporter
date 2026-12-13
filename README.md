@@ -10,6 +10,8 @@ AIShiftImporter builds on [SimpleAgent](https://github.com/ntulenev/SimpleAgent)
 
 See the [architecture and failure boundaries](docs/architecture.md) and [decision records](docs/decisions.md).
 
+[Evaluation results](docs/evaluation.md)
+
 ## Run the demo
 
 Install the .NET 10 SDK and Docker with Compose. Run these commands from the repository root in PowerShell 7.
