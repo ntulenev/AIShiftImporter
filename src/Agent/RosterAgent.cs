@@ -93,8 +93,9 @@ public sealed class RosterAgent : IRosterAgent
         HashSet<string> missing, List<Evidence> trace, CancellationToken ct)
     {
         var ids = arguments.GetProperty("ids").Deserialize<string[]>()!.Distinct(StringComparer.Ordinal).ToArray();
-        var matches = await _directory.LookupAsync(ids, ct);
-        var found = matches.Select(e => e.Id).ToArray();
+        var numbers = ids.Where(EmployeeNumber.IsValid).Select(id => new EmployeeNumber(id)).ToArray();
+        var matches = await _directory.LookupAsync(numbers, ct);
+        var found = matches.Select(e => e.Id.Value).ToArray();
         var unknown = ids.Except(found, StringComparer.Ordinal).ToArray();
         confirmed.UnionWith(found);
         missing.UnionWith(unknown);

@@ -124,7 +124,7 @@ public sealed partial class ImportStore : IEmployeeDirectory
     }
 
     /// <inheritdoc />
-    public async Task<Employee[]> LookupAsync(string[] ids, CancellationToken ct)
+    public async Task<Employee[]> LookupAsync(EmployeeNumber[] ids, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(ids);
         await using var db = await _pool.OpenConnectionAsync(ct);
@@ -150,7 +150,7 @@ public sealed partial class ImportStore : IEmployeeDirectory
         {
             while (await reader.ReadAsync(ct))
             {
-                shifts.Add(new(reader.GetString(0), reader.GetDateTime(1),
+                shifts.Add(new(new EmployeeNumber(reader.GetString(0)), reader.GetDateTime(1),
                     (DateTime)reader["ends"], (Guid)reader["import_id"]));
             }
         }
@@ -160,7 +160,8 @@ public sealed partial class ImportStore : IEmployeeDirectory
         return (employees, shifts, (long)(await cmd.ExecuteScalarAsync(ct))!);
     }
 
-    private static async Task<Employee[]> ReadEmployeesAsync(NpgsqlConnection db, string[]? ids, CancellationToken ct)
+    private static async Task<Employee[]> ReadEmployeesAsync(NpgsqlConnection db, EmployeeNumber[]? ids,
+        CancellationToken ct)
     {
         await using var cmd = db.CreateCommand();
         cmd.CommandText = ids is null
@@ -168,14 +169,14 @@ public sealed partial class ImportStore : IEmployeeDirectory
             : "SELECT id,name,team FROM employees WHERE id=ANY($1) ORDER BY id FOR SHARE";
         if (ids is not null)
         {
-            cmd.Parameters.AddWithValue(ids);
+            cmd.Parameters.AddWithValue(ids.Select(id => id.Value).ToArray());
         }
 
         List<Employee> staff = [];
         await using var reader = await cmd.ExecuteReaderAsync(ct);
         while (await reader.ReadAsync(ct))
         {
-            staff.Add(new(reader.GetString(0), reader.GetString(1), (string)reader["team"]));
+            staff.Add(new(new EmployeeNumber(reader.GetString(0)), reader.GetString(1), (string)reader["team"]));
         }
 
         return [.. staff];
