@@ -222,13 +222,16 @@ The initial directory contains eight fictional employees. Replace the sample dir
 dotnet build src/AIShiftImporter.slnx
 dotnet test src/AIShiftImporter.slnx
 pwsh src/build/verify-rules.ps1
+node --test tests/client/review.test.mjs
 
 docker compose up -d --wait
 $env:RUN_POSTGRES_TESTS = '1'
 dotnet test src/AIShiftImporter.slnx
 ```
 
-Unit tests use scripted model responses. Integration tests start the ASP.NET Core application with AI disabled and isolate each run in a temporary PostgreSQL schema. They cover HTTP polling, competing approvals, stale workers, overlap prevention and UTC billing. The [build rules](src/build/AgentRules) check XML documentation, configuration access, logging dependencies and member order.
+Unit tests use scripted model responses. Integration tests start the ASP.NET Core application with AI disabled and isolate each run in a temporary PostgreSQL schema. They cover HTTP polling, competing approvals, stale workers, overlap prevention and UTC billing. The [build rules](src/build/AgentRules) check XML documentation, configuration access, logging dependencies, named limits and member order.
+
+The client tests use Node.js 24 with no additional packages. They check failed previews, cancelled decisions and late responses after the operator switches to another import.
 
 ## Code map
 
