@@ -1,5 +1,7 @@
+using AIShiftImporter.Agent;
 using AIShiftImporter.Models;
 using AIShiftImporter.Persistence;
+using Microsoft.Extensions.Options;
 
 namespace AIShiftImporter.Routing;
 
@@ -8,6 +10,10 @@ internal static class Endpoints
 {
     internal static void MapImports(this WebApplication app)
     {
+        app.MapGet("/api/settings", (IOptions<AgentOptions> options) => new
+        {
+            aiEnabled = options.Value.Enabled && !string.IsNullOrWhiteSpace(options.Value.ApiKey)
+        });
         var imports = app.MapGroup("/api/imports");
         imports.MapPost("/", UploadAsync);
         imports.MapGet("/", (bool? pending, int? offset, ImportStore store, CancellationToken ct) =>

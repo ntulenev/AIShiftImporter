@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AIShiftImporter</title>
+    <link rel="icon" href="/mark.svg" />
+    <link rel="stylesheet" href="/app.css" />
+    <script type="module" src="/main.js"></script>
+  </head>
+  <body>
+    <aside>
+      <a class="brand" href="#schedule"
+        ><img src="/mark.svg" width="32" height="32" alt="" />AIShift<span>Importer</span></a
+      >
+      <div class="section-label">Workspace</div>
+      <nav>
+        <a href="#schedule" data-page="schedule"><i data-icon="calendar"></i>Schedule</a>
+        <a href="#review" data-page="review"
+          ><i data-icon="inbox"></i>Review queue<b id="pending" hidden></b
+        ></a>
+        <a href="#history" data-page="history"><i data-icon="history"></i>Import history</a>
+      </nav>
+      <footer>
+        <button id="guide"><i data-icon="book"></i>API guide<i data-icon="arrow"></i></button>
+        <div class="workspace">
+          <i data-icon="building"></i>
+          <div>Operations<small>Local workspace</small></div>
+        </div>
+      </footer>
+    </aside>
+    <main>
+      <header>
+        <div class="crumb">
+          <i data-icon="grid"></i>Workspace<i data-icon="next"></i><strong id="crumb"></strong>
+        </div>
+        <span id="connection" role="status">Connecting</span>
+        <button id="refresh" class="icon" title="Refresh data" aria-label="Refresh data">
+          <i data-icon="refresh"></i>
+        </button>
+      </header>
+      <div class="content">
+        <div class="intro">
+          <div>
+            <h1></h1>
+            <p id="subtitle"></p>
+          </div>
+          <button id="upload" class="primary"><i data-icon="upload"></i>Import file</button>
+        </div>
+        <div id="error" hidden role="alert"></div>
+        <section id="schedule">
+          <div class="toolbar">
+            <div class="range">
+              <div class="group">
+                <button id="back" class="icon" aria-label="Previous week"><i data-icon="back"></i></button>
+                <button id="forward" class="icon" aria-label="Next week"><i data-icon="next"></i></button>
+              </div>
+              <label id="period" title="Choose a date"
+                ><span></span><i data-icon="down"></i>
+                <input type="date" id="date" aria-label="Choose a date" />
+              </label>
+              <button id="today">Today</button>
+            </div>
+            <div class="filters">
+              <label class="search"
+                ><i data-icon="search"></i
+                ><input id="query" type="search" placeholder="Find employee" aria-label="Find employee"
+              /></label>
+              <label class="select"
+                ><i data-icon="filter"></i
+                ><select id="team" aria-label="Filter by team">
+                  <option value="">All teams</option></select
+                ><i data-icon="down"></i
+              ></label>
+            </div>
+          </div>
+          <div class="panel scroll"><table class="week" aria-label="Weekly schedule"></table></div>
+          <div class="legend">
+            <span class="day"><i data-icon="sun"></i>Day</span
+            ><span class="evening"><i data-icon="sunset"></i>Evening</span>
+            <span class="night"><i data-icon="moon"></i>Night</span>
+            <span class="note">Local time · +1 ends next day</span>
+          </div>
+        </section>
+        <section id="imports" class="panel" hidden>
+          <div class="scroll">
+            <table class="files" aria-label="Imports">
+              <thead>
+                <tr>
+                  <th>File name</th>
+                  <th>Received</th>
+                  <th>Method</th>
+                  <th>Shifts</th>
+                  <th>Status</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <div class="pagination">
+            <button id="prev">Previous</button><span></span><button id="next">Next</button>
+          </div>
+        </section>
+      </div>
+    </main>
+    <dialog id="uploader">
+      <form id="send">
+        <div class="dialogtitle">
+          <h2>Import a schedule</h2>
+          <button type="button" class="close icon" aria-label="Close"><i data-icon="close"></i></button>
+        </div>
+        <label id="drop"
+          ><i data-icon="upload"></i><strong>Choose a file or drop it here</strong>
+          <small>CSV, TXT, XLSX, PNG or JPEG · Up to 4 MiB</small>
+          <input required type="file" name="file" accept=".csv,.txt,.xlsx,.jpg,.jpeg,.png" />
+        </label>
+        <p id="notice">Nonstandard files may be sent to OpenAI.</p>
+        <p class="problem" role="alert"></p>
+        <div class="actions">
+          <button type="button" class="close">Cancel</button><button class="primary">Start import</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="detail" class="drawer" aria-label="Import details"></dialog>
+    <dialog id="help">
+      <div class="dialogtitle">
+        <h2>API guide</h2>
+        <button class="icon close" aria-label="Close"><i data-icon="close"></i></button>
+      </div>
+      <h3>Submit a file</h3>
+      <code>POST /api/imports</code>
+      <p>
+        Send one multipart field named <b>file</b>. The response includes the import ID and a Location header.
+      </p>
+      <h3>Check progress</h3>
+      <code>GET /api/imports/{id}</code>
+      <p>
+        Poll until the status changes from <b>in_progress</b> to <b>ok</b> or <b>failed</b>. When
+        <b>pending</b> is true, open the review queue.
+      </p>
+      <h3>Read the schedule</h3>
+      <code>GET /api/schedule?from=2026-12-07</code>
+      <p>Returns employees and shifts overlapping seven local calendar days.</p>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
+  </body>
+</html>
