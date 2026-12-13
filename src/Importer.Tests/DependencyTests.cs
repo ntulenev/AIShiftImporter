@@ -4,6 +4,7 @@ using AIShiftImporter.Hosting;
 using AIShiftImporter.Logic;
 using AIShiftImporter.OpenAI;
 using AIShiftImporter.Persistence;
+using FluentAssertions;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -11,6 +12,7 @@ using Xunit;
 
 namespace Importer.Tests;
 
+[Trait("Category", "Component")]
 public sealed class DependencyTests
 {
     [Theory]
@@ -40,11 +42,14 @@ public sealed class DependencyTests
                 continue;
             }
 
-            Assert.True(descriptor.ServiceType.IsInterface, descriptor.ServiceType.FullName);
+            descriptor.ServiceType.IsInterface.Should().BeTrue(descriptor.ServiceType.FullName);
             foreach (var constructor in implementation.GetConstructors())
             {
-                Assert.All(constructor.GetParameters(), p =>
-                    Assert.True(p.ParameterType.IsInterface, $"{implementation.Name} depends on {p.ParameterType}"));
+                foreach (var parameter in constructor.GetParameters())
+                {
+                    parameter.ParameterType.IsInterface.Should().BeTrue(
+                        $"{implementation.Name} depends on {parameter.ParameterType}");
+                }
             }
         }
 
@@ -52,13 +57,13 @@ public sealed class DependencyTests
         await using var scope = app.Services.CreateAsyncScope();
         var provider = scope.ServiceProvider;
         var reader = provider.GetRequiredService<IRosterReader>();
-        Assert.IsType<RosterReader>(reader);
-        Assert.Same(reader, provider.GetRequiredService<IRosterReader>());
+        reader.Should().BeOfType<RosterReader>();
+        provider.GetRequiredService<IRosterReader>().Should().BeSameAs(reader);
         var agent = provider.GetRequiredService<IRosterAgent>();
-        Assert.IsType(enabled ? typeof(RosterAgent) : typeof(ManualFallback), agent);
+        agent.Should().BeOfType(enabled ? typeof(RosterAgent) : typeof(ManualFallback));
         await using var next = app.Services.CreateAsyncScope();
-        Assert.NotSame(reader, next.ServiceProvider.GetRequiredService<IRosterReader>());
-        Assert.Same(provider.GetRequiredService<IPostgresPool>(),
-            next.ServiceProvider.GetRequiredService<IPostgresPool>());
+        next.ServiceProvider.GetRequiredService<IRosterReader>().Should().NotBeSameAs(reader);
+        next.ServiceProvider.GetRequiredService<IPostgresPool>().Should()
+            .BeSameAs(provider.GetRequiredService<IPostgresPool>());
     }
 }

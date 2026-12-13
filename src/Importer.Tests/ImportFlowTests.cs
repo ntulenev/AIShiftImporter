@@ -4,14 +4,50 @@ using System.Text.Json;
 using AIShiftImporter.Abstractions;
 using AIShiftImporter.Models;
 using AIShiftImporter.Persistence;
+using FluentAssertions;
 using Importer.Tests.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace Importer.Tests;
 
+[Trait("Category", "Integration")]
 public sealed class ImportFlowTests
 {
+    [PostgresFact]
+    public async Task MalformedUploadsDoNotCreateJobsAndUnknownImportsCannotBeReviewedAsync()
+    {
+        await using var host = new TestHost();
+        await host.InitializeSchemaAsync();
+        using var client = host.CreateClient();
+        const string path = "/api/imports";
+        using var plain = await client.PostAsync(path, new StringContent("Missing form"));
+        plain.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        using var broken = new ByteArrayContent([1]);
+        broken.Headers.ContentType = new("multipart/form-data");
+        using var invalidForm = await client.PostAsync(path, broken);
+        invalidForm.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        foreach (var (name, size) in new[] { ("empty.csv", 0), ("note.pdf", 1), ("large.csv", 4 * 1024 * 1024 + 1) })
+        {
+            using var form = new MultipartFormDataContent { { new ByteArrayContent(new byte[size]), "file", name } };
+            using var response = await client.PostAsync(path, form);
+            response.StatusCode.Should().Be(HttpStatusCode.BadRequest, $"the file was {name}");
+        }
+
+        var missing = $"{path}/{Guid.NewGuid()}";
+        using var status = await client.GetAsync(missing);
+        using var source = await client.GetAsync(missing + "/source");
+        status.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        source.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        using var empty = await client.PostAsJsonAsync(missing + "/review", new { rows = Array.Empty<Draft>() });
+        empty.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        using var reject = await client.PostAsJsonAsync(missing + "/review", new { reject = true });
+        reject.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        (await client.GetFromJsonAsync<JsonElement[]>(path)).Should().BeEmpty();
+    }
+
     [PostgresFact]
     public async Task DailyUsageCountsRetriesOncePerTurnAndSplitsAtUtcMidnightAsync()
     {
@@ -27,13 +63,13 @@ public sealed class ImportFlowTests
             """);
         await seed.ExecuteNonQueryAsync();
         var days = await client.GetFromJsonAsync<DailyUsage[]>("/api/billing?from=2026-03-28&to=2026-03-30");
-        Assert.Equal(0, days![0].Total);
-        Assert.Equal(120, days[1].Total);
-        Assert.Equal(240, days[2].Total);
+        days![0].Total.Should().Be(0);
+        days[1].Total.Should().Be(120);
+        days[2].Total.Should().Be(240);
         using var badRange = await client.GetAsync("/api/billing?from=2026-03-30&to=2026-03-28");
-        Assert.Equal(HttpStatusCode.BadRequest, badRange.StatusCode);
+        badRange.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         using var tooLong = await client.GetAsync("/api/billing?from=2024-01-01&to=2025-01-01");
-        Assert.Equal(HttpStatusCode.BadRequest, tooLong.StatusCode);
+        tooLong.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
         var ledger = host.Services.GetRequiredService<ITokenLedger>();
         var reports = host.Services.GetRequiredService<IBillingReports>();
@@ -48,10 +84,10 @@ public sealed class ImportFlowTests
             """);
         query.Parameters.AddWithValue(usage.ImportId);
         await using var reader = await query.ExecuteReaderAsync(ct);
-        Assert.True(await reader.ReadAsync(ct));
+        (await reader.ReadAsync(ct)).Should().BeTrue();
         var day = reader.GetFieldValue<DateOnly>(0);
-        var actual = Assert.Single(await reports.ReadAsync(BillingPeriod.Create(day, day)!, ct));
-        Assert.Equal(new DailyUsage(day, 1, 3, 180, 20, 200, 1), actual);
+        var actual = (await reports.ReadAsync(BillingPeriod.Create(day, day)!, ct)).Should().ContainSingle().Which;
+        actual.Should().Be(new DailyUsage(day, 1, 3, 180, 20, 200, 1));
     }
 
     [PostgresFact]
@@ -61,55 +97,63 @@ public sealed class ImportFlowTests
         await host.InitializeSchemaAsync();
         using var client = host.CreateClient();
         var settings = await client.GetFromJsonAsync<JsonElement>("/api/settings");
-        Assert.False(settings.GetProperty("aiEnabled").GetBoolean());
+        settings.GetProperty("aiEnabled").GetBoolean().Should().BeFalse();
 
         var location = await UploadAsync(client, "unknown.csv");
         var job = await PollAsync(client, location);
-        Assert.True(job.GetProperty("pending").GetBoolean());
-        Assert.Equal("failed", job.GetProperty("status").GetString());
-        Assert.Contains("E999", job.GetProperty("issue").GetString());
-        Assert.Equal(0, await CountShiftsAsync(client));
-        Assert.Equal(await File.ReadAllBytesAsync(Path.Combine(AppContext.BaseDirectory, "unknown.csv")),
-            await client.GetByteArrayAsync(location + "/source"));
+        job.GetProperty("pending").GetBoolean().Should().BeTrue();
+        job.GetProperty("status").GetString().Should().Be("failed");
+        job.GetProperty("issue").GetString().Should().Contain("E999");
+        (await CountShiftsAsync(client)).Should().Be(0);
+        var originalFile = await File.ReadAllBytesAsync(Path.Combine(AppContext.BaseDirectory, "unknown.csv"));
+        (await client.GetByteArrayAsync(location + "/source")).Should().Equal(originalFile);
 
         var rows = job.GetProperty("rows").Deserialize<Draft[]>(JsonSerializerOptions.Web)!;
         var review = location + "/review";
         using var invalid = await client.PostAsJsonAsync(review, new { rows });
-        Assert.Equal(HttpStatusCode.Conflict, invalid.StatusCode);
+        invalid.StatusCode.Should().Be(HttpStatusCode.Conflict);
         rows[1] = rows[1] with { EmployeeId = "E207" };
         var decisions = await Task.WhenAll(client.PostAsJsonAsync(review, new { rows }),
             client.PostAsJsonAsync(review, new { rows }));
-        Assert.Single(decisions, r => r.StatusCode == HttpStatusCode.NoContent);
-        Assert.Single(decisions, r => r.StatusCode == HttpStatusCode.Conflict);
+        decisions.Should().ContainSingle(r => r.StatusCode == HttpStatusCode.NoContent);
+        decisions.Should().ContainSingle(r => r.StatusCode == HttpStatusCode.Conflict);
         var resolved = await PollAsync(client, location);
-        Assert.Equal("ok", resolved.GetProperty("status").GetString());
-        Assert.Equal("manual", resolved.GetProperty("method").GetString());
-        Assert.Equal(2, await CountShiftsAsync(client));
+        resolved.GetProperty("status").GetString().Should().Be("ok");
+        resolved.GetProperty("method").GetString().Should().Be("manual");
+        (await CountShiftsAsync(client)).Should().Be(2);
         var week = await client.GetFromJsonAsync<JsonElement>("/api/schedule?from=2026-12-07");
-        Assert.Equal("E104", week.GetProperty("employees")[0].GetProperty("id").GetString());
+        week.GetProperty("employees")[0].GetProperty("id").GetString().Should().Be("E104");
         var first = week.GetProperty("shifts")[0];
-        Assert.Equal("E104", first.GetProperty("employeeId").GetString());
-        Assert.Equal(job.GetProperty("id").GetGuid(), first.GetProperty("importId").GetGuid());
+        first.GetProperty("employeeId").GetString().Should().Be("E104");
+        first.GetProperty("importId").GetGuid().Should().Be(job.GetProperty("id").GetGuid());
 
         var duplicate = await UploadAsync(client, "unknown.csv");
         var original = await PollAsync(client, duplicate);
         using var overlap = await client.PostAsJsonAsync(duplicate + "/review", new { rows });
-        Assert.Equal(HttpStatusCode.Conflict, overlap.StatusCode);
+        overlap.StatusCode.Should().Be(HttpStatusCode.Conflict);
         var unchanged = await PollAsync(client, duplicate);
-        Assert.True(JsonElement.DeepEquals(original, unchanged));
+        JsonElement.DeepEquals(original, unchanged).Should().BeTrue();
         using var reject = await client.PostAsJsonAsync(duplicate + "/review", new { reject = true });
-        Assert.Equal(HttpStatusCode.NoContent, reject.StatusCode);
+        reject.StatusCode.Should().Be(HttpStatusCode.NoContent);
         var rejected = await PollAsync(client, duplicate);
-        Assert.Equal("Rejected", rejected.GetProperty("stage").GetString());
-        Assert.Equal("csv", rejected.GetProperty("method").GetString());
-        Assert.True(JsonElement.DeepEquals(original.GetProperty("rows"), rejected.GetProperty("rows")));
-        Assert.Equal(2, await CountShiftsAsync(client));
+        rejected.GetProperty("stage").GetString().Should().Be("Rejected");
+        rejected.GetProperty("method").GetString().Should().Be("csv");
+        JsonElement.DeepEquals(original.GetProperty("rows"), rejected.GetProperty("rows")).Should().BeTrue();
+        (await CountShiftsAsync(client)).Should().Be(2);
 
         var direct = await PollAsync(client, await UploadAsync(client, "shifts.csv"));
-        Assert.Equal("ok", direct.GetProperty("status").GetString());
-        Assert.Equal(2, direct.GetProperty("count").GetInt32());
+        direct.GetProperty("status").GetString().Should().Be("ok");
+        direct.GetProperty("count").GetInt32().Should().Be(2);
         var fallback = await PollAsync(client, await UploadAsync(client, "duty.txt"));
-        Assert.True(fallback.GetProperty("pending").GetBoolean());
+        fallback.GetProperty("pending").GetBoolean().Should().BeTrue();
+
+        var pending = await client.GetFromJsonAsync<JsonElement[]>("/api/imports?pending=true");
+        pending.Should().ContainSingle().Which.GetProperty("id").GetGuid()
+            .Should().Be(fallback.GetProperty("id").GetGuid());
+        var history = await client.GetFromJsonAsync<JsonElement[]>("/api/imports?offset=1");
+        history!.Select(item => item.GetProperty("stage").GetString()).Should()
+            .Equal("Imported", "Rejected", "Imported");
+        history.Should().OnlyContain(item => item.GetProperty("trace").GetArrayLength() == 0);
     }
 
     [PostgresFact]
@@ -118,8 +162,9 @@ public sealed class ImportFlowTests
         await using var host = new TestHost();
         await host.InitializeSchemaAsync();
         var store = host.Services.GetRequiredService<IEmployeeDirectory>();
-        await Assert.ThrowsAsync<ArgumentNullException>(() => store.LookupAsync(null!, CancellationToken.None));
-        Assert.Empty(await store.LookupAsync([], CancellationToken.None));
+        await FluentActions.Awaiting(() => store.LookupAsync(null!, CancellationToken.None))
+            .Should().ThrowExactlyAsync<ArgumentNullException>();
+        (await store.LookupAsync([], CancellationToken.None)).Should().BeEmpty();
     }
 
     [PostgresFact]
@@ -141,11 +186,11 @@ public sealed class ImportFlowTests
         seed.Parameters.AddWithValue(await File.ReadAllBytesAsync(file));
         var id = (Guid)(await seed.ExecuteScalarAsync())!;
         var completed = await PollAsync(client, new Uri($"/api/imports/{id}", UriKind.Relative));
-        Assert.Equal("ok", completed.GetProperty("status").GetString());
+        completed.GetProperty("status").GetString().Should().Be("ok");
         var stale = new Job(id, 1, new("shifts.csv", [1]));
         var decision = stale.Complete(Proposal.Review(ImportMethod.Agent, "Stale result"));
-        Assert.NotNull(await publisher.FinishAsync(decision, ct));
-        Assert.Equal(Stage.Imported, (await queries.GetAsync(id, ct))!.Stage);
+        (await publisher.FinishAsync(decision, ct)).Should().NotBeNull();
+        (await queries.GetAsync(id, ct))!.Stage.Should().Be(Stage.Imported);
     }
 
     private static async Task<int> CountShiftsAsync(HttpClient client)
@@ -159,10 +204,10 @@ public sealed class ImportFlowTests
         var bytes = await File.ReadAllBytesAsync(Path.Combine(AppContext.BaseDirectory, file));
         using var form = new MultipartFormDataContent { { new ByteArrayContent(bytes), "file", file } };
         using var response = await client.PostAsync("/api/imports", form);
-        Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
+        response.StatusCode.Should().Be(HttpStatusCode.Accepted);
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
-        Assert.Equal("in_progress", body.GetProperty("status").GetString());
-        Assert.Equal($"/api/imports/{body.GetProperty("id").GetGuid()}", response.Headers.Location!.ToString());
+        body.GetProperty("status").GetString().Should().Be("in_progress");
+        response.Headers.Location!.ToString().Should().Be($"/api/imports/{body.GetProperty("id").GetGuid()}");
         return response.Headers.Location;
     }
 

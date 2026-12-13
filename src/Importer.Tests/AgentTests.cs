@@ -5,11 +5,13 @@ using AIShiftImporter.Agent;
 using AIShiftImporter.Logic;
 using AIShiftImporter.Models;
 using AIShiftImporter.OpenAI;
+using FluentAssertions;
 using Microsoft.Extensions.Options;
 using Xunit;
 
 namespace Importer.Tests;
 
+[Trait("Category", "Component")]
 public sealed class AgentTests
 {
     [Fact]
@@ -23,19 +25,19 @@ public sealed class AgentTests
 
         var result = await agent.ExtractAsync(job, CancellationToken.None);
 
-        Assert.Null(result.Issue);
-        Assert.Equal("E104 night shift", model.Source);
-        Assert.Equal(new EmployeeNumber("E104"), model.Confirmed);
-        Assert.Equal(_row, Assert.Single(result.Rows));
-        Assert.Equal(14, ledger.Rows.Sum(row => row.Tokens.Total));
+        result.Issue.Should().BeNull();
+        model.Source.Should().Be("E104 night shift");
+        model.Confirmed.Should().Be(new EmployeeNumber("E104"));
+        result.Rows.Should().ContainSingle().Which.Should().Be(_row);
+        ledger.Rows.Sum(row => row.Tokens.Total).Should().Be(14);
     }
 
     [Fact]
     public void OrchestrationHasNoProviderOrFileFormatDependencies()
     {
         var references = typeof(RosterAgent).Assembly.GetReferencedAssemblies();
-        Assert.DoesNotContain(references, reference => reference.Name is "OpenAI" or "System.Net.Http"
-            or "System.Text.Json" or "ExcelDataReader" or "Npgsql");
+        references.Select(reference => reference.Name).Should().NotIntersectWith(
+            ["OpenAI", "System.Net.Http", "System.Text.Json", "ExcelDataReader", "Npgsql"]);
     }
 
     [Fact]
@@ -46,17 +48,18 @@ public sealed class AgentTests
         var bytes = "employee_id,shift_date,start_time,end_time\nE104,2026-12-05,20:00,08:00"u8.ToArray();
         var job = new Job(Guid.NewGuid(), 1, new("shifts.csv", bytes));
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            new RosterReader(new CsvRosterParser(), agent).ReadAsync(job, new CancellationToken(canceled: true)));
-        Assert.Equal("Upload received", Assert.Single(job.Trace.Snapshot()).Action);
+        var reader = new RosterReader(new CsvRosterParser(), agent);
+        await FluentActions.Awaiting(() => reader.ReadAsync(job, new CancellationToken(canceled: true)))
+            .Should().ThrowAsync<OperationCanceledException>();
+        job.Trace.Snapshot().Should().ContainSingle().Which.Action.Should().Be("Upload received");
     }
 
     [Fact]
     public async Task KnownCsvDoesNotCallModelAsync()
     {
         var (proposal, _) = await RunAsync("shifts.csv");
-        Assert.Equal(ImportMethod.Csv, proposal.Method);
-        Assert.Equal(2, proposal.Rows.Length);
+        proposal.Method.Should().Be(ImportMethod.Csv);
+        proposal.Rows.Length.Should().Be(2);
     }
 
     [Fact]
@@ -72,10 +75,10 @@ public sealed class AgentTests
                 evidence = "N indicates the start of a night shift.",
                 rows = new[] { _row, _row with { EmployeeId = "E207", Date = "2026-12-20" } }
             }));
-        Assert.Null(result.Issue);
-        Assert.Equal(2, result.Rows.Length);
-        Assert.Contains(trace, e => e.Action == "lookup_employees" && e.Detail.Contains("E207"));
-        Assert.Equal(2, trace.Count(e => e.Action == "table_read"));
+        result.Issue.Should().BeNull();
+        result.Rows.Length.Should().Be(2);
+        trace.Should().Contain(e => e.Action == "lookup_employees" && e.Detail.Contains("E207"));
+        trace.Count(e => e.Action == "table_read").Should().Be(2);
     }
 
     [Fact]
@@ -84,7 +87,7 @@ public sealed class AgentTests
         var (result, _) = await RunAsync("matrix.csv",
             ("lookup_employees", new { ids = new[] { "E104" } }),
             ("submit_roster", new { issue = "", evidence = "Night", rows = new[] { _row } }));
-        Assert.NotNull(result.Issue);
+        result.Issue.Should().NotBeNull();
     }
 
     [Fact]
@@ -100,13 +103,13 @@ public sealed class AgentTests
 
         var result = await agent.ExtractAsync(job, CancellationToken.None);
 
-        Assert.Contains("E999", result.Issue);
-        Assert.Contains(job.Trace.Snapshot(),
+        result.Issue.Should().Contain("E999");
+        job.Trace.Snapshot().Should().Contain(
             step => step.Action == "lookup_employees" && step.Detail.Contains("E104 — Name"));
         var output = JsonSerializer.Deserialize<JsonElement>(http.LastToolResult!);
-        Assert.Equal(2, output.EnumerateObject().Count());
-        Assert.Equal("E104", Assert.Single(output.GetProperty("found").EnumerateArray()).GetString());
-        Assert.Equal("E999", Assert.Single(output.GetProperty("missing").EnumerateArray()).GetString());
+        output.EnumerateObject().Count().Should().Be(2);
+        output.GetProperty("found").EnumerateArray().Should().ContainSingle().Which.GetString().Should().Be("E104");
+        output.GetProperty("missing").EnumerateArray().Should().ContainSingle().Which.GetString().Should().Be("E999");
     }
 
     [Fact]
@@ -115,7 +118,7 @@ public sealed class AgentTests
         var (result, _) = await RunAsync("duty.txt",
             ("lookup_employees", new { ids = new[] { "E999" } }),
             ("submit_roster", new { issue = "", evidence = "Note", rows = new[] { _row } }));
-        Assert.Contains("E999", result.Issue);
+        result.Issue.Should().Contain("E999");
     }
 
     [Fact]
@@ -123,7 +126,7 @@ public sealed class AgentTests
     {
         var (result, _) = await RunAsync("matrix.csv",
             ("submit_roster", new { issue = "What does N mean?", evidence = "No legend.", rows = new Draft[0] }));
-        Assert.Equal("What does N mean?", result.Issue);
+        result.Issue.Should().Be("What does N mean?");
     }
 
     [Fact]
@@ -134,8 +137,8 @@ public sealed class AgentTests
         var bytes = "employee_id,shift_date,start_time,end_time\nE104,2026-12-05,20:00,08:00\n\nE207,?"u8.ToArray();
         var result = await new RosterReader(new CsvRosterParser(), agent).ReadAsync(
             new Job(Guid.NewGuid(), 1, new("broken.csv", bytes)), CancellationToken.None);
-        Assert.Contains("line 4", result.Issue);
-        Assert.Empty(result.Rows);
+        result.Issue.Should().Contain("line 4");
+        result.Rows.Should().BeEmpty();
     }
 
     [Fact]
@@ -150,14 +153,14 @@ public sealed class AgentTests
                 evidence = "Schedule",
                 rows = new[] { _row, _row with { EmployeeId = "E207" } }
             }));
-        Assert.Contains("Missing sheets", result.Issue);
+        result.Issue.Should().Contain("Missing sheets");
     }
 
     [Fact]
     public async Task RepeatedToolCallsStopAtBudgetAsync()
     {
         var (result, _) = await RunAsync("duty.txt", ("lookup_employees", new { ids = new[] { "E104" } }));
-        Assert.Contains("limit", result.Issue);
+        result.Issue.Should().Contain("limit");
     }
 
     [Fact]
@@ -172,10 +175,10 @@ public sealed class AgentTests
             new DirectoryStub(), ledger);
         var job = new Job(Guid.NewGuid(), 2, new("test.txt", "E104"u8.ToArray()));
         var result = await agent.ExtractAsync(job, CancellationToken.None);
-        Assert.NotNull(result.Issue);
-        Assert.Equal(246, ledger.Rows.Sum(row => row.Tokens.Total));
-        Assert.Equal(new TokenUsage(job.Id, 2, 1, "gpt-5.4-mini", new(100, 23, 123)), ledger.Rows[0]);
-        Assert.Equal(2, ledger.Rows[1].Turn);
+        result.Issue.Should().NotBeNull();
+        ledger.Rows.Sum(row => row.Tokens.Total).Should().Be(246);
+        ledger.Rows[0].Should().Be(new TokenUsage(job.Id, 2, 1, "gpt-5.4-mini", new(100, 23, 123)));
+        ledger.Rows[1].Turn.Should().Be(2);
     }
 
     private static async Task<(Proposal, ImmutableArray<Evidence>)> RunAsync(string name,
