@@ -229,7 +229,7 @@ $env:RUN_POSTGRES_TESTS = '1'
 dotnet test src/AIShiftImporter.slnx
 ```
 
-Unit tests use scripted model responses. Integration tests start the ASP.NET Core application with AI disabled and isolate each run in a temporary PostgreSQL schema. They cover HTTP polling, competing approvals, stale workers, overlap prevention and UTC billing. The [build rules](src/build/AgentRules) check XML documentation, configuration access, logging dependencies, named limits and member order.
+Unit tests use scripted model responses. Integration tests start the ASP.NET Core application with AI disabled and isolate each run in a temporary PostgreSQL schema. They cover HTTP polling, competing approvals, stale workers, overlap prevention and UTC billing. The [build rules](src/build/AgentRules) check XML documentation, configuration access, logging dependencies, named limits, member order and the one-type-per-file rule.
 
 The client tests use Node.js 24 with no additional packages. They check failed previews, cancelled decisions and late responses after the operator switches to another import.
 

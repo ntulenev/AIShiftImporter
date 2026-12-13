@@ -1,7 +1,4 @@
-using System.Net;
-using System.Net.Http.Json;
 using System.Text.Json;
-using AIShiftImporter.Abstractions;
 using AIShiftImporter.Agent;
 using AIShiftImporter.Logic;
 using AIShiftImporter.Models;
@@ -164,67 +161,6 @@ public sealed class AgentTests
         var bytes = await File.ReadAllBytesAsync(Path.Combine(AppContext.BaseDirectory, name));
         return await new RosterReader(agent).ReadAsync(
             new(Guid.NewGuid(), 1, new(name, bytes)), trace, CancellationToken.None);
-    }
-
-    private sealed class Ledger : ITokenLedger
-    {
-        public Task RecordAsync(TokenUsage usage, CancellationToken ct)
-        {
-            Rows.Add(usage);
-            return Task.CompletedTask;
-        }
-
-        internal List<TokenUsage> Rows { get; } = [];
-    }
-
-    private sealed class DirectoryStub : IEmployeeDirectory
-    {
-        public Task<Employee[]> LookupAsync(EmployeeNumber[] ids, CancellationToken ct) =>
-            Task.FromResult(ids.Where(id => id.Value != "E999")
-                .Select(id => new Employee(id, "Name", "Team")).ToArray());
-    }
-
-    private sealed class Script : HttpMessageHandler
-    {
-        internal Script((string Name, object Args)[] calls)
-        {
-            ArgumentNullException.ThrowIfNull(calls);
-            _calls = calls;
-        }
-
-        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
-        {
-            var body = await request.Content!.ReadFromJsonAsync<JsonElement>(ct);
-            var input = body.GetProperty("input");
-            Assert.False(body.GetProperty("store").GetBoolean());
-            Assert.Equal(1 + 2 * _index, input.GetArrayLength());
-            if (_index > 0)
-            {
-                var previous = input[input.GetArrayLength() - 1];
-                Assert.Equal("function_call_output", previous.GetProperty("type").GetString());
-                LastToolResult = previous.GetProperty("output").GetString();
-            }
-
-            var (name, args) = _calls[_index++];
-            return new(HttpStatusCode.OK)
-            {
-                Content = JsonContent.Create(new
-                {
-                    status = "completed",
-                    usage = new { input_tokens = 100, output_tokens = 23, total_tokens = 123 },
-                    output = new[] { new
-                    {
-                        type = "function_call", call_id = $"id{_index}", name,
-                        arguments = JsonSerializer.Serialize(args, JsonSerializerOptions.Web)
-                    } }
-                })
-            };
-        }
-
-        internal string? LastToolResult { get; private set; }
-
-        private readonly (string Name, object Args)[] _calls;
-        private int _index;
     }
 
     private static readonly Draft _row = new("E104", "2026-12-19", "20:00", "08:00");
