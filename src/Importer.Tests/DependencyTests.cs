@@ -73,6 +73,18 @@ public sealed class DependencyTests
         await using var app = builder.Build();
         await using var scope = app.Services.CreateAsyncScope();
         var provider = scope.ServiceProvider;
+        provider.GetRequiredService<IJobClaimer>().Should()
+            .BeSameAs(provider.GetRequiredService<IImportInbox>());
+        provider.GetRequiredService<IImportDetails>().Should()
+            .BeSameAs(provider.GetRequiredService<IImportHistory>());
+        provider.GetRequiredService<IImportSource>().Should()
+            .BeSameAs(provider.GetRequiredService<IImportHistory>());
+        provider.GetRequiredService<ICalendarDirectory>().Should()
+            .BeSameAs(provider.GetRequiredService<IEmployeeDirectory>());
+        provider.GetRequiredService<IPublicationDirectory>().Should()
+            .BeSameAs(provider.GetRequiredService<IEmployeeDirectory>());
+        provider.GetRequiredService<IProcessingTimeout>().Should()
+            .BeSameAs(provider.GetRequiredService<IPollDelay>());
         var reader = provider.GetRequiredService<IRosterReader>();
         reader.Should().BeOfType<RosterReader>();
         provider.GetRequiredService<IRosterReader>().Should().BeSameAs(reader);
