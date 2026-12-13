@@ -203,7 +203,9 @@ public sealed class AgentTests
         var ledger = new Ledger();
         var agent = CreateAgent(http, Options.Create(new AgentOptions
         {
-            ApiKey = "test", MaxInputTokens = input, MaxOutputTokens = output
+            ApiKey = "test",
+            MaxInputTokens = input,
+            MaxOutputTokens = output
         }), new DirectoryStub(), ledger);
         var job = new Job(Guid.NewGuid(), new(1), new("note.txt", "E104"u8));
 

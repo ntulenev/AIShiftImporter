@@ -24,6 +24,21 @@ internal sealed class ResponsesSession : IRosterSession
     /// <inheritdoc />
     public async Task<ModelStep> NextAsync(CancellationToken ct)
     {
+        using var span = ImportTelemetry.Traces.StartActivity("model.request");
+        try
+        {
+            return await RequestAsync(ct);
+        }
+        catch (Exception error) when (error is HttpRequestException or ProcessingException or OperationCanceledException)
+        {
+            ImportTelemetry.Errors.Add(1);
+            span?.SetStatus(System.Diagnostics.ActivityStatusCode.Error);
+            throw;
+        }
+    }
+
+    private async Task<ModelStep> RequestAsync(CancellationToken ct)
+    {
         if (_callId is not null)
         {
             throw new InvalidOperationException("Return the requested tool result before the next step.");

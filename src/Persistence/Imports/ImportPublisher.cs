@@ -25,10 +25,11 @@ public sealed class ImportPublisher : IImportPublisher
     }
 
     /// <inheritdoc />
-    public Task<PublicationResult> FinishAsync(ImportDecision decision, CancellationToken ct)
+    public async Task<PublicationResult> FinishAsync(ImportDecision decision, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(decision);
-        return _transactions.ExecuteAsync(db => PublishAsync(db, decision, ct), ct);
+        using var span = ImportTelemetry.Traces.StartActivity("import.publish");
+        return await _transactions.ExecuteAsync(db => PublishAsync(db, decision, ct), ct);
     }
 
     private async Task<PublicationResult> PublishAsync(IPublicationCommands db, ImportDecision decision,
@@ -42,7 +43,12 @@ public sealed class ImportPublisher : IImportPublisher
 
         var ids = decision.RequestedEmployees;
         var staff = ids.IsEmpty ? [] : await _directory.LockMatchesAsync(db, ids, ct);
-        var plan = ImportTransition.Plan(decision, current.Stage, current.Attempt, staff);
+        TransitionPlan plan;
+        using (ImportTelemetry.Traces.StartActivity("import.validate"))
+        {
+            plan = ImportTransition.Plan(decision, current.Stage, current.Attempt, staff);
+        }
+
         if (!plan.CanApply)
         {
             return PublicationResult.Conflict(plan.Issue);

@@ -29,14 +29,15 @@ public sealed class ImportWorkerTests
             .ThrowsAsync(new IOException("Temporary outage"));
         clock.InSequence(sequence).Setup(c => c.WaitForPollAsync(It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
-        queue.InSequence(sequence).Setup(q => q.ClaimAsync(It.IsAny<CancellationToken>())).ReturnsAsync(job);
+        queue.InSequence(sequence).Setup(q => q.ClaimAsync(It.IsAny<CancellationToken>())).ReturnsAsync(
+            new ClaimedJob(job, null, TimeSpan.Zero));
         scopes.InSequence(sequence).Setup(s => s.CreateScope()).Returns(scope.Object);
         scope.SetupGet(s => s.ServiceProvider).Returns(provider.Object);
         provider.Setup(p => p.GetService(typeof(IImportProcessor))).Returns(processor.Object);
         processor.InSequence(sequence).Setup(p => p.ProcessAsync(job, It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
         scope.InSequence(sequence).Setup(s => s.Dispose());
-        queue.InSequence(sequence).Setup(q => q.ClaimAsync(It.IsAny<CancellationToken>())).ReturnsAsync((Job?)null);
+        queue.InSequence(sequence).Setup(q => q.ClaimAsync(It.IsAny<CancellationToken>())).ReturnsAsync((ClaimedJob?)null);
         clock.InSequence(sequence).Setup(c => c.WaitForPollAsync(It.IsAny<CancellationToken>()))
             .Returns((CancellationToken shutdown) =>
             {

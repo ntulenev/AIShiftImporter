@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using AIShiftImporter.Abstractions;
 
 namespace AIShiftImporter.Hosting;
@@ -30,11 +31,31 @@ internal sealed class ImportWorker : BackgroundService
         {
             try
             {
-                if (await _queue.ClaimAsync(stoppingToken) is { } job)
+                if (await _queue.ClaimAsync(stoppingToken) is { } delivery)
                 {
+                    var job = delivery.Job;
+                    ActivityContext.TryParse(delivery.Parent, null, isRemote: true, out var parent);
+                    using var span = ImportTelemetry.Traces.StartActivity("import.process", ActivityKind.Consumer, parent);
+                    span?.SetTag("import.id", job.Id.ToString());
+                    span?.SetTag("import.attempt", job.Attempt.Value);
+                    ImportTelemetry.Wait.Record(delivery.Age.TotalSeconds);
+                    var started = Stopwatch.GetTimestamp();
                     await using var scope = _scopes.CreateAsyncScope();
                     var processor = scope.ServiceProvider.GetRequiredService<IImportProcessor>();
-                    await processor.ProcessAsync(job, stoppingToken);
+                    try
+                    {
+                        await processor.ProcessAsync(job, stoppingToken);
+                    }
+                    catch
+                    {
+                        span?.SetStatus(ActivityStatusCode.Error);
+                        throw;
+                    }
+                    finally
+                    {
+                        ImportTelemetry.Duration.Record(Stopwatch.GetElapsedTime(started).TotalSeconds);
+                    }
+
                     continue;
                 }
             }

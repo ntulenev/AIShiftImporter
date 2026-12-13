@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -381,6 +382,30 @@ public sealed class ImportFlowTests
         (await count.ExecuteScalarAsync()).Should().Be(1L);
         client.DefaultRequestHeaders.Remove("Idempotency-Key");
         (await UploadAsync(client, "shifts.csv")).Should().NotBe(receipts[0]);
+    }
+
+    [PostgresFact]
+    public async Task QueuedWorkerContinuesTheUploadTraceAsync()
+    {
+        await using var host = new TestHost();
+        await host.InitializeSchemaAsync();
+        using var client = host.CreateClient();
+        var completed = new System.Collections.Concurrent.ConcurrentBag<Activity>();
+        using var listener = new ActivityListener
+        {
+            ShouldListenTo = source => source.Name == ImportTelemetry.NAME,
+            Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
+            ActivityStopped = completed.Add
+        };
+        ActivitySource.AddActivityListener(listener);
+        var receipt = await UploadAsync(client, "shifts.csv");
+        await PollAsync(client, receipt);
+        var worker = completed.Single(a => a.OperationName == "import.process"
+            && receipt.ToString().EndsWith(a.GetTagItem("import.id")!.ToString()!, StringComparison.Ordinal));
+        var trace = completed.Where(a => a.TraceId == worker.TraceId).ToArray();
+        trace.Should().Contain(a => a.OperationName == "import.enqueue" && a.SpanId == worker.ParentSpanId);
+        trace.Should().Contain(a => a.OperationName == "import.validate");
+        trace.Should().Contain(a => a.OperationName == "import.publish");
     }
 
     private static async Task<int> CountShiftsAsync(HttpClient client)

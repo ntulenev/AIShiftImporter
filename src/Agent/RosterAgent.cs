@@ -34,6 +34,7 @@ public sealed class RosterAgent : IRosterAgent
     {
         ArgumentNullException.ThrowIfNull(job);
         ct.ThrowIfCancellationRequested();
+        using var span = ImportTelemetry.Traces.StartActivity("agent.session");
         job.Trace.Append(new("Agent configuration", _description));
         var document = _documents.Open(job.File, job.Trace, ct);
         var session = _sessions.Start(document);
