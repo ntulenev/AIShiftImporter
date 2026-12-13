@@ -29,8 +29,8 @@ internal static class Composition
         var key = builder.Configuration[API_KEY];
         services.AddOptions<AgentOptions>().Bind(settings)
             .Configure(o => o.ApiKey = key ?? string.Empty)
-            .Validate(o => !o.Enabled || !string.IsNullOrWhiteSpace(o.Model) && o.MaxTurns is >= 1 and <= 8,
-                "Configure Agent model and a turn limit between 1 and 8.")
+            .Validate(o => !o.Enabled || !string.IsNullOrWhiteSpace(o.Model) && o.MaxTurns is >= 1 and <= MAX_TURNS,
+                $"Configure Agent model and a turn limit between 1 and {MAX_TURNS}.")
             .ValidateOnStart();
         services.AddHttpClient<RosterAgent>();
         services.AddSingleton<IRosterAgent>(sp =>
@@ -43,6 +43,7 @@ internal static class Composition
         services.AddHostedService<ImportWorker>();
     }
 
+    private const int MAX_TURNS = 8;
     private const string AGENT = "Agent";
     private const string API_KEY = "OPENAI_API_KEY";
     private const string DATABASE = "Database";

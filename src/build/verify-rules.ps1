@@ -103,6 +103,66 @@ internal sealed class Worker
     Set-Content -LiteralPath $source -Value ($guarded.Replace('ILogger dependency', 'object dependency').Replace(
         '=> ArgumentNullException.ThrowIfNull(dependency);', '{ }'))
     Invoke-Probe $false @('SAG005')
+
+    Set-Content -LiteralPath $source -Value @'
+using Microsoft.Extensions.DependencyInjection;
+
+/// <summary>Exercises configuration and limits inside expressions.</summary>
+internal sealed class Limits
+{
+    internal bool Accept(int size)
+    {
+        var fits = size < 4096;
+        return fits;
+    }
+
+    internal void Register(IServiceCollection services) =>
+        services.AddOptions<Limits>().BindConfiguration(SECTION);
+
+    /// <inheritdoc cref="object.ToString"/>
+    public void Unrelated() { }
+
+    private const string SECTION = "Limits";
+}
+'@
+    Invoke-Probe $false @('SAG001', 'SAG004', 'SAG007')
+
+    Set-Content -LiteralPath $source -Value @'
+using Microsoft.Extensions.Logging;
+
+internal sealed class TestWorker
+{
+    private readonly ILogger _log;
+
+    internal TestWorker(ILogger logger)
+    {
+        _log = logger;
+        ArgumentNullException.ThrowIfNull(logger);
+    }
+}
+'@
+    Invoke-Probe $true @('SAG005', 'SAG006')
+
+    Set-Content -LiteralPath $source -Value @'
+/// <summary>Checks a limit.</summary>
+internal sealed class Budget
+{
+    internal bool Allows(int count) => count is <= 123;
+}
+'@
+    Invoke-Probe $false @('SAG007')
+
+    Set-Content -LiteralPath $source -Value @'
+using Microsoft.Extensions.DependencyInjection;
+
+/// <summary>Checks an inline section name even when binding through an extension method.</summary>
+internal sealed class Binding
+{
+    internal void Register(IServiceCollection services) =>
+        services.AddOptions<Binding>().BindConfiguration("Binding");
+}
+'@
+    Invoke-Probe $false @('SAG004', 'SAG007')
 }
 finally {
     $resolved = (Resolve-Path -LiteralPath $probe).Path

@@ -23,8 +23,11 @@ internal static class DocumentationRules
         var doc = node.GetLeadingTrivia().Select(t => t.GetStructure())
             .OfType<DocumentationCommentTriviaSyntax>().LastOrDefault();
         bool required = symbol is INamedTypeSymbol ||
-            symbol is IMethodSymbol { DeclaredAccessibility: Accessibility.Public,
-                MethodKind: not MethodKind.LocalFunction };
+            symbol is IMethodSymbol
+            {
+                DeclaredAccessibility: Accessibility.Public,
+                MethodKind: not MethodKind.LocalFunction
+            };
         if (symbol is null || (!required && doc is null))
         {
             return;
@@ -38,8 +41,8 @@ internal static class DocumentationRules
         }
 
         CheckLayout(context, doc);
-        if (doc.Content.Any(e => e is XmlEmptyElementSyntax empty && empty.Name.LocalName.ValueText == "inheritdoc"
-            && (empty.Attributes.OfType<XmlCrefAttributeSyntax>().Any() || HasInheritedContract(symbol))))
+        if (doc.Content.OfType<XmlEmptyElementSyntax>().Any(e => e.Name.LocalName.ValueText == "inheritdoc")
+            && HasInheritedContract(symbol))
         {
             return;
         }
