@@ -1,0 +1,25 @@
+[
+  {
+    "name": "lookup_employees",
+    "args": {
+      "ids": [
+        "E999"
+      ]
+    }
+  },
+  {
+    "name": "submit_roster",
+    "args": {
+      "issue": "",
+      "evidence": "Duty note",
+      "rows": [
+        {
+          "employeeId": "E999",
+          "date": "2026-12-19",
+          "start": "20:00",
+          "end": "08:00"
+        }
+      ]
+    }
+  }
+]
