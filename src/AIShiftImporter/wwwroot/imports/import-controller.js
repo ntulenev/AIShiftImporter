@@ -1,5 +1,8 @@
 import { bindSelectors, message } from '../shared/dom.js';
 import { createReadScope, createTimer } from '../shared/polling.js';
+import { createReviewController } from './review-controller.js';
+import { createReviewEditor } from './review-editor.js';
+import { showSource } from './source-preview.js';
 import { renderDetail } from './import-details.js';
 
 /** @import { ImportsApi } from '../api/imports-api.js' */
@@ -10,6 +13,7 @@ import { renderDetail } from './import-details.js';
 export function createImportController({ document, window, imports, toast, employees, refresh, jump }) {
   const { one: $ } = bindSelectors(document);
   const detail = (/** @type {HTMLDialogElement} */ ($('#detail')));
+  const bindReview = createReviewController({ imports, toast, refresh, confirm: (text) => window.confirm(text) });
   const reads = createReadScope();
   const poll = createTimer(1500);
 
@@ -33,10 +37,12 @@ export function createImportController({ document, window, imports, toast, emplo
         const staff = job.pending ? await employees(signal) : [];
         if (signal.aborted) return;
         retry = job.status === 'in_progress';
-        renderDetail({
-          detail, job, employees: staff, imports, signal, isCurrent, toast, refresh, jump,
-          confirm: (message) => window.confirm(message),
-        });
+        renderDetail(detail, job, imports.sourceUrl(id), jump);
+        if (job.pending) {
+          showSource(detail, job, imports, signal);
+          const readRows = createReviewEditor(detail, job.rows, staff);
+          bindReview(detail, id, readRows, isCurrent);
+        }
         if (!detail.open) detail.showModal();
         if (polling) refresh();
       } catch (e) {

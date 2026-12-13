@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { setImmediate } from 'node:timers/promises';
 import test from 'node:test';
-import { renderDetail } from '../../src/AIShiftImporter/wwwroot/imports/import-details.js';
+import { createReviewController } from '../../src/AIShiftImporter/wwwroot/imports/review-controller.js';
+import { showSource } from '../../src/AIShiftImporter/wwwroot/imports/source-preview.js';
+import { readDraft } from '../../src/AIShiftImporter/wwwroot/imports/review-editor.js';
 
 import { createHttpClient } from '../../src/AIShiftImporter/wwwroot/api/http-client.js';
 import { createImportsApi } from '../../src/AIShiftImporter/wwwroot/api/imports-api.js';
@@ -19,29 +21,21 @@ function openReview(overrides = {}) {
   const events = [];
   const { fetch = async () => new Response('Original note'),
     request = async () => events.push('submit'), ...rest } = overrides;
-  renderDetail({
-    detail: {
-      querySelector: (selector) => nodes[selector],
-      querySelectorAll: () => [],
-      ownerDocument: { createElement: () => preview },
-      close: () => events.push('close'),
-    },
-    job: {
-      id: 'pending', name: 'duty.txt', stage: 'Pending', status: 'failed',
-      pending: true, rows: [], trace: [], createdAt: '2026-12-01T10:00:00Z',
-    },
-    employees: [],
-    imports: {
-      ...createImportsApi(createHttpClient(fetch)),
-      reject: request,
-      approve: request,
-    },
-    confirm: () => true,
-    isCurrent: () => true,
+  const detail = {
+    querySelector: (selector) => nodes[selector],
+    querySelectorAll: () => [],
+    ownerDocument: { createElement: () => preview },
+    close: () => events.push('close'),
+  };
+  const imports = { ...createImportsApi(createHttpClient(fetch)), reject: request, approve: request };
+  showSource(detail, { id: 'pending', name: 'duty.txt' }, imports, new AbortController().signal);
+  const bindReview = createReviewController({
+    imports,
+    confirm: rest.confirm ?? (() => true),
     toast: (message) => events.push(message),
     refresh: () => events.push('refresh'),
-    ...rest,
   });
+  bindReview(detail, 'pending', () => [], rest.isCurrent ?? (() => true));
   return { preview, events, reject: nodes['#reject'].onclick, problem: nodes['.problem'] };
 }
 
@@ -102,4 +96,16 @@ test('a conflict belongs to the form that submitted it', async () => {
   const active = openReview({ request: async () => { throw new Error('Already resolved'); } });
   await active.reject();
   assert.equal(active.problem.textContent, 'Already resolved');
+});
+
+test('corrections use named fields regardless of DOM order', () => {
+  const draft = { end: '08:00', start: '20:00', date: '2026-12-19', employeeId: 'E104' };
+  const inputs = new Map(Object.entries(draft).map(([name, value]) => [`[name="${name}"]`, { value }]));
+  assert.deepEqual(readDraft({ querySelector: selector => inputs.get(selector) }), draft);
+});
+
+test('duplicate submissions share a single pending decision', async () => {
+  const { reject, events } = openReview();
+  await Promise.all([reject(), reject()]);
+  assert.deepEqual(events, ['submit', 'close', 'File rejected', 'refresh']);
 });
