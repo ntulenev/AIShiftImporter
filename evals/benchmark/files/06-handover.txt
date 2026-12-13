@@ -1,0 +1,3 @@
+On December 15, 2026, E104 works from 09:00 to 17:00.
+On December 16, 2026, E104 works from 20:00 to 08:00 the following day.
+On December 17, 2026, E825 works from 12:00 to 20:00.
