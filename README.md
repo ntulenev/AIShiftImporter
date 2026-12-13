@@ -10,11 +10,7 @@ AIShiftImporter builds on [SimpleAgent](https://github.com/ntulenev/SimpleAgent)
 
 See the [architecture and failure boundaries](docs/architecture.md) and [decision records](docs/decisions.md).
 
-[Evaluation results](docs/evaluation.md)
-
-[Demo scenarios](docs/demo.md)
-
-[Debugging and OpenTelemetry](docs/debugging.md)
+[Evaluation results](docs/evaluation.md) · [Demo scenarios](docs/demo.md) · [Debugging and OpenTelemetry](docs/debugging.md) · [Production considerations](docs/production.md)
 
 ## Run the demo
 
