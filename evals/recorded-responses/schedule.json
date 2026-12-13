@@ -1,0 +1,44 @@
+[
+  {
+    "name": "table_read",
+    "args": {
+      "sheet": "Schedule"
+    }
+  },
+  {
+    "name": "table_read",
+    "args": {
+      "sheet": "Legend"
+    }
+  },
+  {
+    "name": "lookup_employees",
+    "args": {
+      "ids": [
+        "E104",
+        "E207"
+      ]
+    }
+  },
+  {
+    "name": "submit_roster",
+    "args": {
+      "issue": "",
+      "evidence": "N indicates night duty.",
+      "rows": [
+        {
+          "employeeId": "E104",
+          "date": "2026-12-19",
+          "start": "20:00",
+          "end": "08:00"
+        },
+        {
+          "employeeId": "E207",
+          "date": "2026-12-20",
+          "start": "20:00",
+          "end": "08:00"
+        }
+      ]
+    }
+  }
+]
