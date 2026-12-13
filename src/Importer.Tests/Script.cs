@@ -5,13 +5,15 @@ using Xunit;
 
 namespace Importer.Tests;
 
-internal sealed class Script : HttpMessageHandler
+internal sealed class Script : HttpMessageHandler, IHttpClientFactory
 {
     internal Script((string Name, object Args)[] calls)
     {
         ArgumentNullException.ThrowIfNull(calls);
         _calls = calls;
     }
+
+    public HttpClient CreateClient(string name) => new(this, disposeHandler: false);
 
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
     {

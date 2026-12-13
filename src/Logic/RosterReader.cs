@@ -5,7 +5,7 @@ using AIShiftImporter.Models;
 namespace AIShiftImporter.Logic;
 
 /// <summary>Routes the exact partner contract to C# and unfamiliar documents to the agent.</summary>
-public sealed class RosterReader
+public sealed class RosterReader : IRosterReader
 {
     /// <summary>Uses the agent only for unknown formats.</summary>
     /// <param name="agent">Reader for nonstandard files.</param>
@@ -15,10 +15,7 @@ public sealed class RosterReader
         _agent = agent;
     }
 
-    /// <summary>Extracts proposals without writing to the calendar.</summary>
-    /// <param name="job">Claimed report and attempt number.</param>
-    /// <param name="trace">Evidence for the history view.</param>
-    /// <param name="ct">Cancellation signal.</param>
+    /// <inheritdoc />
     public Task<Proposal> ReadAsync(Job job, List<Evidence> trace, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(job);

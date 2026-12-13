@@ -1,7 +1,7 @@
 using System.Net.Mime;
+using AIShiftImporter.Abstractions;
 using AIShiftImporter.Agent;
 using AIShiftImporter.Models;
-using AIShiftImporter.Persistence;
 using Microsoft.Extensions.Options;
 
 namespace AIShiftImporter.Routing;
@@ -18,16 +18,16 @@ internal static class Endpoints
         app.MapGet("/api/billing", BillingAsync);
         var imports = app.MapGroup(IMPORTS);
         imports.MapPost("/", UploadAsync);
-        imports.MapGet("/", (bool? pending, int? offset, ImportStore store, CancellationToken ct) =>
+        imports.MapGet("/", (bool? pending, int? offset, IImportQueries store, CancellationToken ct) =>
             store.ListAsync(pending ?? false, Math.Max(offset ?? 0, 0), ct));
-        imports.MapGet("/{id:guid}", async (Guid id, ImportStore store, CancellationToken ct) =>
+        imports.MapGet("/{id:guid}", async (Guid id, IImportQueries store, CancellationToken ct) =>
             await store.GetAsync(id, ct) is { } job ? Results.Ok(job) : Results.NotFound());
-        imports.MapGet("/{id:guid}/source", async (Guid id, ImportStore store, CancellationToken ct) =>
+        imports.MapGet("/{id:guid}/source", async (Guid id, IImportQueries store, CancellationToken ct) =>
             await store.SourceAsync(id, ct) is { } file
                 ? Results.File(file.Content, MediaTypeNames.Application.Octet, file.Name)
                 : Results.NotFound());
         imports.MapPost("/{id:guid}/review", ReviewAsync);
-        app.MapGet("/api/schedule", async (DateOnly from, ImportStore store, CancellationToken ct) =>
+        app.MapGet("/api/schedule", async (DateOnly from, IImportQueries store, CancellationToken ct) =>
         {
             var (employees, shifts, pending) = await store.WeekAsync(from, ct);
             return Results.Ok(new
@@ -39,7 +39,7 @@ internal static class Endpoints
         });
     }
 
-    private static async Task<IResult> BillingAsync(DateOnly from, DateOnly to, TokenLedger ledger,
+    private static async Task<IResult> BillingAsync(DateOnly from, DateOnly to, IBillingReports ledger,
         CancellationToken ct)
     {
         if (BillingPeriod.Create(from, to) is not { } period)
@@ -50,7 +50,7 @@ internal static class Endpoints
         return Results.Ok(await ledger.ReadAsync(period, ct));
     }
 
-    private static async Task<IResult> UploadAsync(HttpRequest request, ImportStore store, CancellationToken ct)
+    private static async Task<IResult> UploadAsync(HttpRequest request, IImportQueue store, CancellationToken ct)
     {
         if (!request.HasFormContentType || request.Headers["Sec-Fetch-Site"] == "cross-site")
         {
@@ -85,7 +85,8 @@ internal static class Endpoints
         return Results.Accepted($"{IMPORTS}/{id}", new { id, status = Import.IN_PROGRESS });
     }
 
-    private static async Task<IResult> ReviewAsync(Guid id, Decision decision, ImportStore store, CancellationToken ct)
+    private static async Task<IResult> ReviewAsync(Guid id, Decision decision, IImportPublisher store,
+        CancellationToken ct)
     {
         string? error = null;
         var action = decision.Reject ? ImportDecision.Reject(id) : ImportDecision.Approve(id, decision.Rows, out error);

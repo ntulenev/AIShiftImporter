@@ -1,11 +1,11 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using AIShiftImporter.Abstractions;
 using AIShiftImporter.Models;
 using AIShiftImporter.Persistence;
 using Importer.Tests.Hosting;
 using Microsoft.Extensions.DependencyInjection;
-using Npgsql;
 using Xunit;
 
 namespace Importer.Tests;
@@ -18,7 +18,7 @@ public sealed class ImportFlowTests
         await using var host = new TestHost();
         await host.InitializeSchemaAsync();
         using var client = host.CreateClient();
-        var db = host.Services.GetRequiredService<NpgsqlDataSource>();
+        var db = host.Services.GetRequiredService<IPostgresPool>();
         await using var seed = db.CreateCommand("""
             INSERT INTO token_usage(import_id, attempt, turn, model, input_tokens, output_tokens, total_tokens,
                                     recorded_at)
@@ -35,9 +35,8 @@ public sealed class ImportFlowTests
         using var tooLong = await client.GetAsync("/api/billing?from=2024-01-01&to=2025-01-01");
         Assert.Equal(HttpStatusCode.BadRequest, tooLong.StatusCode);
 
-        var ledger = host.Services.GetRequiredService<TokenLedger>();
-        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() =>
-            ledger.ReadAsync(new DateOnly(2024, 1, 1), new DateOnly(2025, 1, 1), CancellationToken.None));
+        var ledger = host.Services.GetRequiredService<ITokenLedger>();
+        var reports = host.Services.GetRequiredService<IBillingReports>();
         var usage = new TokenUsage(Guid.NewGuid(), 1, 1, "test", 90, 10, 100);
         var ct = CancellationToken.None;
         await ledger.RecordAsync(usage, ct);
@@ -51,7 +50,7 @@ public sealed class ImportFlowTests
         await using var reader = await query.ExecuteReaderAsync(ct);
         Assert.True(await reader.ReadAsync(ct));
         var day = reader.GetFieldValue<DateOnly>(0);
-        var actual = Assert.Single(await ledger.ReadAsync(BillingPeriod.Create(day, day)!, ct));
+        var actual = Assert.Single(await reports.ReadAsync(BillingPeriod.Create(day, day)!, ct));
         Assert.Equal(new DailyUsage(day, 1, 3, 180, 20, 200, 1), actual);
     }
 
@@ -118,7 +117,7 @@ public sealed class ImportFlowTests
     {
         await using var host = new TestHost();
         await host.InitializeSchemaAsync();
-        var store = host.Services.GetRequiredService<ImportStore>();
+        var store = host.Services.GetRequiredService<IEmployeeDirectory>();
         await Assert.ThrowsAsync<ArgumentNullException>(() => store.LookupAsync(null!, CancellationToken.None));
         Assert.Empty(await store.LookupAsync([], CancellationToken.None));
     }
@@ -129,8 +128,9 @@ public sealed class ImportFlowTests
         await using var host = new TestHost();
         await host.InitializeSchemaAsync();
         using var client = host.CreateClient();
-        var store = host.Services.GetRequiredService<ImportStore>();
-        var db = host.Services.GetRequiredService<NpgsqlDataSource>();
+        var publisher = host.Services.GetRequiredService<IImportPublisher>();
+        var queries = host.Services.GetRequiredService<IImportQueries>();
+        var db = host.Services.GetRequiredService<IPostgresPool>();
         var ct = CancellationToken.None;
         // Simulate a worker which has already claimed a job but stopped before writing a result.
         await using var seed = db.CreateCommand("""
@@ -144,8 +144,8 @@ public sealed class ImportFlowTests
         Assert.Equal("ok", completed.GetProperty("status").GetString());
         var stale = new Job(id, 1, new("shifts.csv", [1]));
         var decision = ImportDecision.Complete(stale, new(ImportMethod.Agent, [], "Stale result"), []);
-        Assert.NotNull(await store.FinishAsync(decision, ct));
-        Assert.Equal(Stage.Imported, (await store.GetAsync(id, ct))!.Stage);
+        Assert.NotNull(await publisher.FinishAsync(decision, ct));
+        Assert.Equal(Stage.Imported, (await queries.GetAsync(id, ct))!.Stage);
     }
 
     private static async Task<int> CountShiftsAsync(HttpClient client)

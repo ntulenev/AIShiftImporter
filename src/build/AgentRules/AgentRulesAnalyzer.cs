@@ -13,7 +13,7 @@ public sealed class AgentRulesAnalyzer : DiagnosticAnalyzer
 {
     /// <inheritdoc />
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
-        [Summary, Parameters, Layout, Configuration, Logger, MemberOrder, NamedLiteral, SingleType];
+        [Summary, Parameters, Layout, Configuration, Logger, MemberOrder, NamedLiteral, SingleType, InterfaceService];
 
     /// <inheritdoc />
     public override void Initialize(AnalysisContext context)
@@ -160,6 +160,8 @@ public sealed class AgentRulesAnalyzer : DiagnosticAnalyzer
     private static DiagnosticDescriptor Rule(string id, string title, string message) =>
         new(id, title, message, "Repository", DiagnosticSeverity.Error, isEnabledByDefault: true);
 
+    internal static readonly DiagnosticDescriptor InterfaceService = Rule("SAG009", "Use an interface for services",
+        "Register and resolve an interface instead of '{0}'");
     internal static readonly DiagnosticDescriptor SingleType = Rule("SAG008", "Declare one type per file",
         "Move '{0}' into a separate file");
     internal static readonly DiagnosticDescriptor Summary = Rule("SAG001", "Document the declaration",

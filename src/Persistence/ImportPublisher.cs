@@ -1,15 +1,25 @@
 using System.Text.Json;
+using AIShiftImporter.Abstractions;
 using AIShiftImporter.Models;
 using Npgsql;
 
 namespace AIShiftImporter.Persistence;
 
 /// <summary>Serializes publication and manual review in short transactions after inference.</summary>
-public sealed partial class ImportStore
+public sealed class ImportPublisher : IImportPublisher
 {
-    /// <summary>Commits a worker result or a manual resolution if its precondition still holds.</summary>
-    /// <param name="decision">Worker completion, manual correction or rejection.</param>
-    /// <param name="ct">Cancellation signal.</param>
+    /// <summary>Uses a single transaction for directory validation, conflict detection and publication.</summary>
+    /// <param name="pool">PostgreSQL connection pool.</param>
+    /// <param name="directory">Transactional directory access.</param>
+    public ImportPublisher(IPostgresPool pool, IPostgresDirectory directory)
+    {
+        ArgumentNullException.ThrowIfNull(pool);
+        ArgumentNullException.ThrowIfNull(directory);
+        _pool = pool;
+        _directory = directory;
+    }
+
+    /// <inheritdoc />
     public async Task<string?> FinishAsync(ImportDecision decision, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(decision);
@@ -32,7 +42,7 @@ public sealed partial class ImportStore
         }
 
         var ids = decision.RequestedEmployees;
-        Employee[] staff = ids.IsEmpty ? [] : await ReadEmployeesAsync(db, [.. ids], ct);
+        Employee[] staff = ids.IsEmpty ? [] : await _directory.LockMatchesAsync(db, ids, ct);
         var change = ImportTransition.Plan(decision, stage, attempt, staff);
         if (change is null)
         {
@@ -93,4 +103,6 @@ public sealed partial class ImportStore
     }
 
     private const string CONFLICT = "Import missing or already resolved.";
+    private readonly IPostgresPool _pool;
+    private readonly IPostgresDirectory _directory;
 }
