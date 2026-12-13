@@ -23,7 +23,14 @@ public sealed class ResponsesModel : IRosterModel
     }
 
     /// <inheritdoc />
-    public IRosterSession FromText(string text) => StartText(text, workbook: false);
+    public IRosterSession FromText(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        var lines = text.Split(LINE_BREAK)
+            .Select((value, index) => new { line = index + 1, text = value.Trim() })
+            .Where(item => item.text.Length != 0);
+        return StartText(JsonSerializer.Serialize(new { lines }), workbook: false);
+    }
 
     /// <inheritdoc />
     public IRosterSession FromWorkbook(IEnumerable<string> names) =>
@@ -44,6 +51,7 @@ public sealed class ResponsesModel : IRosterModel
     private IRosterSession StartText(string text, bool workbook) =>
         new ResponsesSession(_http, _options, _decoder, new { type = "input_text", text }, workbook);
 
+    private const char LINE_BREAK = '\n';
     private readonly IHttpClientFactory _http;
     private readonly IOptions<AgentOptions> _options;
     private readonly IResponseDecoder _decoder;

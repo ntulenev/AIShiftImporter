@@ -1,0 +1,152 @@
+[
+  {
+    "file": "01-standard.csv",
+    "stage": "Imported",
+    "rows": [
+      {
+        "employeeId": "E714",
+        "date": "2027-02-02",
+        "start": "09:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "file": "02-reordered.csv",
+    "stage": "Imported",
+    "rows": [
+      {
+        "employeeId": "E526",
+        "date": "2027-02-03",
+        "start": "06:30",
+        "end": "14:30"
+      },
+      {
+        "employeeId": "E825",
+        "date": "2027-02-04",
+        "start": "22:15",
+        "end": "06:15"
+      }
+    ]
+  },
+  {
+    "file": "03-blank-lines.txt",
+    "stage": "Imported",
+    "rows": [
+      {
+        "employeeId": "E418",
+        "date": "2027-02-07",
+        "start": "10:15",
+        "end": "18:15"
+      },
+      {
+        "employeeId": "E312",
+        "date": "2027-02-08",
+        "start": "09:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "file": "04-split.txt",
+    "stage": "Imported",
+    "rows": [
+      {
+        "employeeId": "E207",
+        "date": "2027-02-09",
+        "start": "06:00",
+        "end": "10:00"
+      },
+      {
+        "employeeId": "E207",
+        "date": "2027-02-09",
+        "start": "14:00",
+        "end": "18:00"
+      }
+    ]
+  },
+  {
+    "file": "05-night.txt",
+    "stage": "Imported",
+    "rows": [
+      {
+        "employeeId": "E104",
+        "date": "2027-02-11",
+        "start": "23:30",
+        "end": "07:30"
+      }
+    ]
+  },
+  {
+    "file": "06-standby.txt",
+    "stage": "Imported",
+    "rows": [
+      {
+        "employeeId": "E603",
+        "date": "2027-02-12",
+        "start": "12:45",
+        "end": "20:30"
+      }
+    ]
+  },
+  {
+    "file": "07-tentative.txt",
+    "stage": "Pending",
+    "rows": [
+      {
+        "employeeId": "E526",
+        "date": "2027-02-15",
+        "start": "08:00",
+        "end": "16:00"
+      }
+    ]
+  },
+  {
+    "file": "08-overlap.txt",
+    "stage": "Pending",
+    "rows": [
+      {
+        "employeeId": "E825",
+        "date": "2027-02-16",
+        "start": "09:00",
+        "end": "17:00"
+      },
+      {
+        "employeeId": "E825",
+        "date": "2027-02-16",
+        "start": "15:00",
+        "end": "21:00"
+      }
+    ]
+  },
+  {
+    "file": "09-unlisted.txt",
+    "stage": "Pending",
+    "rows": [
+      {
+        "employeeId": "E312",
+        "date": "2027-02-18",
+        "start": "08:00",
+        "end": "16:00"
+      },
+      {
+        "employeeId": "E991",
+        "date": "2027-02-19",
+        "start": "08:00",
+        "end": "16:00"
+      }
+    ]
+  },
+  {
+    "file": "10-no-start.txt",
+    "stage": "Pending",
+    "rows": [
+      {
+        "employeeId": "E714",
+        "date": "2027-02-20",
+        "start": "",
+        "end": "21:30"
+      }
+    ]
+  }
+]

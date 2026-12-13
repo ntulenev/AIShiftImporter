@@ -6,6 +6,10 @@ Cases 01–06 contain complete schedules, including a nonstandard CSV, a workboo
 
 The ten files are a small, deliberately selected regression set. The CSV and night workbook also appear in the existing samples. Use a separate representative holdout set before making deployment decisions.
 
+## Additional cases
+
+The [holdout](holdout/expected.json) uses ten separate February schedules. It exercises reordered columns, blank lines, split and overnight shifts, and Unicode punctuation. Four files require review because they contain a tentative assignment, overlapping shifts, an unknown employee or an unspecified start. Score that run with `node evals/benchmark/score.mjs artifacts/benchmark-v2/holdout holdout`.
+
 ## Run locally
 
 Start the local Compose PostgreSQL database. The test host creates a new, disposable schema for each mode and sends real multipart HTTP requests through the ASP.NET Core test server. The worker polls the database once a second. Elapsed time covers submission through the final polling response. The runner checks actual database shifts, overnight end dates and each token ledger row.
@@ -16,14 +20,15 @@ $env:RUN_POSTGRES_TESTS = '1'
 dotnet test src/Importer.Tests -c Release --filter FullyQualifiedName~BenchmarkTests.RehearsalAsync
 ```
 
-The rehearsal sends synthetic replies locally. The following separate command spends money using the existing OPENAI_API_KEY. Review the ten fictional inputs before enabling it. One run creates a marker in artifacts/benchmark-live to block accidental repetition. Keep that folder intact until the results have been archived.
+The rehearsal sends synthetic replies locally. The following separate command spends money using the existing OPENAI_API_KEY. Review the ten fictional inputs before enabling it. Choose first, repeat or holdout with AI_BENCHMARK_SAMPLE. Each run creates a marker in its own folder under artifacts/benchmark-v2 to block accidental repetition. Keep that folder intact until the results have been archived.
 
 ```powershell
+$env:AI_BENCHMARK_SAMPLE = 'first'
 $env:AI_BENCHMARK_LIVE = '1'
 try {
     dotnet test src/Importer.Tests -c Release --filter FullyQualifiedName~BenchmarkTests.MeasureAsync
 } finally {
-    Remove-Item Env:AI_BENCHMARK_LIVE
+    Remove-Item Env:AI_BENCHMARK_LIVE, Env:AI_BENCHMARK_SAMPLE
 }
 node evals/benchmark/score.mjs
 ```

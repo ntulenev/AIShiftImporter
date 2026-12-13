@@ -31,6 +31,6 @@ public sealed class AgentOptions
     public string RunDescription => $"{Model} · {PROMPT_VERSION} · {TOOL_VERSION} · {MaxTurns} turns · "
         + $"input {MaxInputTokens}, output {MaxOutputTokens}, total {MaxTotalTokens} · effort none";
 
-    internal const string PROMPT_VERSION = "roster-v1";
+    internal const string PROMPT_VERSION = "roster-v2";
     private const string TOOL_VERSION = "tools-v1";
 }

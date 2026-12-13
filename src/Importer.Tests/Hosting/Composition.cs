@@ -2,6 +2,14 @@ namespace Importer.Tests.Hosting;
 
 internal static class Composition
 {
+    internal static string BenchmarkSample => Environment.GetEnvironmentVariable("AI_BENCHMARK_SAMPLE") switch
+    {
+        null or "" or "first" => "first",
+        "repeat" => "repeat",
+        "holdout" => "holdout",
+        _ => throw new InvalidOperationException("Unknown benchmark sample.")
+    };
+
     internal static bool LiveBenchmark => Environment.GetEnvironmentVariable("AI_BENCHMARK_LIVE") == "1";
 
     internal static bool LiveEvaluation => Environment.GetEnvironmentVariable("AI_EVAL_LIVE") == "1";

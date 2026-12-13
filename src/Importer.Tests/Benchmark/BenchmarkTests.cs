@@ -61,15 +61,16 @@ public sealed class BenchmarkTests
     public async Task MeasureAsync()
     {
         Composition.EvaluationKey.Should().NotBeNullOrWhiteSpace();
-        var path = Directory.CreateDirectory(Path.Combine(Root(), "artifacts", "benchmark-live")).FullName;
+        var sample = Composition.BenchmarkSample;
+        var path = Directory.CreateDirectory(Path.Combine(Root(), "artifacts", "benchmark-v2", sample)).FullName;
         await using var marker = File.Open(Path.Combine(path, "started"), FileMode.CreateNew);
-        await RunAsync(path, "baseline");
-        await RunAsync(path, "live");
+        await RunAsync(path, "baseline", holdout: sample == "holdout");
+        await RunAsync(path, "live", holdout: sample == "holdout");
     }
 
-    private static async Task RunAsync(string path, string mode, string? replay = null)
+    private static async Task RunAsync(string path, string mode, string? replay = null, bool holdout = false)
     {
-        var input = Path.Combine(Root(), "evals", "benchmark", "files");
+        var input = Path.Combine(Root(), "evals", "benchmark", holdout ? "holdout" : "", "files");
         var files = Directory.GetFiles(input).Order(StringComparer.Ordinal).ToArray();
         files.Should().HaveCount(10);
         var live = mode == "live";
@@ -135,6 +136,8 @@ public sealed class BenchmarkTests
                 issue = job.GetProperty("issue"),
                 draft = job.GetProperty("rows"),
                 published,
+                resolvedCitations = job.GetProperty("trace").EnumerateArray()
+                    .Count(item => item.GetProperty("action").GetString() == "Source reference resolved"),
                 elapsedMs = Math.Round(timer.Elapsed.TotalMilliseconds, 1),
                 calls = turns.Length,
                 input = turns.Sum(t => t.Input),
