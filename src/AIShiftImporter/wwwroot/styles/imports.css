@@ -1,0 +1,261 @@
+#imports {
+  margin-top: 28px;
+}
+.files {
+  min-width: 800px;
+  font-size: 14px;
+}
+.files tbody tr {
+  cursor: pointer;
+}
+.files tbody tr:hover {
+  background: #f6faf9;
+}
+.files td {
+  height: 74px;
+}
+.files td:first-child {
+  max-width: 340px;
+  overflow-wrap: anywhere;
+}
+.files td:first-child small {
+  margin-left: 44px;
+}
+.files td:nth-child(3) svg,
+.meta svg {
+  color: #7963bd;
+  width: 16px;
+  margin-right: 5px;
+}
+.filename {
+  height: auto;
+  text-align: left;
+  border: none;
+  background: transparent;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+  padding: 0;
+  gap: 12px;
+}
+.filename span {
+  display: grid;
+  place-items: center;
+  color: var(--teal);
+  background: var(--soft);
+  width: 32px;
+  height: 35px;
+  border-radius: 6px;
+  flex: none;
+}
+.files .filename:hover {
+  background: transparent;
+  color: var(--teal);
+}
+.files td:last-child {
+  text-align: right;
+  color: var(--sub);
+}
+.badge {
+  font-size: 12px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  border-radius: 7px;
+  background: #edf1f6;
+  color: #566379;
+  padding: 4px 9px;
+}
+.badge:before {
+  background: currentColor;
+  width: 6px;
+  height: 6px;
+  margin-right: 6px;
+}
+.Imported {
+  background: var(--soft);
+  color: var(--teal);
+}
+.Pending {
+  background: #fff2d9;
+  color: #9e5e0c;
+}
+.Processing {
+  background: #ecf0ff;
+  color: #415dc2;
+}
+.Failed {
+  background: #fff0ee;
+  color: #ad3434;
+}
+.pagination {
+  justify-content: flex-end;
+  gap: 15px;
+  border-top: 1px solid var(--line);
+  padding: 14px;
+}
+#drop {
+  position: relative;
+  background: #f5fbfa;
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 7px;
+  border: 1px dashed #7eb7ad;
+  border-radius: 10px;
+  padding: 32px 12px;
+  overflow-wrap: anywhere;
+}
+#drop input {
+  opacity: 0;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+#drop svg {
+  width: 26px;
+  height: 26px;
+  color: var(--teal);
+}
+.filetitle strong {
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+.filetitle svg {
+  color: var(--teal);
+  margin-right: 8px;
+}
+.meta {
+  margin: 8px 0 4px;
+  font-size: 13px;
+}
+.id {
+  font-size: 12px;
+  color: var(--sub);
+}
+.issue,
+#error,
+.loader {
+  padding: 13px;
+  background: #fff5e3;
+  color: #8b4e0a;
+  border-radius: 8px;
+  margin: 16px 0;
+  overflow-wrap: anywhere;
+}
+.source {
+  margin: 14px 0;
+}
+.source a,
+#add {
+  color: var(--teal);
+  font-size: 13px;
+  font-weight: 600;
+}
+.source a svg {
+  margin-right: 7px;
+}
+#preview img {
+  max-width: 100%;
+}
+pre {
+  padding: 15px;
+  border-radius: 8px;
+  background: var(--canvas);
+  border: 1px solid var(--line);
+  overflow: auto;
+  font-size: 13px;
+  max-height: 165px;
+  line-height: 1.6;
+}
+.editor {
+  min-width: 582px;
+}
+.editrow {
+  display: grid;
+  grid-template-columns: 1fr 139px 107px 107px 29px;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 9px;
+}
+.editrow :is(select, input) {
+  width: 100%;
+  border: 1px solid #d7dfe7;
+  border-radius: 7px;
+  padding: 8px 6px;
+  background: white;
+  height: 39px;
+  font-size: 13px;
+}
+.editrow select.invalid {
+  border-color: #d99338;
+  color: #97551a;
+}
+.editrow .icon {
+  width: 28px;
+}
+.labels {
+  font-size: 12px;
+  color: var(--sub);
+}
+#fix p {
+  font-size: 12px;
+  margin: 9px 0;
+}
+.resolution {
+  padding: 16px 28px;
+  border-top: 1px solid var(--line);
+}
+.resolution .actions {
+  justify-content: space-between;
+  margin: 0;
+}
+.resolution .problem {
+  margin: 0 0 8px;
+}
+#reject {
+  color: #ac3434;
+}
+ol {
+  padding: 0;
+  list-style: none;
+  margin: 18px 0;
+}
+li {
+  padding: 0 0 15px 23px;
+  position: relative;
+  margin-left: 6px;
+  border-left: 1px solid #d0e5e2;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+li:last-child {
+  border: none;
+}
+li:before {
+  content: '';
+  background: #129587;
+  display: block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 3px solid #e3f4f0;
+  position: absolute;
+  left: -7px;
+  top: 2px;
+}
+li p {
+  margin-top: 2px;
+}
+.published td {
+  padding: 9px 16px;
+}
+
+@media (max-width: 840px) {
+  .resolution {
+    padding: 16px;
+  }
+}

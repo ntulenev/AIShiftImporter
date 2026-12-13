@@ -1,0 +1,15 @@
+:root {
+  --ink: #172538;
+  --sub: #607187;
+  --line: #e1e7ed;
+  --teal: #08796f;
+  --canvas: #f6f8fa;
+  --sidebar: 222px;
+  --soft: #e6f4f1;
+}
+
+@media (max-width: 1300px) {
+  :root {
+    --sidebar: 196px;
+  }
+}

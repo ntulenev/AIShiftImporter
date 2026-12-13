@@ -258,7 +258,7 @@ The [build rules](src/build/AgentRules) check XML documentation, configuration a
 
 Run `npm ci` and `npm run typecheck` to check the browser modules with strict JSDoc types. The [contract samples](tests/contracts/portal.json) are checked against the C# transport serializers and the client types. The application serves JavaScript directly.
 
-The [client tests](tests/client) use Node.js 24 and run without a browser, database or installed npm packages. Run `npm run test:client` to check billing date ranges, display labels, escaping, source previews and late review responses.
+The [client tests](tests/client) use Node.js 24 and run without a browser, database or installed npm packages. Run `npm run test:client` to check API requests, weekly shift totals, UTC billing periods, chart scaling, source previews and late review responses.
 
 The [Playwright tests](tests/e2e) run the portal in headless Chromium. Each test starts the Release build on a random loopback port with AI disabled and creates its own PostgreSQL schema in the Compose database. The test removes that schema on teardown. The agent timeline and billing scenarios use fixture records. No API key is required.
 
@@ -271,11 +271,29 @@ npm test
 
 Use `npm run test:e2e` to run just the browser suite. It covers CSV uploads, automatic status updates, overnight shifts, manual corrections and rejections, history pagination, UTC billing, connection recovery and navigation at a mobile viewport width. Playwright saves traces for failed tests under `artifacts/playwright`.
 
+### Visual checks
+
+The [visual comparison](tests/visual/compare.mjs) uses fixed API responses and a fixed clock in Chromium. It captures the schedule, upload dialog, history, review queue, review details and billing at seven widths from 390 to 1440 pixels. Run both commands on the same machine with the same browser version and fonts.
+
+```powershell
+# Record the reference images before editing the portal.
+npm run test:visual -- --record
+
+# Compare the updated portal against those 42 images.
+npm run test:visual
+```
+
+The reference and current screenshots stay under `artifacts/visual`. A mismatch reports the viewport width and screen name.
+
 ## Code map
 
 | Location | Responsibility |
 | --- | --- |
-| [AIShiftImporter](src/AIShiftImporter) | [HTTP routes](src/AIShiftImporter/Routing) for imports, review, schedule, billing and settings, multipart validation, DI, hosted worker and browser modules |
+| [AIShiftImporter](src/AIShiftImporter) | [HTTP routes](src/AIShiftImporter/Routing) for imports, review, schedule, billing and settings, multipart validation, DI and the hosted worker |
+| [Portal](src/AIShiftImporter/wwwroot) | [Workspace](src/AIShiftImporter/wwwroot/workspace.js) composition, [API clients](src/AIShiftImporter/wwwroot/api), [navigation and timers](src/AIShiftImporter/wwwroot/shared) and [styles](src/AIShiftImporter/wwwroot/styles) |
+| [Schedule](src/AIShiftImporter/wwwroot/schedule) | Weekly totals and grouping by local start date, filters and calendar rendering |
+| [Imports](src/AIShiftImporter/wwwroot/imports) | Uploads, history, polling, source previews, timeline and review decisions |
+| [Billing](src/AIShiftImporter/wwwroot/billing) | UTC periods, daily token totals, chart and table |
 | [Models](src/Models) | Import decisions, roster validation and usage records |
 | [Abstractions](src/Abstractions) | Queue, reader, agent, directory, publication, queries and billing contracts |
 | [Logic](src/Logic) | Import processing and reader selection |

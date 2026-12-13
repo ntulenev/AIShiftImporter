@@ -1,0 +1,187 @@
+main {
+  margin-left: var(--sidebar);
+}
+header,
+.crumb,
+.intro,
+.toolbar,
+.range,
+.filters,
+.legend,
+.legend span,
+.person,
+.actions,
+.dialogtitle,
+.filetitle,
+.source,
+.pagination {
+  display: flex;
+  align-items: center;
+}
+header {
+  height: 64px;
+  background: #fff;
+  border-bottom: 1px solid var(--line);
+  padding: 0 3%;
+  gap: 20px;
+}
+.crumb {
+  gap: 12px;
+  color: var(--sub);
+  font-size: 13px;
+}
+.crumb svg:nth-child(2) {
+  width: 14px;
+}
+.crumb strong {
+  color: var(--ink);
+  font-weight: 500;
+}
+#connection {
+  margin-left: auto;
+  color: var(--sub);
+  font-size: 13px;
+}
+#connection:before,
+.badge:before {
+  display: inline-block;
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #c78d47;
+  vertical-align: 2px;
+  margin-right: 8px;
+}
+#connection.online:before {
+  background: #10a181;
+  box-shadow: 0 0 0 3px #e6f5f2;
+}
+#refresh {
+  border: 0;
+  position: relative;
+}
+#refresh:before {
+  content: '';
+  position: absolute;
+  left: -4px;
+  height: 20px;
+  border-left: 1px solid var(--line);
+}
+.content {
+  max-width: 1750px;
+  padding: 32px 3% 60px;
+  margin: 0 auto;
+}
+.intro,
+.toolbar,
+.dialogtitle,
+.source,
+.filetitle {
+  justify-content: space-between;
+  gap: 16px;
+}
+#subtitle {
+  margin-top: 7px;
+  white-space: pre-wrap;
+}
+.toolbar {
+  margin: 27px 0 17px;
+  flex-wrap: wrap;
+}
+.panel,
+dialog {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  overflow: hidden;
+  box-shadow: 0 2px 4px #1a2e4705;
+}
+#toast {
+  position: fixed;
+  z-index: 9;
+  bottom: 30px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--ink);
+  color: white;
+  border-radius: 10px;
+  padding: 13px 22px;
+}
+.legend {
+  gap: 21px;
+  color: var(--sub);
+  font-size: 12px;
+  margin: 18px 2px;
+  flex-wrap: wrap;
+}
+.legend span {
+  gap: 6px;
+}
+.legend svg {
+  color: var(--color);
+  background: var(--tint);
+  padding: 3px;
+  border-radius: 5px;
+  width: 21px;
+  height: 21px;
+}
+
+@media (max-width: 1300px) {
+  .content {
+    padding: 26px 20px;
+  }
+}
+
+@media (max-width: 1180px) {
+  main {
+    margin: 0;
+  }
+  header {
+    display: none;
+  }
+}
+
+@media (max-width: 840px) {
+  h1 {
+    font-size: 23px;
+  }
+  .content {
+    padding: 22px 14px;
+  }
+  .intro {
+    align-items: start;
+    gap: 6px;
+  }
+  .intro .primary {
+    height: 38px;
+    padding: 0 10px;
+    font-size: 13px;
+  }
+  #subtitle {
+    font-size: 12px;
+    white-space: normal;
+  }
+  .legend {
+    gap: 12px;
+  }
+  .toolbar {
+    margin: 18px 0 12px;
+    gap: 12px;
+  }
+}
+
+@media (max-width: 490px) {
+  .intro .primary svg {
+    display: none;
+  }
+  .intro {
+    flex-wrap: wrap;
+  }
+  .intro > div {
+    max-width: 65%;
+  }
+  #subtitle {
+    max-width: 210px;
+  }
+}

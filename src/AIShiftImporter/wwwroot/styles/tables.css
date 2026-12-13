@@ -1,0 +1,41 @@
+.scroll {
+  overflow: auto;
+}
+table {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+  text-align: left;
+  font-size: 13px;
+}
+th,
+td {
+  padding: 14px 17px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+}
+th {
+  font-weight: 600;
+}
+thead th,
+tfoot :is(th, td) {
+  background: #fbfcfd;
+  color: var(--sub);
+  font-weight: 500;
+  font-size: 13px;
+  height: 52px;
+}
+tfoot :is(th, td) {
+  height: 47px;
+  font-weight: 600;
+}
+tfoot tr > *,
+.files tbody tr:last-child td {
+  border-bottom: none;
+}
+#week-empty,
+.empty {
+  text-align: center;
+  padding: 24px;
+  color: var(--sub);
+}
