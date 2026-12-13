@@ -61,6 +61,11 @@ jobs:
         run: |
           node evals/report.mjs
           node evals/benchmark/score.mjs evals/reports/gpt-5.4-mini > artifacts/evals/benchmark.json
+          for sample in first repeat holdout validation; do
+            folder="evals/reports/gpt-5.4-mini/v2/$sample"
+            node evals/benchmark/score.mjs "$folder" "$sample" > "artifacts/evals/$sample.json"
+            diff -u "$folder/metrics.json" "artifacts/evals/$sample.json"
+          done
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Run browser scenarios
@@ -71,8 +76,7 @@ jobs:
         with:
           name: importer-checks
           path: |
-            artifacts/evals/offline.json
-            artifacts/evals/benchmark.json
+            artifacts/evals/*.json
             artifacts/coverage/**/*.xml
             artifacts/coverage/**/*.trx
             artifacts/playwright/**/trace.zip

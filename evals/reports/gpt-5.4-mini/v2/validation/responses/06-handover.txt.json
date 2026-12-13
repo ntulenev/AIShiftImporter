@@ -1,0 +1,22 @@
+[
+  {
+    "model": "gpt-5.4-mini-2026-03-17",
+    "status": "completed",
+    "tool": "lookup_employees",
+    "arguments": "{\u0022ids\u0022:[\u0022E104\u0022,\u0022E825\u0022]}",
+    "input": 589,
+    "cached": 0,
+    "output": 24,
+    "total": 613
+  },
+  {
+    "model": "gpt-5.4-mini-2026-03-17",
+    "status": "completed",
+    "tool": "submit_roster",
+    "arguments": "{\u0022evidence\u0022:\u0022Line 1 says E104 works from 09:00 to 17:00 on December 15, 2026. Line 2 says E104 works from 20:00 to 08:00 the following day on December 16, 2026. Line 3 says E825 works from 12:00 to 20:00 on December 17, 2026.\u0022,\u0022issue\u0022:\u0022\u0022,\u0022rows\u0022:[{\u0022employeeId\u0022:\u0022E104\u0022,\u0022date\u0022:\u00222026-12-15\u0022,\u0022start\u0022:\u002209:00\u0022,\u0022end\u0022:\u002217:00\u0022,\u0022evidence\u0022:{\u0022sheet\u0022:\u0022\u0022,\u0022cells\u0022:[],\u0022line\u0022:1,\u0022sourceText\u0022:\u0022On December 15, 2026, E104 works from 09:00 to 17:00.\u0022}},{\u0022employeeId\u0022:\u0022E104\u0022,\u0022date\u0022:\u00222026-12-16\u0022,\u0022start\u0022:\u002220:00\u0022,\u0022end\u0022:\u002208:00\u0022,\u0022evidence\u0022:{\u0022sheet\u0022:\u0022\u0022,\u0022cells\u0022:[],\u0022line\u0022:2,\u0022sourceText\u0022:\u0022On December 16, 2026, E104 works from 20:00 to 08:00 the following day.\u0022}},{\u0022employeeId\u0022:\u0022E825\u0022,\u0022date\u0022:\u00222026-12-17\u0022,\u0022start\u0022:\u002212:00\u0022,\u0022end\u0022:\u002220:00\u0022,\u0022evidence\u0022:{\u0022sheet\u0022:\u0022\u0022,\u0022cells\u0022:[],\u0022line\u0022:3,\u0022sourceText\u0022:\u0022On December 17, 2026, E825 works from 12:00 to 20:00.\u0022}}]}",
+    "input": 638,
+    "cached": 0,
+    "output": 308,
+    "total": 946
+  }
+]

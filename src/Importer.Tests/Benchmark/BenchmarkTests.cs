@@ -29,14 +29,31 @@ public sealed class BenchmarkTests
     }
 
     [PostgresFact]
-    public async Task ReplayMeasuredDecisionsAsync()
+    public Task ReplayMeasuredDecisionsAsync() => CheckSampleAsync("");
+
+    [PostgresFact]
+    public Task ReplayFirstNumberedRunAsync() => CheckSampleAsync("first");
+
+    [PostgresFact]
+    public Task ReplaySecondNumberedRunAsync() => CheckSampleAsync("repeat");
+
+    [PostgresFact]
+    public Task ReplayHoldoutAsync() => CheckSampleAsync("holdout");
+
+    [PostgresFact]
+    public Task ReplayValidationAsync() => CheckSampleAsync("validation");
+
+    private static async Task CheckSampleAsync(string sample)
     {
-        var baseline = Path.Combine(Root(), "evals", "reports", BenchmarkExchange.MODEL);
-        var output = Directory.CreateDirectory(Path.Combine(Root(), "artifacts", "benchmark-replay")).FullName;
-        await RunAsync(output, "replay", Path.Combine(baseline, "responses"));
+        var holdout = sample == "holdout";
+        var root = Path.Combine(Root(), "evals");
+        var captures = Path.Combine(root, "reports", BenchmarkExchange.MODEL,
+            sample.Length == 0 ? "" : "v2", sample, "responses");
+        var output = Directory.CreateDirectory(Path.Combine(Root(), "artifacts", "benchmark-replay", sample)).FullName;
+        await RunAsync(output, "replay", captures, holdout);
         var actual = await DecisionsAsync(Path.Combine(output, "replay.json"));
-        var expected = await File.ReadAllTextAsync(Path.Combine(Root(), "evals", "benchmark", "expected.json"));
-        var truth = JsonNode.Parse(expected)!.AsArray();
+        var expected = Path.Combine(root, "benchmark", holdout ? "holdout" : "", "expected.json");
+        var truth = JsonNode.Parse(await File.ReadAllTextAsync(expected))!.AsArray();
         actual.Should().HaveCount(truth.Count);
         foreach (var item in truth)
         {

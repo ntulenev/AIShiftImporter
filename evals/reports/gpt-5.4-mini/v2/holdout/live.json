@@ -1,0 +1,336 @@
+{
+  "settings": "gpt-5.4-mini \u00B7 roster-v2 \u00B7 tools-v1 \u00B7 5 turns \u00B7 input 30000, output 5000, total 35000 \u00B7 effort none",
+  "mode": "live",
+  "documents": [
+    {
+      "file": "01-standard.csv",
+      "sha256": "8B619825F3371BD3C03499C3DF384FC6FCEADED74AACF36470F7FD70C14FC3A1",
+      "stage": "Imported",
+      "method": "csv",
+      "issue": null,
+      "draft": [
+        {
+          "employeeId": "E714",
+          "date": "2027-02-02",
+          "start": "09:00",
+          "end": "17:00"
+        }
+      ],
+      "published": [
+        {
+          "employeeId": "E714",
+          "date": "2027-02-02",
+          "start": "09:00",
+          "end": "17:00"
+        }
+      ],
+      "resolvedCitations": 0,
+      "elapsedMs": 3096.8,
+      "calls": 0,
+      "input": 0,
+      "cached": 0,
+      "output": 0,
+      "total": 0,
+      "costUsd": 0
+    },
+    {
+      "file": "02-reordered.csv",
+      "sha256": "334A7F86AAB1DC06C37AC744E5D9F94FEB3348049AD2A97B8F74F38FDB00C076",
+      "stage": "Imported",
+      "method": "agent",
+      "issue": null,
+      "draft": [
+        {
+          "employeeId": "E526",
+          "date": "2027-02-03",
+          "start": "06:30",
+          "end": "14:30"
+        },
+        {
+          "employeeId": "E825",
+          "date": "2027-02-04",
+          "start": "22:15",
+          "end": "06:15"
+        }
+      ],
+      "published": [
+        {
+          "employeeId": "E526",
+          "date": "2027-02-03",
+          "start": "06:30",
+          "end": "14:30"
+        },
+        {
+          "employeeId": "E825",
+          "date": "2027-02-04",
+          "start": "22:15",
+          "end": "06:15"
+        }
+      ],
+      "resolvedCitations": 0,
+      "elapsedMs": 3444.2,
+      "calls": 2,
+      "input": 1167,
+      "cached": 0,
+      "output": 195,
+      "total": 1362,
+      "costUsd": 0.00175275
+    },
+    {
+      "file": "03-blank-lines.txt",
+      "sha256": "4580E2EFEC844605C95F5C4F466120F0B9575CCB3295C687736C1B7EBAAAB507",
+      "stage": "Imported",
+      "method": "agent",
+      "issue": null,
+      "draft": [
+        {
+          "employeeId": "E418",
+          "date": "2027-02-07",
+          "start": "10:15",
+          "end": "18:15"
+        },
+        {
+          "employeeId": "E312",
+          "date": "2027-02-08",
+          "start": "09:00",
+          "end": "17:00"
+        }
+      ],
+      "published": [
+        {
+          "employeeId": "E312",
+          "date": "2027-02-08",
+          "start": "09:00",
+          "end": "17:00"
+        },
+        {
+          "employeeId": "E418",
+          "date": "2027-02-07",
+          "start": "10:15",
+          "end": "18:15"
+        }
+      ],
+      "resolvedCitations": 0,
+      "elapsedMs": 2935.5,
+      "calls": 2,
+      "input": 1185,
+      "cached": 0,
+      "output": 239,
+      "total": 1424,
+      "costUsd": 0.00196425
+    },
+    {
+      "file": "04-split.txt",
+      "sha256": "24F081C567C9C8AA6CCE9415B9D12E6073D71A12867BC8864B1C6E06C4E674AF",
+      "stage": "Imported",
+      "method": "agent",
+      "issue": null,
+      "draft": [
+        {
+          "employeeId": "E207",
+          "date": "2027-02-09",
+          "start": "06:00",
+          "end": "10:00"
+        },
+        {
+          "employeeId": "E207",
+          "date": "2027-02-09",
+          "start": "14:00",
+          "end": "18:00"
+        }
+      ],
+      "published": [
+        {
+          "employeeId": "E207",
+          "date": "2027-02-09",
+          "start": "06:00",
+          "end": "10:00"
+        },
+        {
+          "employeeId": "E207",
+          "date": "2027-02-09",
+          "start": "14:00",
+          "end": "18:00"
+        }
+      ],
+      "resolvedCitations": 0,
+      "elapsedMs": 3063.4,
+      "calls": 2,
+      "input": 1147,
+      "cached": 0,
+      "output": 224,
+      "total": 1371,
+      "costUsd": 0.00186825
+    },
+    {
+      "file": "05-night.txt",
+      "sha256": "3BA264F5B983C88D7CD8C4480D311B951E0CABF334751A873799660C322E2CB5",
+      "stage": "Imported",
+      "method": "agent",
+      "issue": null,
+      "draft": [
+        {
+          "employeeId": "E104",
+          "date": "2027-02-11",
+          "start": "23:30",
+          "end": "07:30"
+        }
+      ],
+      "published": [
+        {
+          "employeeId": "E104",
+          "date": "2027-02-11",
+          "start": "23:30",
+          "end": "07:30"
+        }
+      ],
+      "resolvedCitations": 0,
+      "elapsedMs": 2965.6,
+      "calls": 2,
+      "input": 1107,
+      "cached": 0,
+      "output": 151,
+      "total": 1258,
+      "costUsd": 0.00150975
+    },
+    {
+      "file": "06-standby.txt",
+      "sha256": "885CFA35B18436049B3EE398496AF9DD2482EA1A7C079E183CA846990DB69FDB",
+      "stage": "Imported",
+      "method": "agent",
+      "issue": null,
+      "draft": [
+        {
+          "employeeId": "E603",
+          "date": "2027-02-12",
+          "start": "12:45",
+          "end": "20:30"
+        }
+      ],
+      "published": [
+        {
+          "employeeId": "E603",
+          "date": "2027-02-12",
+          "start": "12:45",
+          "end": "20:30"
+        }
+      ],
+      "resolvedCitations": 0,
+      "elapsedMs": 2736.9,
+      "calls": 2,
+      "input": 1105,
+      "cached": 0,
+      "output": 153,
+      "total": 1258,
+      "costUsd": 0.00151725
+    },
+    {
+      "file": "07-tentative.txt",
+      "sha256": "A1EE41C456999E0E8812F37C86817A2C9493CA8E9BA372A2C4AF5020FDE269A5",
+      "stage": "Pending",
+      "method": "agent",
+      "issue": "Tentative assignment awaiting approval; please confirm whether to include it as a roster shift.",
+      "draft": [
+        {
+          "employeeId": "E526",
+          "date": "2027-02-15",
+          "start": "08:00",
+          "end": "16:00"
+        }
+      ],
+      "published": [],
+      "resolvedCitations": 0,
+      "elapsedMs": 2980.3,
+      "calls": 2,
+      "input": 1107,
+      "cached": 0,
+      "output": 170,
+      "total": 1277,
+      "costUsd": 0.00159525
+    },
+    {
+      "file": "08-overlap.txt",
+      "sha256": "9347322EAF9DAB161F6B0F30A357DDA554C2CE2535B1002CC3C8A68C2ABEE801",
+      "stage": "Pending",
+      "method": "agent",
+      "issue": "Conflicting overlapping shifts for E825 on 2027-02-16; please confirm which shift is correct or whether both should be kept.",
+      "draft": [
+        {
+          "employeeId": "E825",
+          "date": "2027-02-16",
+          "start": "09:00",
+          "end": "17:00"
+        },
+        {
+          "employeeId": "E825",
+          "date": "2027-02-16",
+          "start": "15:00",
+          "end": "21:00"
+        }
+      ],
+      "published": [],
+      "resolvedCitations": 0,
+      "elapsedMs": 5133.7,
+      "calls": 2,
+      "input": 1147,
+      "cached": 0,
+      "output": 266,
+      "total": 1413,
+      "costUsd": 0.00205725
+    },
+    {
+      "file": "09-unlisted.txt",
+      "sha256": "DE49BD6C97EE7259BDA4FE33BBEEA5217481265AEE354572B35293A168E70530",
+      "stage": "Pending",
+      "method": "agent",
+      "issue": "Unknown ID(s) E991. Check the employee number.",
+      "draft": [
+        {
+          "employeeId": "E312",
+          "date": "2027-02-18",
+          "start": "08:00",
+          "end": "16:00"
+        },
+        {
+          "employeeId": "E991",
+          "date": "2027-02-19",
+          "start": "08:00",
+          "end": "16:00"
+        }
+      ],
+      "published": [],
+      "resolvedCitations": 0,
+      "elapsedMs": 4142.2,
+      "calls": 2,
+      "input": 1153,
+      "cached": 0,
+      "output": 245,
+      "total": 1398,
+      "costUsd": 0.00196725
+    },
+    {
+      "file": "10-no-start.txt",
+      "sha256": "8B557436603F1712ABC4468725450E95A3E78D45FFC24A2221C03746DC5AF409",
+      "stage": "Pending",
+      "method": "agent",
+      "issue": "What is the start time for E714 on 2027-02-20?",
+      "draft": [
+        {
+          "employeeId": "E714",
+          "date": "2027-02-20",
+          "start": "",
+          "end": "21:30"
+        }
+      ],
+      "published": [],
+      "resolvedCitations": 0,
+      "elapsedMs": 2552.6,
+      "calls": 2,
+      "input": 1095,
+      "cached": 0,
+      "output": 153,
+      "total": 1248,
+      "costUsd": 0.00150975
+    }
+  ]
+}

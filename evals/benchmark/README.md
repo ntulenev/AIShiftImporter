@@ -20,7 +20,7 @@ $env:RUN_POSTGRES_TESTS = '1'
 dotnet test src/Importer.Tests -c Release --filter FullyQualifiedName~BenchmarkTests.RehearsalAsync
 ```
 
-The rehearsal sends synthetic replies locally. The following separate command spends money using the existing OPENAI_API_KEY. Review the ten fictional inputs before enabling it. Choose first, repeat or holdout with AI_BENCHMARK_SAMPLE. Each run creates a marker in its own folder under artifacts/benchmark-v2 to block accidental repetition. Keep that folder intact until the results have been archived.
+The rehearsal sends synthetic replies locally. The following separate command spends money using the existing OPENAI_API_KEY. Review the ten fictional inputs before enabling it. Set AI_BENCHMARK_SAMPLE to first, repeat, validation or holdout. The first three use the original corpus. The last uses the separate February files. Each run creates a marker in its own folder under artifacts/benchmark-v2 to block accidental repetition. Keep that folder intact until the results have been archived.
 
 ```powershell
 $env:AI_BENCHMARK_SAMPLE = 'first'

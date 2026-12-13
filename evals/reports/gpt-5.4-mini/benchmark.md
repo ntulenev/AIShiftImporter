@@ -1,6 +1,8 @@
 # Can the agent publish a partner schedule without manual review?
 
-**13 December 2026 · One paired run · 10 fictional schedules**
+**13 December 2026 · One paired run · 10 fictional schedules · roster-v1**
+
+This report preserves the original measurements. See the [roster-v2 comparison](v2/benchmark.md) for the effect of verifying physical source lines.
 
 The CSV reader published one file. Enabling the agent added two workbooks, including two separate night shifts for the same employee. The number of shifts on the calendar rose from two to six. No incorrect shifts reached the database in either run.
 
@@ -94,4 +96,4 @@ $env:RUN_POSTGRES_TESTS = '1'
 dotnet test src/Importer.Tests -c Release --filter FullyQualifiedName~BenchmarkTests.ReplayMeasuredDecisionsAsync
 ```
 
-The replay checks the original decisions, shifts, token counts and costs. It excludes elapsed time. The charts use the committed metrics and can be rebuilt with `node evals/benchmark/charts.mjs`.
+On the current branch the replay feeds these original responses through the current evidence rules and compares decisions with the answer key. To reproduce the original behavior use [v1.9.2](https://github.com/ntulenev/AIShiftImporter/tree/v1.9.2). The charts use the committed metrics and can be rebuilt with `node evals/benchmark/charts.mjs`.
