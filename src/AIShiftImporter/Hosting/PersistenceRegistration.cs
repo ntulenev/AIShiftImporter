@@ -21,6 +21,7 @@ internal static class PersistenceRegistration
         services.AddSingleton<IScheduleReader, ScheduleReader>();
         services.AddSingleton<IImportChanges, ImportChanges>();
         services.AddSingleton<IScheduleWriter, ScheduleWriter>();
+        services.AddSingleton<IPublicationTransactions, PublicationTransactions>();
         services.AddSingleton<IImportPublisher, ImportPublisher>();
         services.AddSingleton<IEmployeeDirectory, PostgresDirectory>();
         services.AddSingleton<ICalendarDirectory>(sp =>
