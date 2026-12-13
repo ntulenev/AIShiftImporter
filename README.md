@@ -8,6 +8,8 @@ AIShiftImporter builds on [SimpleAgent](https://github.com/ntulenev/SimpleAgent)
 
 [Run the demo](#run-the-demo) · [HTTP API](#http-api) · [Agent loop](#agent-loop) · [Manual review](#manual-review) · [Billing](#billing) · [Staging](#staging) · [Tests](#tests)
 
+See the [architecture and failure boundaries](docs/architecture.md) and [decision records](docs/decisions.md).
+
 ## Run the demo
 
 Install the .NET 10 SDK and Docker with Compose. Run these commands from the repository root in PowerShell 7.
@@ -70,7 +72,9 @@ $result | Select-Object id, status, stage, pending, method, count, issue
 | `failed` | `Failed` | Technical failure. Inspect the issue before resubmitting. |
 | `failed` | `Rejected` | An operator closed the import without publishing it. |
 
-An approved pending import keeps its original ID and changes to `ok`. Uploading a file again creates another job. The overlap check prevents duplicate shifts.
+An approved pending import keeps its original ID and changes to `ok`. Without a key each upload creates another job. The overlap check prevents duplicate shifts.
+
+For safe delivery retries send an optional `Idempotency-Key` header with 1–128 ASCII letters, digits or `-_.~`. Concurrent requests with the same case-sensitive key, filename and bytes receive the original ID. Poll that ID for the current result. Changing the file under the same key returns **409 Conflict**. The demo uses a single global key namespace.
 
 | Method | Route | Response or action |
 | --- | --- | --- |
@@ -171,6 +175,10 @@ The [tool definitions](src/OpenAI/Toolbox.cs) request structured values. An unre
 
 </details>
 
+Each proposed row cites a trimmed text line or two worksheet cells with an exact quote. The service checks individual dates and times, repeated assignments and the legend for monthly grids. The current automatic checks support one assignment per line with an ISO date or English month date and explicit HH:mm times, plus monthly grids like the workbook sample. Images and layouts without verifiable evidence require review.
+
+The [embedded instructions](src/OpenAI/Instructions/roster-v1.md) and tool version appear in the timeline alongside the model and run limits. A short HTTP 429 can be retried once. A reclaimed job with a reserved inference session goes to review. Transient publication retries reuse the same decision.
+
 ### Import history
 
 The history records the original file, method, timestamps, decision and published row count. The detail view shows observable tool results and the model's source evidence. A manual correction appends a decision to the same timeline.
@@ -226,6 +234,9 @@ The seeded history and token counts are synthetic. They appear in the same table
 | `Agent__Enabled` | `true` | Use `false` for an offline demo even when a key is available. |
 | `Agent__Model` | `gpt-5.4-mini` | Model supporting the configured Responses tools and image input. |
 | `Agent__MaxTurns` | `5` | One to eight requests per attempt, capped at 2,048 output tokens each. |
+| `Agent__MaxInputTokens` | `30000` | Cumulative input allowance per session. |
+| `Agent__MaxOutputTokens` | `5000` | Cumulative output allowance per session. |
+| `Agent__MaxTotalTokens` | `35000` | Combined allowance. A conservative request estimate or overrun sends the job to review. |
 | `AllowedHosts` | Loopback hosts | Set the allowed host name for an isolated staging deployment. |
 
 The initial directory contains eight fictional employees. Replace the sample directory with the appropriate staff records before evaluating other IDs. The host needs schema creation privileges for migrations. The demo retains original uploads and traces indefinitely. Establish access control and retention rules before handling real personnel records.
