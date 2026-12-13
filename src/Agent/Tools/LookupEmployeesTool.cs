@@ -18,6 +18,7 @@ public sealed class LookupEmployeesTool : ILookupEmployeesTool
     public async Task ExecuteAsync(LookupEmployees command, string label, RosterToolContext context,
         IEmployeeReply reply, CancellationToken ct)
     {
+        using var span = ImportTelemetry.Traces.StartActivity("employees.lookup");
         System.Collections.Immutable.ImmutableArray<Employee> matches;
         try
         {

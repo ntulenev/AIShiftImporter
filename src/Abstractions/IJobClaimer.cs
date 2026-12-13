@@ -7,5 +7,5 @@ public interface IJobClaimer
 {
     /// <summary>Reclaims expired work while skipping rows held by other workers.</summary>
     /// <param name="ct">Worker shutdown signal.</param>
-    Task<Job?> ClaimAsync(CancellationToken ct);
+    Task<ClaimedJob?> ClaimAsync(CancellationToken ct);
 }

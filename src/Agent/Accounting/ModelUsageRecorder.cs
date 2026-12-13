@@ -21,6 +21,12 @@ public sealed class ModelUsageRecorder : IModelUsageRecorder
     /// <inheritdoc />
     public async Task RecordAsync(IProcessingAttempt job, TurnNumber turn, ModelStep step)
     {
+        using var span = ImportTelemetry.Traces.StartActivity("billing.record");
+        if (step.Tokens.Total is int total)
+        {
+            ImportTelemetry.Tokens.Add(total);
+        }
+
         var usage = new TokenUsage(job.Id, job.Attempt, turn, _model, step.Tokens);
         using var write = new CancellationTokenSource(_writeTimeout);
         try

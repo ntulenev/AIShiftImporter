@@ -1,7 +1,11 @@
+using AIShiftImporter.Abstractions;
 using AIShiftImporter.Agent;
 using AIShiftImporter.OpenAI;
 using AIShiftImporter.Persistence;
 using Microsoft.Extensions.Options;
+using OpenTelemetry.Metrics;
+using OpenTelemetry.Resources;
+using OpenTelemetry.Trace;
 
 namespace AIShiftImporter.Hosting;
 
@@ -11,6 +15,14 @@ internal static class Composition
     internal static void AddImporter(this WebApplicationBuilder builder)
     {
         AddImporterOptions(builder);
+        if (!string.IsNullOrWhiteSpace(builder.Configuration[OTLP_ENDPOINT]))
+        {
+            builder.Services.AddOpenTelemetry()
+                .ConfigureResource(resource => resource.AddService(ImportTelemetry.NAME))
+                .WithTracing(tracing => tracing.AddAspNetCoreInstrumentation()
+                    .AddSource(ImportTelemetry.NAME).AddOtlpExporter())
+                .WithMetrics(metrics => metrics.AddMeter(ImportTelemetry.NAME).AddOtlpExporter());
+        }
         builder.Services.AddPersistence();
         builder.Services.AddDocumentReaders();
         builder.Services.AddOpenAi();
@@ -41,6 +53,7 @@ internal static class Composition
         });
     }
 
+    private const string OTLP_ENDPOINT = "OTEL_EXPORTER_OTLP_ENDPOINT";
     private const int MAX_TURNS = 8;
     private const string AGENT = "Agent";
     private const string API_KEY = "OPENAI_API_KEY";

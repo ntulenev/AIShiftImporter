@@ -82,9 +82,16 @@ public sealed class EvaluationTests
 
             report.Add(new
             {
-                file, expected = stage, actual = change.Stage.ToString(), matches, expectedRows = rows.Length,
-                extracted = proposal.Rows.Length, falsePublication = wrong, published = change.Count,
-                turns = ledger.Rows.Count, tokens = ledger.Rows.Sum(row => row.Tokens.Total),
+                file,
+                expected = stage,
+                actual = change.Stage.ToString(),
+                matches,
+                expectedRows = rows.Length,
+                extracted = proposal.Rows.Length,
+                falsePublication = wrong,
+                published = change.Count,
+                turns = ledger.Rows.Count,
+                tokens = ledger.Rows.Sum(row => row.Tokens.Total),
                 elapsedMs = timer.Elapsed.TotalMilliseconds
             });
         }
