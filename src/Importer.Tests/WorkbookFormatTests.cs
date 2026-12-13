@@ -48,13 +48,23 @@ public sealed class WorkbookFormatTests
         FluentActions.Invoking(() => Open(file)).Should().ThrowExactly<InvalidDataException>();
     }
 
+    [Fact]
+    public void AmbiguousWorksheetNamesAndBrokenArchivesCannotReachTheAgent()
+    {
+        FluentActions.Invoking(() => Open(Workbook(2, "E104", duplicate: true)))
+            .Should().ThrowExactly<InvalidDataException>();
+        FluentActions.Invoking(() => Open(new Upload("bad.xlsx", "broken"u8)))
+            .Should().ThrowExactly<InvalidDataException>();
+    }
+
     private static RosterDocument Open(Upload file)
     {
         var job = new Job(Guid.NewGuid(), new(1), file);
         return new WorkbookFormat().TryOpen(file, job.Trace, CancellationToken.None)!;
     }
 
-    private static Upload Workbook(int count, string value, bool broken = false, bool dateCell = false)
+    private static Upload Workbook(int count, string value, bool broken = false, bool dateCell = false,
+        bool duplicate = false)
     {
         using var buffer = new MemoryStream();
         using (var archive = new ZipArchive(buffer, ZipArchiveMode.Create, leaveOpen: true))
@@ -79,7 +89,7 @@ public sealed class WorkbookFormatTests
             {
                 var id = $"rId{i}";
                 var path = $"worksheets/sheet{i}.xml";
-                sheets.Add(new XElement(_main + "sheet", new XAttribute("name", $"Sheet{i}"),
+                sheets.Add(new XElement(_main + "sheet", new XAttribute("name", duplicate ? "One" : $"Sheet{i}"),
                     new XAttribute("sheetId", i), new XAttribute(_office + "id", id)));
                 relationships.Add(new XElement(_package + "Relationship", new XAttribute("Id", id),
                     new XAttribute("Target", path), new XAttribute("Type", $"{_office}/worksheet")));
