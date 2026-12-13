@@ -74,7 +74,8 @@ public sealed class ImportFlowTests
             INSERT INTO imports(id, name, content, attempt, lease_until)
             VALUES (gen_random_uuid(),'lost.csv',$1,1,now()-interval '1 minute') RETURNING id
             """);
-        seed.Parameters.AddWithValue(await File.ReadAllBytesAsync(Path.Combine(AppContext.BaseDirectory, "shifts.csv")));
+        var file = Path.Combine(AppContext.BaseDirectory, "shifts.csv");
+        seed.Parameters.AddWithValue(await File.ReadAllBytesAsync(file));
         var id = (Guid)(await seed.ExecuteScalarAsync())!;
         var completed = await PollAsync(client, new Uri($"/api/imports/{id}", UriKind.Relative));
         Assert.Equal("ok", completed.GetProperty("status").GetString());

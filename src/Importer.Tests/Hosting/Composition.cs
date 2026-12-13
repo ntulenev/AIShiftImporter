@@ -46,5 +46,6 @@ internal sealed class TestHost : WebApplicationFactory<Program>
     }
 
     private string Schema { get; } = $"test_{Guid.NewGuid():N}";
-    private const string CONNECTION = "Host=localhost;Port=55436;Database=importer_demo;Username=importer;Password=local-demo";
+    private const string CONNECTION =
+        "Host=localhost;Port=55436;Database=importer_demo;Username=importer;Password=local-demo";
 }

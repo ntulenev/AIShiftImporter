@@ -32,7 +32,7 @@ public sealed partial class ImportStore
 
         var rows = proposal?.Rows ?? [];
         string? issue = proposal?.Issue;
-        if (proposal is not null && issue is null)
+        if (proposal is { Failed: false } && issue is null)
         {
             var ids = rows.Select(r => r?.EmployeeId).OfType<string>().Distinct().ToArray();
             var staff = await ReadEmployeesAsync(db, ids, ct);
@@ -48,8 +48,13 @@ public sealed partial class ImportStore
         var stage = proposal is null ? Stage.Rejected : proposal.Failed ? Stage.Failed
             : issue is null ? Stage.Imported : Stage.Pending;
         int count = stage == Stage.Imported ? rows.Length : 0;
-        trace.Add(new(stage.ToString(), issue ?? (proposal is null
-            ? "The operator rejected the file." : $"All checks passed. Published {count} shift(s).")));
+        var outcome = stage switch
+        {
+            Stage.Rejected => "The operator rejected the file.",
+            Stage.Imported => count == 1 ? "Published one shift." : $"Published {count} shifts.",
+            _ => issue ?? "Processing failed."
+        };
+        trace.Add(new(stage.ToString(), outcome));
         cmd.Parameters.Clear();
         cmd.CommandText = """
             UPDATE imports SET stage=$2, method=COALESCE($3,method), shift_count=$4, issue=$5,
