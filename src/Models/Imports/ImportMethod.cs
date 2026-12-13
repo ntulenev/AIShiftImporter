@@ -13,11 +13,28 @@ public sealed record ImportMethod
     public static ImportMethod FromStorage(string code)
     {
         ArgumentNullException.ThrowIfNull(code);
-        return new(code);
+        if (code.Any(char.IsControl) || code.Length != code.Trim().Length)
+        {
+            throw new ArgumentException("Invalid stored method code.", nameof(code));
+        }
+
+        return code switch
+        {
+            "" => Queued,
+            "csv" => Csv,
+            "agent" => Agent,
+            "file" => File,
+            "worker" => Worker,
+            "manual" => Manual,
+            _ => new(code)
+        };
     }
 
     /// <summary>Gets the wire value stored with the import.</summary>
     public string Code { get; }
+
+    /// <summary>Gets the initial method before a reader is chosen.</summary>
+    public static ImportMethod Queued { get; } = new(string.Empty);
 
     /// <summary>Gets the standard partner CSV reader.</summary>
     public static ImportMethod Csv { get; } = new("csv");

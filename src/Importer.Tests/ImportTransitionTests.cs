@@ -8,6 +8,16 @@ namespace Importer.Tests;
 public sealed class ImportTransitionTests
 {
     [Fact]
+    public void IncompleteRowsRemainEditableAndHistoricalMethodsRoundTrip()
+    {
+        new Draft(null, null, null, null).Should().Be(new Draft("", "", "", ""));
+        ImportMethod.FromStorage("agent").Should().BeSameAs(ImportMethod.Agent);
+        ImportMethod.FromStorage("").Should().BeSameAs(ImportMethod.Queued);
+        ImportMethod.FromStorage("legacy").Code.Should().Be("legacy");
+        FluentActions.Invoking(() => ImportMethod.FromStorage("bad\0code")).Should().Throw<ArgumentException>();
+    }
+
+    [Fact]
     public void AStaleLeaseCarriesAConflictReasonWithoutAChange()
     {
         var plan = ImportTransition.Plan(Completion(), Stage.Processing, null, [_employee]);
