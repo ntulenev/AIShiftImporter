@@ -2,6 +2,7 @@ using AIShiftImporter.Abstractions;
 using AIShiftImporter.Agent;
 using AIShiftImporter.Hosting;
 using AIShiftImporter.Logic;
+using AIShiftImporter.OpenAI;
 using AIShiftImporter.Persistence;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;

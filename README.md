@@ -133,7 +133,9 @@ The date marks the start in local wall time. An earlier end time rolls over to t
 
 ## Agent loop
 
-The [reader](src/Logic/RosterReader.cs) delegates unfamiliar files to [RosterAgent](src/Agent/RosterAgent.cs), the C# class that runs the agent loop. The model chooses which tool to call. `RosterAgent` runs the tool locally and records token usage for each response in PostgreSQL.
+The [reader](src/Logic/RosterReader.cs) delegates unfamiliar files to [RosterAgent](src/Agent/RosterAgent.cs). Each step arrives through [IRosterSession](src/Abstractions/IRosterSession.cs) as a typed request to read a worksheet, look up employees, submit a roster or ask for review. The agent runs the requested operation locally and records each response's token usage.
+
+The [OpenAI adapter](src/OpenAI/ResponsesSession.cs) manages HTTP and conversation replay. Its [response decoder](src/OpenAI/ResponseDecoder.cs) validates tool arguments and keeps the reported token counts even when a tool request is malformed. The agent can run against a [typed test double](src/Importer.Tests/TypedModel.cs) without an API key.
 
 In [schedule.xlsx](samples/schedule.xlsx), the Schedule sheet marks two shifts with `N`. The Legend sheet explains when they start and end. Here is one way the agent can resolve both shifts.
 
@@ -163,7 +165,7 @@ The implementation adapts SimpleAgent's Responses API loop, function-call handli
 
 The agent receives only the current document. Text is read as UTF-8. Workbooks are limited to six sheets, 32 MiB expanded and a 16,000-character reading budget including cell overhead. Text files outside the standard CSV contract have a 16,000-character cap. Photos use the model's image input. There is no shell, arbitrary SQL, web browsing or write tool.
 
-The [tool definitions](src/Agent/Toolbox.cs) request structured values. An unread sheet, missing evidence, unknown ID, mismatched employee set or stated ambiguity blocks publication. The local text check recognizes IDs in the example format `E` followed by digits. It cannot prove the model interpreted every handwritten time correctly or found every shift for the same employee. Use representative documents to evaluate a new partner format.
+The [tool definitions](src/OpenAI/Toolbox.cs) request structured values. An unread sheet, missing evidence, unknown ID, mismatched employee set or stated ambiguity blocks publication. The local text check recognizes IDs in the example format `E` followed by digits. It cannot prove the model interpreted every handwritten time correctly or found every shift for the same employee. Use representative documents to evaluate a new partner format.
 
 </details>
 
@@ -250,7 +252,8 @@ The client tests use Node.js 24 with no additional packages. They check failed p
 | [AIShiftImporter](src/AIShiftImporter) | Minimal API, DI, hosted worker and browser modules |
 | [Models](src/Models) | Import decisions, roster validation and usage records |
 | [Abstractions](src/Abstractions) | Queue, reader, agent, directory, publication, queries and billing contracts |
-| [Logic](src/Logic) | Reader selection and standard CSV parsing |
-| [Agent](src/Agent) | Workbook access, OpenAI transport and tool loop |
+| [Logic](src/Logic) | Reader selection, CSV parsing and bounded document access |
+| [Agent](src/Agent) | Tool orchestration, evidence collection and usage recording |
+| [OpenAI](src/OpenAI) | Responses API transport, tool definitions, message decoding and replay |
 | [Persistence](src/Persistence) | PostgreSQL queue, migrations, publication and billing |
 | [Importer.Tests](src/Importer.Tests) | Offline and database-backed scenarios |

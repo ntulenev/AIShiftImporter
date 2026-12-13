@@ -28,9 +28,9 @@ public sealed class TokenLedger : ITokenLedger, IBillingReports
         cmd.Parameters.AddWithValue(usage.Attempt);
         cmd.Parameters.AddWithValue(usage.Turn);
         cmd.Parameters.AddWithValue(usage.Model);
-        cmd.Parameters.AddWithValue((object?)usage.Input ?? DBNull.Value);
-        cmd.Parameters.AddWithValue((object?)usage.Output ?? DBNull.Value);
-        cmd.Parameters.AddWithValue((object?)usage.Total ?? DBNull.Value);
+        cmd.Parameters.AddWithValue((object?)usage.Tokens.Input ?? DBNull.Value);
+        cmd.Parameters.AddWithValue((object?)usage.Tokens.Output ?? DBNull.Value);
+        cmd.Parameters.AddWithValue((object?)usage.Tokens.Total ?? DBNull.Value);
         await cmd.ExecuteNonQueryAsync(ct);
     }
 

@@ -1,8 +1,10 @@
 using System.Collections.Immutable;
 using System.Text.Json;
+using AIShiftImporter.Abstractions;
 using AIShiftImporter.Agent;
 using AIShiftImporter.Logic;
 using AIShiftImporter.Models;
+using AIShiftImporter.OpenAI;
 using Microsoft.Extensions.Options;
 using Xunit;
 
@@ -11,10 +13,36 @@ namespace Importer.Tests;
 public sealed class AgentTests
 {
     [Fact]
+    public async Task AgentCanCompleteAnImportUsingOnlyTypedActionsAsync()
+    {
+        var model = new TypedModel();
+        var ledger = new Ledger();
+        var agent = new RosterAgent(new RosterDocumentReader(), model, Options.Create(new AgentLoopOptions("fake", 2)),
+            new DirectoryStub(), ledger);
+        var job = new Job(Guid.NewGuid(), 1, new("note.txt", "E104 night shift"u8));
+
+        var result = await agent.ExtractAsync(job, CancellationToken.None);
+
+        Assert.Null(result.Issue);
+        Assert.Equal("E104 night shift", model.Source);
+        Assert.Equal(new EmployeeNumber("E104"), model.Confirmed);
+        Assert.Equal(_row, Assert.Single(result.Rows));
+        Assert.Equal(14, ledger.Rows.Sum(row => row.Tokens.Total));
+    }
+
+    [Fact]
+    public void OrchestrationHasNoProviderOrFileFormatDependencies()
+    {
+        var references = typeof(RosterAgent).Assembly.GetReferencedAssemblies();
+        Assert.DoesNotContain(references, reference => reference.Name is "OpenAI" or "System.Net.Http"
+            or "System.Text.Json" or "ExcelDataReader" or "Npgsql");
+    }
+
+    [Fact]
     public async Task CancelledCsvNeverStartsParsingAsync()
     {
         using var http = new Script([]);
-        var agent = new RosterAgent(http, Options.Create(new AgentOptions()), new DirectoryStub(), new Ledger());
+        var agent = CreateAgent(http, Options.Create(new AgentOptions()), new DirectoryStub(), new Ledger());
         var bytes = "employee_id,shift_date,start_time,end_time\nE104,2026-12-05,20:00,08:00"u8.ToArray();
         var job = new Job(Guid.NewGuid(), 1, new("shifts.csv", bytes));
 
@@ -66,7 +94,7 @@ public sealed class AgentTests
             ("lookup_employees", new { ids = new[] { "E104", "E104", "E999" } }),
             ("submit_roster", new { issue = "Unknown number", evidence = "Note", rows = Array.Empty<Draft>() })
         ]);
-        var agent = new RosterAgent(http, Options.Create(new AgentOptions { ApiKey = "test" }),
+        var agent = CreateAgent(http, Options.Create(new AgentOptions { ApiKey = "test" }),
             new DirectoryStub(), new Ledger());
         var job = new Job(Guid.NewGuid(), 1, new("note.txt", "E104 and E999"u8.ToArray()));
 
@@ -102,7 +130,7 @@ public sealed class AgentTests
     public async Task BrokenCsvDoesNotOfferAPartialScheduleAsync()
     {
         using var http = new Script([]);
-        var agent = new RosterAgent(http, Options.Create(new AgentOptions()), new DirectoryStub(), new Ledger());
+        var agent = CreateAgent(http, Options.Create(new AgentOptions()), new DirectoryStub(), new Ledger());
         var bytes = "employee_id,shift_date,start_time,end_time\nE104,2026-12-05,20:00,08:00\n\nE207,?"u8.ToArray();
         var result = await new RosterReader(agent).ReadAsync(
             new Job(Guid.NewGuid(), 1, new("broken.csv", bytes)), CancellationToken.None);
@@ -140,13 +168,13 @@ public sealed class AgentTests
             ("submit_roster", new { issue = "Unclear time", evidence = "Note", rows = Array.Empty<Draft>() })
         ]);
         var ledger = new Ledger();
-        var agent = new RosterAgent(http, Options.Create(new AgentOptions { ApiKey = "test" }),
+        var agent = CreateAgent(http, Options.Create(new AgentOptions { ApiKey = "test" }),
             new DirectoryStub(), ledger);
         var job = new Job(Guid.NewGuid(), 2, new("test.txt", "E104"u8.ToArray()));
         var result = await agent.ExtractAsync(job, CancellationToken.None);
         Assert.NotNull(result.Issue);
-        Assert.Equal(246, ledger.Rows.Sum(row => row.Total));
-        Assert.Equal(new TokenUsage(job.Id, 2, 1, "gpt-5.4-mini", 100, 23, 123), ledger.Rows[0]);
+        Assert.Equal(246, ledger.Rows.Sum(row => row.Tokens.Total));
+        Assert.Equal(new TokenUsage(job.Id, 2, 1, "gpt-5.4-mini", new(100, 23, 123)), ledger.Rows[0]);
         Assert.Equal(2, ledger.Rows[1].Turn);
     }
 
@@ -154,12 +182,20 @@ public sealed class AgentTests
         params (string Name, object Args)[] calls)
     {
         using var http = new Script(calls);
-        var agent = new RosterAgent(http, Options.Create(new AgentOptions { MaxTurns = calls.Length, ApiKey = "test" }),
+        var agent = CreateAgent(http, Options.Create(new AgentOptions { MaxTurns = calls.Length, ApiKey = "test" }),
             new DirectoryStub(), new Ledger());
         var bytes = await File.ReadAllBytesAsync(Path.Combine(AppContext.BaseDirectory, name));
         var job = new Job(Guid.NewGuid(), 1, new(name, bytes));
         var result = await new RosterReader(agent).ReadAsync(job, CancellationToken.None);
         return (result, job.Trace.Snapshot());
+    }
+
+    private static RosterAgent CreateAgent(IHttpClientFactory http, IOptions<AgentOptions> options,
+        IEmployeeDirectory directory, ITokenLedger ledger)
+    {
+        var model = new ResponsesModel(http, options, new ResponseDecoder());
+        var loop = Options.Create(new AgentLoopOptions(options.Value.Model, options.Value.MaxTurns));
+        return new(new RosterDocumentReader(), model, loop, directory, ledger);
     }
 
     private static readonly Draft _row = new("E104", "2026-12-19", "20:00", "08:00");

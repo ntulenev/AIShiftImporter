@@ -37,12 +37,12 @@ public sealed class ImportFlowTests
 
         var ledger = host.Services.GetRequiredService<ITokenLedger>();
         var reports = host.Services.GetRequiredService<IBillingReports>();
-        var usage = new TokenUsage(Guid.NewGuid(), 1, 1, "test", 90, 10, 100);
+        var usage = new TokenUsage(Guid.NewGuid(), 1, 1, "test", new(90, 10, 100));
         var ct = CancellationToken.None;
         await ledger.RecordAsync(usage, ct);
         await ledger.RecordAsync(usage, ct);
-        await ledger.RecordAsync(usage with { Attempt = 2 }, ct);
-        await ledger.RecordAsync(new(usage.ImportId, 2, 2, "test", null, null, null), ct);
+        await ledger.RecordAsync(new(usage.ImportId, 2, 1, "test", usage.Tokens), ct);
+        await ledger.RecordAsync(new(usage.ImportId, 2, 2, "test", new(null, null, null)), ct);
         await using var query = db.CreateCommand("""
             SELECT (recorded_at AT TIME ZONE 'UTC')::date FROM token_usage WHERE import_id=$1 LIMIT 1
             """);

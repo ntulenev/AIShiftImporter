@@ -5,6 +5,7 @@
     <ProjectReference Include="../Abstractions/Abstractions.csproj" />
     <ProjectReference Include="../Persistence/Persistence.csproj" />
     <ProjectReference Include="../Logic/Logic.csproj" />
+    <ProjectReference Include="../OpenAI/OpenAI.csproj" />
     <ProjectReference Include="../Agent/Agent.csproj" />
   </ItemGroup>
 </Project>

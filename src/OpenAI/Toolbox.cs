@@ -1,4 +1,4 @@
-namespace AIShiftImporter.Agent;
+namespace AIShiftImporter.OpenAI;
 
 /// <summary>Strict Responses API tools with no write operations.</summary>
 internal static class Toolbox

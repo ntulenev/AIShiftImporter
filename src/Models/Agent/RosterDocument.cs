@@ -1,0 +1,89 @@
+using System.Collections.Immutable;
+using System.Text.RegularExpressions;
+
+namespace AIShiftImporter.Models;
+
+/// <summary>Tracks the source material available to the model and which sheets it has inspected.</summary>
+public sealed class RosterDocument
+{
+    /// <summary>Creates a plain-text schedule.</summary>
+    /// <param name="text">Bounded file text.</param>
+    public RosterDocument(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        Text = text;
+    }
+
+    /// <summary>Creates a verified image schedule.</summary>
+    /// <param name="image">Original image.</param>
+    /// <param name="mediaType">Detected image format.</param>
+    public RosterDocument(Upload image, string mediaType)
+    {
+        ArgumentNullException.ThrowIfNull(image);
+        ArgumentException.ThrowIfNullOrWhiteSpace(mediaType);
+        Image = image;
+        MediaType = mediaType;
+    }
+
+    /// <summary>Creates a workbook that requires inspection of every sheet.</summary>
+    /// <param name="sheets">All worksheets including legends.</param>
+    public RosterDocument(IEnumerable<Worksheet> sheets)
+    {
+        ArgumentNullException.ThrowIfNull(sheets);
+        _sheets = sheets.ToDictionary(sheet => sheet.Name, StringComparer.Ordinal);
+        if (_sheets.Count == 0)
+        {
+            throw new ArgumentException("A workbook must contain a sheet.", nameof(sheets));
+        }
+
+        SheetNames = [.. _sheets.Keys];
+    }
+
+    /// <summary>Finds employee numbers in the original text independently of the model.</summary>
+    public IReadOnlySet<EmployeeNumber>? PersonnelNumbers()
+    {
+        if (Image is not null)
+        {
+            return null;
+        }
+
+        var source = Text ?? string.Join(Environment.NewLine,
+            _sheets.Values.SelectMany(sheet => sheet.Rows).SelectMany(row => row));
+        return Regex.Matches(source, @"\bE[0-9]+\b")
+            .Select(m => new EmployeeNumber(m.Value)).ToHashSet();
+    }
+
+    /// <summary>Marks an existing sheet as inspected and returns its contents.</summary>
+    /// <param name="name">Name requested by the model.</param>
+    public Worksheet? ReadSheet(string name)
+    {
+        if (!_sheets.TryGetValue(name, out var sheet))
+        {
+            return null;
+        }
+
+        _read.Add(name);
+        return sheet;
+    }
+
+    /// <summary>Gets the complete text for a plain-text input.</summary>
+    public string? Text { get; }
+
+    /// <summary>Gets the image for a photographed schedule.</summary>
+    public Upload? Image { get; }
+
+    /// <summary>Gets the detected media type for an image.</summary>
+    public string? MediaType { get; }
+
+    /// <summary>Gets the ordered worksheet index.</summary>
+    public ImmutableArray<string> SheetNames { get; } = [];
+
+    /// <summary>Gets whether the report contains worksheets.</summary>
+    public bool IsWorkbook => !SheetNames.IsEmpty;
+
+    /// <summary>Gets whether all worksheets have been inspected.</summary>
+    public bool Complete => _read.Count == _sheets.Count;
+
+    private readonly Dictionary<string, Worksheet> _sheets = [];
+    private readonly HashSet<string> _read = [];
+}
