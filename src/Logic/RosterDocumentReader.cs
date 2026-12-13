@@ -1,35 +1,35 @@
+using System.Collections.Immutable;
 using System.Globalization;
 using System.IO.Compression;
 using System.Net.Mime;
 using System.Text;
-using System.Text.Json;
-using System.Text.RegularExpressions;
+using AIShiftImporter.Abstractions;
 using AIShiftImporter.Models;
 using ExcelDataReader;
 using ExcelDataReader.Exceptions;
 
-namespace AIShiftImporter.Agent;
+namespace AIShiftImporter.Logic;
 
 /// <summary>Builds a bounded, isolated view of a single upload for the model.</summary>
-internal sealed class Document
+public sealed class RosterDocumentReader : IRosterDocumentReader
 {
-    static Document()
+    static RosterDocumentReader()
     {
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
     }
 
-    internal static Document Open(Upload file, ProcessingTrace trace, CancellationToken ct)
+    /// <inheritdoc />
+    public RosterDocument Open(Upload file, ProcessingTrace trace, CancellationToken ct)
     {
-        var document = new Document();
+        ArgumentNullException.ThrowIfNull(file);
+        ArgumentNullException.ThrowIfNull(trace);
+        ct.ThrowIfCancellationRequested();
         switch (Path.GetExtension(file.Name).ToLowerInvariant())
         {
             case ".xlsx":
-                document.LoadSheets(file, ct);
-                var names = document._sheets.Keys.ToArray();
-                trace.Append(new("table_list", string.Join(", ", names)));
-                var index = JsonSerializer.Serialize(new { sheets = names });
-                document.Content = [new { type = TEXT_INPUT, text = index }];
-                break;
+                var workbook = LoadSheets(file, ct);
+                trace.Append(new("table_list", string.Join(", ", workbook.SheetNames)));
+                return workbook;
             case ".jpg":
             case ".jpeg":
             case ".png":
@@ -41,11 +41,7 @@ internal sealed class Document
 
                 var mime = png ? MediaTypeNames.Image.Png : MediaTypeNames.Image.Jpeg;
                 trace.Append(new("inspect_image", $"Roster image · {mime}"));
-                document.Content = [new
-                {
-                    type = "input_image", image_url = $"data:{mime};base64,{Convert.ToBase64String(file.Content)}"
-                }];
-                break;
+                return new(file, mime);
             default:
                 var text = _utf8.GetString(file.Content);
                 if (text.Length > MAX_CHARS || text.Contains(char.MinValue))
@@ -54,44 +50,12 @@ internal sealed class Document
                 }
 
                 trace.Append(new("read_file", $"Read the full text · {text.Length} characters"));
-                document.Source = text;
-                document.Content = [new { type = TEXT_INPUT, text }];
-                break;
+                return new(text);
         }
-
-        return document;
-    }
-
-    internal object[] Content { get; private set; } = [];
-    internal string? Source { get; private set; }
-    internal bool IsWorkbook => _sheets.Count > 0;
-    internal bool Complete => _read.Count == _sheets.Count;
-
-    internal IReadOnlySet<EmployeeNumber>? PersonnelNumbers()
-    {
-        if (!IsWorkbook && Source is null)
-        {
-            return null;
-        }
-
-        string source = Source ?? string.Join(Environment.NewLine, _sheets.Values);
-        return Regex.Matches(source, @"\bE[0-9]+\b")
-            .Select(m => new EmployeeNumber(m.Value)).ToHashSet();
-    }
-
-    internal string ReadSheet(string sheet)
-    {
-        if (!_sheets.TryGetValue(sheet, out var text))
-        {
-            return "Unknown sheet";
-        }
-
-        _read.Add(sheet);
-        return text;
     }
 
     // Adapted from SimpleAgent.Tools.SpreadsheetReader with smaller limits for whole-sheet tools.
-    private void LoadSheets(Upload file, CancellationToken ct)
+    private static RosterDocument LoadSheets(Upload file, CancellationToken ct)
     {
         using var stream = file.OpenRead();
         using (var archive = new ZipArchive(stream, ZipArchiveMode.Read, leaveOpen: true))
@@ -106,11 +70,12 @@ internal sealed class Document
         try
         {
             using var reader = ExcelReaderFactory.CreateOpenXmlReader(stream);
+            List<Worksheet> sheets = [];
             int chars = 0;
             do
             {
-                List<string[]> rows = [];
-                if (_sheets.Count >= MAX_SHEETS)
+                List<ImmutableArray<string>> rows = [];
+                if (sheets.Count >= MAX_SHEETS)
                 {
                     throw new InvalidDataException();
                 }
@@ -118,7 +83,8 @@ internal sealed class Document
                 while (reader.Read())
                 {
                     ct.ThrowIfCancellationRequested();
-                    var row = Enumerable.Range(0, reader.FieldCount).Select(i => Format(reader.GetValue(i))).ToArray();
+                    var row = Enumerable.Range(0, reader.FieldCount).Select(i => Format(reader.GetValue(i)))
+                        .ToImmutableArray();
                     chars += row.Sum(cell => cell.Length + CELL_OVERHEAD) + 1;
                     if (chars > MAX_CHARS)
                     {
@@ -128,8 +94,10 @@ internal sealed class Document
                     rows.Add(row);
                 }
 
-                _sheets.Add(reader.Name, JsonSerializer.Serialize(rows));
+                sheets.Add(new(reader.Name, [.. rows]));
             } while (reader.NextResult());
+
+            return new(sheets);
         }
         catch (Exception ex) when (ex is ExcelReaderException or System.Xml.XmlException or ArgumentException)
         {
@@ -145,7 +113,6 @@ internal sealed class Document
         _ => Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty
     };
 
-    private const string TEXT_INPUT = "input_text";
     private const int MAX_EXPANDED_BYTES = 32 * 1024 * 1024;
     private const int MAX_CHARS = 16000;
     private const int MAX_SHEETS = 6;
@@ -153,6 +120,4 @@ internal sealed class Document
     private static readonly UTF8Encoding _utf8 = new(false, true);
     private static readonly byte[] _png = [137, 80, 78, 71, 13, 10, 26, 10];
     private static readonly byte[] _jpeg = [255, 216, 255];
-    private readonly Dictionary<string, string> _sheets = [];
-    private readonly HashSet<string> _read = [];
 }

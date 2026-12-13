@@ -8,5 +8,6 @@
   <Project Path="Importer.Tests/Importer.Tests.csproj" />
   <Project Path="Logic/Logic.csproj" />
   <Project Path="Models/Models.csproj" />
+  <Project Path="OpenAI/OpenAI.csproj" />
   <Project Path="Persistence/Persistence.csproj" />
 </Solution>

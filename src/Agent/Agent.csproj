@@ -2,8 +2,6 @@
   <ItemGroup>
     <ProjectReference Include="../Models/Models.csproj" />
     <ProjectReference Include="../Abstractions/Abstractions.csproj" />
-    <PackageReference Include="ExcelDataReader" />
-    <PackageReference Include="Microsoft.Extensions.Http" />
     <PackageReference Include="Microsoft.Extensions.Options" />
   </ItemGroup>
 </Project>

@@ -1,6 +1,7 @@
 using AIShiftImporter.Abstractions;
 using AIShiftImporter.Agent;
 using AIShiftImporter.Logic;
+using AIShiftImporter.OpenAI;
 using AIShiftImporter.Persistence;
 using Microsoft.Extensions.Options;
 
@@ -34,7 +35,15 @@ internal static class Composition
             .Validate(o => !o.Enabled || !string.IsNullOrWhiteSpace(o.Model) && o.MaxTurns is >= 1 and <= MAX_TURNS,
                 $"Configure Agent model and a turn limit between 1 and {MAX_TURNS}.")
             .ValidateOnStart();
+        services.AddSingleton<IOptions<AgentLoopOptions>>(sp =>
+        {
+            var options = sp.GetRequiredService<IOptions<AgentOptions>>().Value;
+            return Options.Create(new AgentLoopOptions(options.Model, options.MaxTurns));
+        });
+        services.AddSingleton<IRosterDocumentReader, RosterDocumentReader>();
         services.AddHttpClient();
+        services.AddSingleton<IResponseDecoder, ResponseDecoder>();
+        services.AddScoped<IRosterModel, ResponsesModel>();
         services.AddKeyedScoped<IRosterAgent, RosterAgent>(AGENT);
         services.AddScoped<IRosterAgent>(sp =>
         {

@@ -1,4 +1,4 @@
-namespace AIShiftImporter.Agent;
+namespace AIShiftImporter.OpenAI;
 
 /// <summary>Limits the Responses API workload for one uploaded file.</summary>
 public sealed class AgentOptions

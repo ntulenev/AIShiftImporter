@@ -1,7 +1,7 @@
 using System.Net.Mime;
 using AIShiftImporter.Abstractions;
-using AIShiftImporter.Agent;
 using AIShiftImporter.Models;
+using AIShiftImporter.OpenAI;
 using Microsoft.Extensions.Options;
 
 namespace AIShiftImporter.Routing;
