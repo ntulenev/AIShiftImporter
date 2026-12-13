@@ -14,11 +14,11 @@ See the [architecture and failure boundaries](docs/architecture.md) and [decisio
 
 ## Live AI benchmark
 
-We submitted the same ten fictional schedules twice, first with the CSV reader alone and then with GPT-5.4 mini enabled. Automatic publication rose from **1 to 3 files**, covering **6 shifts instead of 2**. All three published schedules matched the answer key. The 24 model calls used 14,642 tokens at an estimated cost of **$0.01745**.
+Of ten fictional schedules, six contained enough information for automatic publication. The CSV reader handled one, the first agent version handled three, and the final GPT-5.4 mini run published **all six eligible schedules (12 shifts)**. The other four went to review as expected.
 
-![Publication outcomes for ten files with and without AI](evals/reports/gpt-5.4-mini/outcomes.svg)
+![Publication decisions by file across the CSV baseline, the original agent and three live runs of the revised agent](evals/reports/gpt-5.4-mini/v2/outcomes.svg)
 
-The model extracted all 15 expected draft rows from nine nonstandard files. Three eligible documents still needed review because their source references failed validation. The [full benchmark report](evals/reports/gpt-5.4-mini/benchmark.md) includes the original files, per-document costs, failure analysis and an offline replay of this single run.
+On ten separate text and CSV files, the service published nine shifts from six files and flagged the four that needed review. The [benchmark report](evals/reports/gpt-5.4-mini/v2/benchmark.md) shows where the intermediate runs fell short, how source checks changed and how to replay the recorded responses without an API key. These small samples illustrate the workflow. Production estimates require representative partner files.
 
 ## Run the demo
 
@@ -187,7 +187,9 @@ The [tool definitions](src/OpenAI/Toolbox.cs) request structured values. An unre
 
 Each proposed row cites a trimmed text line or two worksheet cells with an exact quote. The service checks individual dates and times, repeated assignments and the legend for monthly grids. The current automatic checks support one assignment per line with an ISO date or English month date and explicit HH:mm times, plus monthly grids like the workbook sample. Images and layouts without verifiable evidence require review.
 
-The [embedded instructions](src/OpenAI/Instructions/roster-v1.md) and tool version appear in the timeline alongside the model and run limits. A short HTTP 429 can be retried once. A reclaimed job with a reserved inference session goes to review. Transient publication retries reuse the same decision.
+The [roster-v2 instructions](src/OpenAI/Instructions/roster-v2.md) give the model numbered text lines. Blank lines still count toward the physical positions. The [text verifier](src/Models/Rosters/TextAssignments.cs) independently indexes the employee, date and two times on each assignment line. It can restore a misplaced reference only when all assignments match one-to-one and the supplied quotation matches the source, allowing a leading “on” or “for” and a final period to be omitted. An altered time, duplicate assignment or conflicting date blocks automatic publication. Import details show the original and corrected line numbers.
+
+If the model includes a date with a local time, the service checks the date against the shift and its overnight convention before converting the value to HH:mm. The timeline records these conversions, the instruction and tool versions, the model and the run limits. A short HTTP 429 can be retried once. A reclaimed job with a reserved inference session goes to review. Transient publication retries reuse the same decision.
 
 ### Import history
 

@@ -1,0 +1,22 @@
+[
+  {
+    "model": "gpt-5.4-mini-2026-03-17",
+    "status": "completed",
+    "tool": "lookup_employees",
+    "arguments": "{\u0022ids\u0022:[\u0022E714\u0022]}",
+    "input": 526,
+    "cached": 0,
+    "output": 21,
+    "total": 547
+  },
+  {
+    "model": "gpt-5.4-mini-2026-03-17",
+    "status": "completed",
+    "tool": "submit_roster",
+    "arguments": "{\u0022evidence\u0022:\u0022Line 1 states E714 finishes at 21:30 on February 20, 2027, but the start time is missing.\u0022,\u0022issue\u0022:\u0022What is the start time for E714 on 2027-02-20?\u0022,\u0022rows\u0022:[{\u0022employeeId\u0022:\u0022E714\u0022,\u0022date\u0022:\u00222027-02-20\u0022,\u0022start\u0022:\u0022\u0022,\u0022end\u0022:\u002221:30\u0022,\u0022evidence\u0022:{\u0022sheet\u0022:\u0022\u0022,\u0022cells\u0022:[],\u0022line\u0022:1,\u0022sourceText\u0022:\u0022E714 finishes at 21:30 on February 20, 2027. Start time to be supplied.\u0022}}]}",
+    "input": 569,
+    "cached": 0,
+    "output": 132,
+    "total": 701
+  }
+]

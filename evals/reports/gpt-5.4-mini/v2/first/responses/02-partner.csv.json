@@ -1,0 +1,22 @@
+[
+  {
+    "model": "gpt-5.4-mini-2026-03-17",
+    "status": "completed",
+    "tool": "lookup_employees",
+    "arguments": "{\u0022ids\u0022:[\u0022E312\u0022,\u0022E418\u0022]}",
+    "input": 558,
+    "cached": 0,
+    "output": 24,
+    "total": 582
+  },
+  {
+    "model": "gpt-5.4-mini-2026-03-17",
+    "status": "completed",
+    "tool": "submit_roster",
+    "arguments": "{\u0022evidence\u0022:\u0022Line 2 assigns E312 on 2026-12-10 from 08:30 to 16:30. Line 3 assigns E418 on 2026-12-11 from 10:00 to 18:00.\u0022,\u0022issue\u0022:\u0022\u0022,\u0022rows\u0022:[{\u0022employeeId\u0022:\u0022E312\u0022,\u0022date\u0022:\u00222026-12-10\u0022,\u0022start\u0022:\u002208:30\u0022,\u0022end\u0022:\u002216:30\u0022,\u0022evidence\u0022:{\u0022sheet\u0022:\u0022\u0022,\u0022cells\u0022:[],\u0022line\u0022:2,\u0022sourceText\u0022:\u0022E312,2026-12-10,08:30,16:30\u0022}},{\u0022employeeId\u0022:\u0022E418\u0022,\u0022date\u0022:\u00222026-12-11\u0022,\u0022start\u0022:\u002210:00\u0022,\u0022end\u0022:\u002218:00\u0022,\u0022evidence\u0022:{\u0022sheet\u0022:\u0022\u0022,\u0022cells\u0022:[],\u0022line\u0022:3,\u0022sourceText\u0022:\u0022E418,2026-12-11,10:00,18:00\u0022}}]}",
+    "input": 607,
+    "cached": 0,
+    "output": 195,
+    "total": 802
+  }
+]

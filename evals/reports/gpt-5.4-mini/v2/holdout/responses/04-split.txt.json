@@ -1,0 +1,22 @@
+[
+  {
+    "model": "gpt-5.4-mini-2026-03-17",
+    "status": "completed",
+    "tool": "lookup_employees",
+    "arguments": "{\u0022ids\u0022:[\u0022E207\u0022]}",
+    "input": 552,
+    "cached": 0,
+    "output": 21,
+    "total": 573
+  },
+  {
+    "model": "gpt-5.4-mini-2026-03-17",
+    "status": "completed",
+    "tool": "submit_roster",
+    "arguments": "{\u0022evidence\u0022:\u0022Line 1: E207 on February 9, 2027 from 06:00 to 10:00. Line 2: E207 on February 9, 2027 from 14:00 to 18:00.\u0022,\u0022issue\u0022:\u0022\u0022,\u0022rows\u0022:[{\u0022employeeId\u0022:\u0022E207\u0022,\u0022date\u0022:\u00222027-02-09\u0022,\u0022start\u0022:\u002206:00\u0022,\u0022end\u0022:\u002210:00\u0022,\u0022evidence\u0022:{\u0022sheet\u0022:\u0022\u0022,\u0022cells\u0022:[],\u0022line\u0022:1,\u0022sourceText\u0022:\u0022E207 on February 9, 2027 from 06:00 to 10:00.\u0022}},{\u0022employeeId\u0022:\u0022E207\u0022,\u0022date\u0022:\u00222027-02-09\u0022,\u0022start\u0022:\u002214:00\u0022,\u0022end\u0022:\u002218:00\u0022,\u0022evidence\u0022:{\u0022sheet\u0022:\u0022\u0022,\u0022cells\u0022:[],\u0022line\u0022:2,\u0022sourceText\u0022:\u0022E207 on February 9, 2027 from 14:00 to 18:00.\u0022}}]}",
+    "input": 595,
+    "cached": 0,
+    "output": 203,
+    "total": 798
+  }
+]

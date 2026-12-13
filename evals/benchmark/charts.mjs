@@ -34,24 +34,37 @@ const decisions = [
   ['CSV only', baseline.results.map(r => r.stage)],
   ['CSV + agent', live.results.map(r => r.stage)],
 ];
-const cells = [];
-for (const [row, [title, stages]] of decisions.entries()) {
-  const y = 73 + row * 60;
-  cells.push(label(26, y + 29, title, 18, '#17364b', 600));
-  for (const [i, stage] of stages.entries()) {
-    const x = 170 + i * 58;
-    const pass = stage === 'Imported';
-    const color = pass ? teal : amber;
-    cells.push(bar(x, y, 50, 44, pass ? teal : '#fbe5c6', 7));
-    cells.push(label(x + 25, y + 29, String(i + 1).padStart(2, '0'), 18,
-      pass ? '#fff' : color, 650, 'middle'));
+async function outcomes(name, title, rows) {
+  const cells = [];
+  for (const [row, [title, stages]] of rows.entries()) {
+    const y = 73 + row * 60;
+    cells.push(label(26, y + 29, title, 18, '#17364b', 600));
+    for (const [i, stage] of stages.entries()) {
+      const x = 170 + i * 58;
+      const pass = stage === 'Imported';
+      const color = pass ? teal : amber;
+      cells.push(bar(x, y, 50, 44, pass ? teal : '#fbe5c6', 7));
+      cells.push(label(x + 25, y + 29, String(i + 1).padStart(2, '0'), 18,
+        pass ? '#fff' : color, 650, 'middle'));
+    }
+    cells.push(label(810, y + 29, stages.filter(s => s === 'Imported').length + '/10', 18, teal, 700, 'end'));
   }
-  cells.push(label(810, y + 29, stages.filter(s => s === 'Imported').length + '/10', 18, teal, 700, 'end'));
+  const legend = 86 + rows.length * 60;
+  cells.push(bar(26, legend, 18, 18, teal), label(53, legend + 15, 'Published'));
+  cells.push(bar(171, legend, 18, 18, '#fbe5c6'), label(198, legend + 15, 'Manual review'));
+  cells.push(label(810, legend + 15, 'Each number identifies a document.', 16, '#476577', 400, 'end'));
+  await chart(name, title, legend + 44, cells);
 }
-cells.push(bar(26, 266, 18, 18, teal), label(53, 281, 'Published'));
-cells.push(bar(171, 266, 18, 18, '#fbe5c6'), label(198, 281, 'Manual review'));
-cells.push(label(810, 281, 'Each number identifies a document.', 16, '#476577', 400, 'end'));
-await chart('outcomes', 'Which files reached the calendar?', 310, cells);
+
+await outcomes('outcomes', 'Which files reached the calendar?', decisions);
+
+const comparison = [decisions[1], ['Agent v1', decisions[2][1]]];
+for (const [sample, name] of [['first', 'V2 first'], ['repeat', 'V2 repeat'], ['validation', 'V2 final']]) {
+  const metrics = JSON.parse(await readFile(join(folder, 'v2', sample, 'metrics.json'), 'utf8'));
+  comparison.push([name, metrics.live.results.map(r => r.stage)]);
+}
+comparison.push(decisions[0]);
+await outcomes('v2/outcomes', 'Publication decisions for the same ten files', comparison);
 
 const bars = [bar(27, 62, 16, 16, teal), label(50, 76, 'Input'), bar(117, 62, 16, 16, blue),
   label(141, 76, 'Output'), label(808, 76, 'Total tokens', 16, '#476577', 500, 'end')];

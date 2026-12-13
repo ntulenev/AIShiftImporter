@@ -1,6 +1,6 @@
 # Evaluating shifts and token use
 
-For the paired experiment with actual provider calls, see the [live AI benchmark](../evals/reports/gpt-5.4-mini/benchmark.md). The five cases below exercise the separate scripted test suite.
+For the experiments with actual provider calls, see the [live AI benchmark](../evals/reports/gpt-5.4-mini/v2/benchmark.md). The five cases below exercise the separate scripted test suite.
 
 Run the [offline suite](../evals/reports/README.md), then run `node evals/report.mjs` to aggregate the JSON. The corpus uses five synthetic documents and scripted tool responses. The measurements below check the application behavior for those responses. Measuring a model requires a separate live run and a representative holdout set.
 
