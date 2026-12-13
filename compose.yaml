@@ -14,5 +14,20 @@ services:
       interval: 2s
       timeout: 3s
       retries: 15
+  demo:
+    image: postgres:17-alpine
+    profiles: ["tools"]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      PGUSER: importer
+      PGPASSWORD: local-demo
+      PGDATABASE: importer_demo
+    volumes:
+      - ./scripts:/demo/scripts:ro
+      - ./src/Persistence/Migrations:/demo/src/Persistence/Migrations:ro
+    entrypoint: ["psql", "-X", "-f", "/demo/scripts/demo-month.sql"]
 volumes:
   shifts:

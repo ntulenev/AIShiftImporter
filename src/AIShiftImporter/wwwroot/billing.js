@@ -9,12 +9,19 @@ export function createBilling(document, refresh) {
   const $ = (sel) => panel.querySelector(sel);
   const from = $('#from');
   const to = $('#to');
+  let activeRange;
+  function applyRange() {
+    activeRange = '/api/billing?from=' + from.value + '&to=' + to.value;
+    to.setCustomValidity('');
+  }
+  $('form').oninput = () => to.setCustomValidity('');
   function preset(size) {
     const end = new Date();
     const start = new Date(end);
     start.setUTCDate(end.getUTCDate() - size + 1);
     from.value = iso(start);
     to.value = iso(end);
+    applyRange();
     for (const button of panel.querySelectorAll('[data-days]')) {
       button.classList.toggle('selected', Number(button.dataset.days) === size);
     }
@@ -28,6 +35,13 @@ export function createBilling(document, refresh) {
   }
   $('form').onsubmit = (event) => {
     event.preventDefault();
+    const days = (to.valueAsNumber - from.valueAsNumber) / 86400000 + 1;
+    if (days < 1 || days > 366) {
+      to.setCustomValidity('Choose a range of 1 to 366 days.');
+      to.reportValidity();
+      return;
+    }
+    applyRange();
     for (const button of panel.querySelectorAll('[data-days]')) button.classList.remove('selected');
     refresh();
   };
@@ -36,7 +50,10 @@ export function createBilling(document, refresh) {
     const total = sum('total');
     const missing = sum('missing');
     const unclassified = total - sum('input') - sum('output');
-    const max = Math.max(1, ...rows.map((row) => row.total));
+    const peak = Math.max(1, ...rows.map((row) => row.total));
+    const unit = Math.max(1, 10 ** (Math.floor(Math.log10(peak)) - 1));
+    const step = Math.ceil(peak / (4 * unit)) * unit;
+    const max = step * 4;
     const metrics = [
       ['Total tokens', total],
       ['Input tokens', sum('input')],
@@ -70,6 +87,13 @@ export function createBilling(document, refresh) {
       </div>`;
       })
       .join('');
+    for (let i = 0; i <= 4; i++) {
+      const tick = document.createElement('span');
+      tick.className = 'tick';
+      tick.style.bottom = i * 25 + '%';
+      tick.textContent = number(i * step);
+      $('.bars').append(tick);
+    }
     $('.usage tbody').innerHTML = rows
       .slice()
       .reverse()
@@ -82,5 +106,5 @@ export function createBilling(document, refresh) {
       .join('');
     $('.extra').hidden = !unclassified;
   }
-  return { render, url: () => '/api/billing?from=' + from.value + '&to=' + to.value };
+  return { render, url: () => activeRange };
 }
