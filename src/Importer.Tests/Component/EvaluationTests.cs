@@ -19,14 +19,9 @@ public sealed class EvaluationTests
     [Fact]
     public Task ReplayAsync() => EvaluateAsync(null, int.MaxValue);
 
-    [Fact]
+    [LiveEvaluationFact]
     public async Task LiveAsync()
     {
-        if (!Composition.LiveEvaluation)
-        {
-            return;
-        }
-
         Composition.EvaluationKey.Should().NotBeNullOrWhiteSpace();
         using var client = new EvaluationClient(Composition.EvaluationLimit("AI_EVAL_MAX_TOKENS"));
         await EvaluateAsync(client, Composition.EvaluationLimit("AI_EVAL_MAX_DOCUMENTS"));
