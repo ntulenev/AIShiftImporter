@@ -48,23 +48,23 @@ internal sealed class ImportWorker : BackgroundService
     {
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
         deadline.CancelAfter(_deadline);
-        List<Evidence> trace = [new("Файл принят", $"{job.File.Content.Length} байт · попытка {job.Attempt}")];
+        List<Evidence> trace = [new("Upload received", $"{job.File.Content.Length} bytes · attempt {job.Attempt}")];
         Proposal result;
         try
         {
             result = job.Attempt > MAX_ATTEMPTS
-                ? new("worker", [], "Исчерпан лимит повторных запусков.", true)
+                ? new("worker", [], "Too many interrupted attempts.", true)
                 : await _reader.ReadAsync(job.File, trace, deadline.Token);
         }
         catch (Exception ex) when (ex is InvalidDataException or DecoderFallbackException)
         {
-            result = new("file", [], "Не удалось прочитать файл. Проверьте формат и кодировку.");
+            result = new("file", [], "Check the file format, encoding and reader limits.");
         }
         catch (Exception ex) when (!ct.IsCancellationRequested)
         {
             _logger.LogWarning("Import {Id} failed with {Error}", job.Id, ex.GetType().Name);
             result = new("agent", [], ex is OperationCanceledException
-                ? "Превышено время разбора." : "Ошибка обработки файла или запроса к модели.", true);
+                ? "Processing timed out." : "Processing or model request failed.", true);
         }
 
         await _store.FinishAsync(job.Id, job.Attempt, result, trace, ct);

@@ -27,7 +27,7 @@ public sealed partial class ImportStore
         cmd.Parameters.AddWithValue((object?)attempt ?? DBNull.Value);
         if (await cmd.ExecuteScalarAsync(ct) is null)
         {
-            return "Заявка отсутствует или уже обработана.";
+            return "Import missing or already resolved.";
         }
 
         var rows = proposal?.Rows ?? [];
@@ -37,7 +37,7 @@ public sealed partial class ImportStore
             var ids = rows.Select(r => r?.EmployeeId).OfType<string>().Distinct().ToArray();
             var staff = await ReadEmployeesAsync(db, ids, ct);
             var check = Roster.Check(id, rows, staff);
-            trace.Add(new("Справочник PostgreSQL", $"Найдено сотрудников {staff.Length} из {ids.Length}."));
+            trace.Add(new("PostgreSQL directory", $"Matched {staff.Length} of {ids.Length} employees."));
             issue = check.Issue ?? await PublishAsync(db, id, check.Shifts, ct);
             if (issue is not null && attempt is null)
             {
@@ -49,7 +49,7 @@ public sealed partial class ImportStore
             : issue is null ? Stage.Imported : Stage.Pending;
         int count = stage == Stage.Imported ? rows.Length : 0;
         trace.Add(new(stage.ToString(), issue ?? (proposal is null
-            ? "Оператор отклонил файл." : $"Проверки пройдены. Записано смен — {count}.")));
+            ? "The operator rejected the file." : $"All checks passed. Published {count} shift(s).")));
         cmd.Parameters.Clear();
         cmd.CommandText = """
             UPDATE imports SET stage=$2, method=COALESCE($3,method), shift_count=$4, issue=$5,
@@ -91,6 +91,6 @@ public sealed partial class ImportStore
         command.Parameters.AddWithValue(shifts.Select(s => s.End).ToArray());
         command.Parameters.AddWithValue(id);
         return await command.ExecuteScalarAsync(ct) is string employee
-            ? $"У {employee} уже есть смена на это время." : null;
+            ? $"{employee} already has a shift at this time." : null;
     }
 }

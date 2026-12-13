@@ -26,12 +26,12 @@ public sealed class RosterReader
             using var input = new StreamReader(new MemoryStream(file.Content), _utf8);
             if (input.ReadLine()?.Trim() == HEADER)
             {
-                trace.Add(new("CSV · C#", "Заголовок совпал с контрактом. Дата обозначает начало смены."));
+                trace.Add(new("CSV · C#", "Recognized the CSV header. Each date marks the start of a shift."));
                 return Task.FromResult(Parse(input));
             }
         }
 
-        trace.Add(new("Маршрутизация", "Формат требует разбора агентом."));
+        trace.Add(new("Reader selection", "Sent the unfamiliar format to the agent."));
         return _agent.ExtractAsync(file, trace, ct);
     }
 
@@ -48,7 +48,7 @@ public sealed class RosterReader
             var cells = line.Split(DELIMITER, StringSplitOptions.TrimEntries);
             if (line.Contains(char.MinValue) || cells.Length != FIELD_COUNT || rows.Count == Roster.MAX_ROWS)
             {
-                return new(METHOD, [.. rows], $"Проверьте структуру CSV в строке {rows.Count + HEADER_OFFSET}.");
+                return new(METHOD, [.. rows], $"Check CSV structure at line {rows.Count + HEADER_OFFSET}.");
             }
 
             var (employee, date, start, end) = (cells[0], cells[1], cells[START], cells[END]);

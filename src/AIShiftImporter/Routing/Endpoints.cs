@@ -29,20 +29,20 @@ internal static class Endpoints
     {
         if (!request.HasFormContentType || request.Headers["Sec-Fetch-Site"] == "cross-site")
         {
-            return Results.BadRequest("Ожидается multipart/form-data с полем file.");
+            return Results.BadRequest("Send multipart/form-data with a file field.");
         }
 
         var form = await request.ReadFormAsync(ct);
         var file = form.Files.GetFile("file");
         if (file is null || form.Files.Count != 1 || file.Length is 0 or > MAX_BYTES)
         {
-            return Results.BadRequest("Выберите один непустой файл размером до 4 МиБ.");
+            return Results.BadRequest("Select one nonempty file up to 4 MiB.");
         }
 
         string name = Path.GetFileName(file.FileName);
         if (name.Length > MAX_NAME || name.Any(char.IsControl) || !_extensions.Contains(Path.GetExtension(name)))
         {
-            return Results.BadRequest("Допустимы CSV, TXT, XLSX, JPEG и PNG.");
+            return Results.BadRequest("Supported formats include CSV, TXT, XLSX, JPEG and PNG.");
         }
 
         using var stream = new MemoryStream();
@@ -55,11 +55,11 @@ internal static class Endpoints
     {
         if (!decision.Reject && decision.Rows is not { Length: > 0 and <= Roster.MAX_ROWS })
         {
-            return Results.BadRequest("Добавьте смены для публикации.");
+            return Results.BadRequest("Provide shifts to publish.");
         }
 
         var result = decision.Reject ? null : new Proposal("manual", decision.Rows!);
-        var issue = await store.FinishAsync(id, null, result, [new("Оператор", "Ручная проверка")], ct);
+        var issue = await store.FinishAsync(id, null, result, [new("Operator", "Manual review")], ct);
         return issue is null ? Results.NoContent() : Results.Conflict(issue);
     }
 

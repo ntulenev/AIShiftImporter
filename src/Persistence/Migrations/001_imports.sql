@@ -32,12 +32,12 @@ CREATE TABLE IF NOT EXISTS shifts (
 CREATE INDEX IF NOT EXISTS shifts_calendar ON shifts (starts, ends);
 
 INSERT INTO employees (id, name, team) VALUES
-    ('E104','Анна Волкова','Поддержка'),
-    ('E207','Илья Орлов','Поддержка'),
-    ('E312','Мария Белова','Аналитика'),
-    ('E418','Денис Крылов','Поддержка'),
-    ('E526','Софья Лебедева','Аналитика'),
-    ('E603','Михаил Зотов','Инфраструктура'),
-    ('E714','Дарья Соколова','Инфраструктура'),
-    ('E825','Павел Морозов','Инфраструктура')
+    ('E104','Anna Walker','Support'),
+    ('E207','Ethan Brooks','Support'),
+    ('E312','Maya Bell','Analytics'),
+    ('E418','Daniel Kim','Support'),
+    ('E526','Sofia Lewis','Analytics'),
+    ('E603','Michael Chen','Infrastructure'),
+    ('E714','Daria Scott','Infrastructure'),
+    ('E825','Paul Morgan','Infrastructure')
 ON CONFLICT DO NOTHING;

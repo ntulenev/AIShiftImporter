@@ -1,0 +1,125 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using AIShiftImporter.Abstractions;
+using AIShiftImporter.Agent;
+using AIShiftImporter.Logic;
+using AIShiftImporter.Models;
+using Microsoft.Extensions.Options;
+using Xunit;
+
+namespace Importer.Tests;
+
+public sealed class AgentTests
+{
+    [Fact]
+    public async Task KnownCsvDoesNotCallModelAsync()
+    {
+        var proposal = await RunAsync("shifts.csv", []);
+        Assert.Equal("csv", proposal.Method);
+        Assert.Equal(2, proposal.Rows.Length);
+    }
+
+    [Fact]
+    public async Task WorkbookReadsLegendAndVerifiesEmployeesAsync()
+    {
+        List<Evidence> trace = [];
+        var result = await RunAsync("schedule.xlsx", trace,
+            ("table_read", new { sheet = "Schedule" }),
+            ("table_read", new { sheet = "Legend" }),
+            ("lookup_employees", new { ids = new[] { "E104", "E207" } }),
+            ("submit_roster", new
+            {
+                issue = "",
+                evidence = "N indicates the start of a night shift.",
+                rows = new[] { _row, _row with { EmployeeId = "E207", Date = "2026-12-20" } }
+            }));
+        Assert.Null(result.Issue);
+        Assert.Equal(2, result.Rows.Length);
+        Assert.Contains(trace, e => e.Action == "lookup_employees" && e.Detail.Contains("E207"));
+        Assert.Equal(2, trace.Count(e => e.Action == "table_read"));
+    }
+
+    [Fact]
+    public async Task CannotSilentlySkipEmployeeEvenWhenModelClaimsSuccessAsync()
+    {
+        var result = await RunAsync("matrix.csv", [],
+            ("lookup_employees", new { ids = new[] { "E104" } }),
+            ("submit_roster", new { issue = "", evidence = "Night", rows = new[] { _row } }));
+        Assert.NotNull(result.Issue);
+    }
+
+    [Fact]
+    public async Task MissingDirectoryEntryBlocksCompletionAsync()
+    {
+        var result = await RunAsync("duty.txt", [],
+            ("lookup_employees", new { ids = new[] { "E999" } }),
+            ("submit_roster", new { issue = "", evidence = "Note", rows = new[] { _row } }));
+        Assert.Contains("E999", result.Issue);
+    }
+
+    [Fact]
+    public async Task AmbiguityIsRetainedForOperatorAsync()
+    {
+        var result = await RunAsync("matrix.csv", [],
+            ("submit_roster", new { issue = "What does N mean?", evidence = "No legend.", rows = Array.Empty<Draft>() }));
+        Assert.Equal("What does N mean?", result.Issue);
+    }
+
+    [Fact]
+    public async Task RepeatedToolCallsStopAtBudgetAsync()
+    {
+        var result = await RunAsync("duty.txt", [], ("lookup_employees", new { ids = new[] { "E104" } }));
+        Assert.Contains("limit", result.Issue);
+    }
+
+    private static async Task<Proposal> RunAsync(string name, List<Evidence> trace,
+        params (string Name, object Args)[] calls)
+    {
+        using var http = new HttpClient(new Script(calls));
+        var agent = new RosterAgent(http, Options.Create(new AgentOptions { MaxTurns = calls.Length, ApiKey = "test" }),
+            new DirectoryStub());
+        var bytes = await File.ReadAllBytesAsync(Path.Combine(AppContext.BaseDirectory, name));
+        return await new RosterReader(agent).ReadAsync(new(name, bytes), trace, CancellationToken.None);
+    }
+
+    private sealed class DirectoryStub : IEmployeeDirectory
+    {
+        public Task<Employee[]> LookupAsync(string[] ids, CancellationToken ct) =>
+            Task.FromResult(ids.Where(id => id != "E999").Select(id => new Employee(id, "Name", "Team")).ToArray());
+    }
+
+    private sealed class Script((string Name, object Args)[] calls) : HttpMessageHandler
+    {
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            var body = await request.Content!.ReadFromJsonAsync<JsonElement>(ct);
+            var input = body.GetProperty("input");
+            Assert.False(body.GetProperty("store").GetBoolean());
+            Assert.Equal(1 + 2 * _index, input.GetArrayLength());
+            if (_index > 0)
+            {
+                Assert.Equal("function_call_output", input[input.GetArrayLength() - 1].GetProperty("type").GetString());
+            }
+
+            var (name, args) = calls[_index++];
+            return new(HttpStatusCode.OK)
+            {
+                Content = JsonContent.Create(new
+                {
+                    status = "completed",
+                    usage = new { total_tokens = 123 },
+                    output = new[] { new
+                    {
+                        type = "function_call", call_id = $"id{_index}", name,
+                        arguments = JsonSerializer.Serialize(args, JsonSerializerOptions.Web)
+                    } }
+                })
+            };
+        }
+
+        private int _index;
+    }
+
+    private static readonly Draft _row = new("E104", "2026-12-19", "20:00", "08:00");
+}
