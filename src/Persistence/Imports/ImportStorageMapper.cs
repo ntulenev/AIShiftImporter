@@ -35,6 +35,6 @@ internal static class ImportStorageMapper
         cmd.Parameters.AddWithValue(change.Count);
         cmd.Parameters.AddWithValue((object?)change.Issue ?? DBNull.Value);
         cmd.Parameters.AddWithValue(change.Rows is { } rows ? JsonSerializer.Serialize(rows) : DBNull.Value);
-        cmd.Parameters.AddWithValue(JsonSerializer.Serialize(change.Audit()));
+        cmd.Parameters.AddWithValue(JsonSerializer.Serialize(ImportHistoryFormatter.Format(change)));
     }
 }

@@ -73,28 +73,19 @@ public sealed class ImportTransition
         return new(_decision, Stage.Pending, $"{employee} already has a shift at this time.", matches: _matches);
     }
 
-    /// <summary>Builds audit entries only for a change that can be committed.</summary>
-    public ImmutableArray<Evidence> Audit()
+    /// <summary>Gets directory coverage when validation required a lookup.</summary>
+    public DirectoryCheck? Directory => _decision is RosterSubmission { Proposal.Outcome: ProposalOutcome.Candidate }
+        ? new(_decision.RequestedEmployees.Length, _matches) : null;
+
+    /// <summary>Returns the original trace only for a change that can be committed.</summary>
+    public ImmutableArray<Evidence> CommittedTrace()
     {
         if (IsConflict)
         {
             throw new InvalidOperationException("A rejected correction cannot change the import history.");
         }
 
-        var trace = _decision.Trace;
-        if ((_decision as RosterSubmission)?.Proposal is { Outcome: ProposalOutcome.Candidate })
-        {
-            int requested = _decision.RequestedEmployees.Length;
-            trace = trace.Add(new("PostgreSQL directory", $"Matched {_matches} of {requested} employees."));
-        }
-
-        string outcome = Stage switch
-        {
-            Stage.Rejected => "The operator rejected the file.",
-            Stage.Imported => Count == 1 ? "Published one shift." : $"Published {Count} shifts.",
-            _ => Issue ?? throw new InvalidOperationException("Missing publication issue.")
-        };
-        return trace.Add(new(Stage.ToString(), outcome));
+        return _decision.Trace;
     }
 
     /// <summary>Gets the resulting stage.</summary>

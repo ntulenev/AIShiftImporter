@@ -84,7 +84,7 @@ public sealed class ImportProcessorTests
         result.Stage.Should().Be(Stage.Pending);
         result.Method.Should().Be(ImportMethod.File);
         result.Schedule.Should().BeNull();
-        result.Audit().Last().Detail.Should().Contain("file format");
+        result.Issue.Should().Contain("file format");
         _logger.Entries.Should().BeEmpty();
     }
 
@@ -111,7 +111,7 @@ public sealed class ImportProcessorTests
         result.Stage.Should().Be(Stage.Failed);
         result.Method.Should().Be(timeout ? ImportMethod.Worker : ImportMethod.Agent);
         result.Issue.Should().Be(reason);
-        result.Audit().Should().NotContain(e => e.Detail.Contains("Provider diagnostics"));
+        result.CommittedTrace().Should().NotContain(e => e.Detail.Contains("Provider diagnostics"));
         var warning = _logger.Entries.Should().ContainSingle().Which;
         warning.Level.Should().Be(LogLevel.Warning);
         warning.Message.Should().Contain(job.Id.ToString()).And.NotContain("Provider diagnostics");
