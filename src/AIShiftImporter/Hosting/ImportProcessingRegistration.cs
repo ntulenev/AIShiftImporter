@@ -12,6 +12,7 @@ internal static class ImportProcessingRegistration
         services.AddSingleton<IPollDelay, WorkerClock>();
         services.AddSingleton<IProcessingTimeout>(sp =>
             (IProcessingTimeout)sp.GetRequiredService<IPollDelay>());
+        services.AddScoped<IImportReviewService, ImportReviewService>();
         services.AddScoped<IImportProcessor, ImportProcessor>();
         services.AddHostedService<ImportWorker>();
     }
