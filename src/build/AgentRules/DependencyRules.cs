@@ -74,7 +74,9 @@ internal static class DependencyRules
 
         if (ns == "Microsoft.Extensions.Configuration" || symbol is IPropertySymbol property
             && property.Type.ContainingNamespace?.ToDisplayString() == "Microsoft.Extensions.Configuration"
-            || ns == "System" && type.Name == "Environment" && symbol?.Name == "GetEnvironmentVariable")
+            || ns == "Microsoft.Extensions.DependencyInjection" && symbol?.Name == "BindConfiguration"
+            || ns == "System" && type.Name == "Environment"
+                && symbol?.Name is "GetEnvironmentVariable" or "GetEnvironmentVariables")
         {
             var globals = context.Options.AnalyzerConfigOptionsProvider.GlobalOptions;
             if (!globals.TryGetValue("build_property.MSBuildProjectDirectory", out string? root)

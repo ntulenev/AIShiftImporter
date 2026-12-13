@@ -3,6 +3,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
+using Microsoft.CodeAnalysis.Operations;
 
 namespace AIShiftImporter.Build;
 
@@ -30,6 +31,7 @@ public sealed class AgentRulesAnalyzer : DiagnosticAnalyzer
                 start.RegisterSyntaxNodeAction(CheckLiteral, SyntaxKind.NumericLiteralExpression,
                     SyntaxKind.CharacterLiteralExpression);
                 start.RegisterSyntaxNodeAction(CheckSettingKey, SyntaxKind.ElementAccessExpression);
+                start.RegisterOperationAction(CheckSectionName, OperationKind.Invocation);
             }
 
             start.RegisterSyntaxNodeAction(CheckOrder, SyntaxKind.ClassDeclaration, SyntaxKind.StructDeclaration,
@@ -62,12 +64,57 @@ public sealed class AgentRulesAnalyzer : DiagnosticAnalyzer
             return;
         }
 
-        // Focus on literals used in behavior. Named initializers, patterns and attributes express context.
-        if (literal.Parent is BinaryExpressionSyntax or ArgumentSyntax or CastExpressionSyntax
-            && !literal.Ancestors().TakeWhile(n => n is not MemberDeclarationSyntax)
-                .Any(n => n is EqualsValueClauseSyntax or AttributeSyntax))
+        // A named field can define a limit. A comparison still needs a named limit, even in a local initializer.
+        if (literal.Parent is not (BinaryExpressionSyntax or ArgumentSyntax or CastExpressionSyntax
+            or RelationalPatternSyntax))
         {
-            context.ReportDiagnostic(Diagnostic.Create(NamedLiteral, literal.GetLocation()));
+            return;
+        }
+
+        bool limit = literal.Parent is RelationalPatternSyntax;
+        foreach (var ancestor in literal.Ancestors())
+        {
+            limit |= ancestor is BinaryExpressionSyntax comparison && IsComparison(comparison.Kind());
+            if (ancestor is AttributeSyntax or FieldDeclarationSyntax or ParameterSyntax
+                || ancestor is EqualsValueClauseSyntax && !limit)
+            {
+                return;
+            }
+
+            if (ancestor is MemberDeclarationSyntax or AnonymousFunctionExpressionSyntax)
+            {
+                break;
+            }
+        }
+
+        context.ReportDiagnostic(Diagnostic.Create(NamedLiteral, literal.GetLocation()));
+    }
+
+    private static bool IsComparison(SyntaxKind kind) => kind is SyntaxKind.LessThanExpression
+        or SyntaxKind.LessThanOrEqualExpression or SyntaxKind.GreaterThanExpression
+        or SyntaxKind.GreaterThanOrEqualExpression or SyntaxKind.EqualsExpression or SyntaxKind.NotEqualsExpression;
+
+    private static void CheckSectionName(OperationAnalysisContext context)
+    {
+        var call = (IInvocationOperation)context.Operation;
+        var method = call.TargetMethod;
+        if (method.Name is not ("GetSection" or "GetRequiredSection" or "BindConfiguration"))
+        {
+            return;
+        }
+
+        if (method.ContainingNamespace.ToDisplayString() is not ("Microsoft.Extensions.Configuration"
+            or "Microsoft.Extensions.DependencyInjection"))
+        {
+            return;
+        }
+
+        foreach (var argument in call.Arguments)
+        {
+            if (argument.Value is ILiteralOperation { ConstantValue.Value: string } literal)
+            {
+                context.ReportDiagnostic(Diagnostic.Create(NamedLiteral, literal.Syntax.GetLocation()));
+            }
         }
     }
 
