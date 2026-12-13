@@ -1,7 +1,7 @@
 /** @import { DailyUsage } from '../api/contracts.js' */
 
 /** @param {DailyUsage} row */
-export const unspecified = (row) => row.total - row.input - row.output;
+export const unspecified = (row) => Math.max(0, row.total - row.input - row.output);
 
 /** @param {DailyUsage[]} rows */
 export function summarize(rows) {

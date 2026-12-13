@@ -20,14 +20,23 @@ public sealed class BillingReports : IBillingReports
     {
         ArgumentNullException.ThrowIfNull(period);
         const string QUERY = """
-            WITH daily AS (
-                SELECT (recorded_at AT TIME ZONE 'UTC')::date AS day,
-                       count(DISTINCT import_id) AS imports, count(*) AS calls,
-                       sum(input_tokens) AS inputs, sum(output_tokens) AS outputs, sum(total_tokens) AS total,
-                       count(*) FILTER (WHERE total_tokens IS NULL) AS missing
+            WITH reports AS (
+                SELECT import_id, recorded_at, input_tokens, output_tokens,
+                       coalesce(total_tokens, input_tokens::bigint + output_tokens) AS total
                 FROM token_usage
                 WHERE recorded_at >= ($1::date::timestamp AT TIME ZONE 'UTC')
                   AND recorded_at < (($2::date + 1)::timestamp AT TIME ZONE 'UTC')
+            ), classified AS (
+                SELECT *, coalesce(input_tokens,0)::bigint + coalesce(output_tokens,0) <= total AS consistent
+                FROM reports
+            ), daily AS (
+                SELECT (recorded_at AT TIME ZONE 'UTC')::date AS day,
+                       count(DISTINCT import_id) AS imports, count(*) AS calls,
+                       sum(input_tokens) FILTER (WHERE consistent) AS inputs,
+                       sum(output_tokens) FILTER (WHERE consistent) AS outputs,
+                       sum(total)::bigint AS total,
+                       count(*) FILTER (WHERE total IS NULL) AS missing
+                FROM classified
                 GROUP BY 1
             )
             SELECT day, coalesce(imports,0), coalesce(calls,0), coalesce(inputs,0), coalesce(outputs,0),

@@ -7,6 +7,6 @@ namespace AIShiftImporter.Models;
 /// <param name="Input">Known input tokens.</param>
 /// <param name="Output">Known output tokens.</param>
 /// <param name="Total">Total reported tokens including unsplit historical counts.</param>
-/// <param name="Missing">Responses for which no token counts were reported.</param>
+/// <param name="Missing">Responses without a reported or derivable total.</param>
 public sealed record DailyUsage(DateOnly Day, long Imports, long Calls,
     long Input, long Output, long Total, long Missing);

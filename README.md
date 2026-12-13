@@ -205,7 +205,7 @@ The [token ledger](src/Persistence/Billing/TokenLedger.cs) records each model re
 
 ![Daily input and output tokens over the last 30 UTC days](docs/images/billing.png)
 
-The dashboard totals input, output and provider-reported tokens in UTC over 1–366 days. Cached input and reasoning tokens are already part of their respective counts. The page shows missing usage reports and historical totals without a breakdown separately. If a network failure prevents the service from receiving a response, the service cannot recover that usage from the request alone. The ledger reports tokens, not a currency invoice.
+The dashboard groups calls by UTC day over 1–366 days. Each call uses the reported total or the sum of both components when available. Calls with no usable total count as missing and contribute no tokens to the chart. If the components exceed a reported total, the chart shows that total as unspecified. The ledger retains the original components. Cached input and reasoning tokens are already included in their respective counts. If a network failure prevents the service from receiving a response, the service cannot recover usage from the request alone.
 
 ## Staging
 
