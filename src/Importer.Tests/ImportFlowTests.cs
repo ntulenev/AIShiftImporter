@@ -36,6 +36,8 @@ public sealed class ImportFlowTests
         Assert.Equal(HttpStatusCode.BadRequest, tooLong.StatusCode);
 
         var ledger = host.Services.GetRequiredService<TokenLedger>();
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() =>
+            ledger.ReadAsync(new DateOnly(2024, 1, 1), new DateOnly(2025, 1, 1), CancellationToken.None));
         var usage = new TokenUsage(Guid.NewGuid(), 1, 1, "test", 90, 10, 100);
         var ct = CancellationToken.None;
         await ledger.RecordAsync(usage, ct);

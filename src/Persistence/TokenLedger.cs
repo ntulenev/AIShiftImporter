@@ -34,6 +34,14 @@ public sealed class TokenLedger : ITokenLedger
         await cmd.ExecuteNonQueryAsync(ct);
     }
 
+    /// <summary>Validates an inclusive range before reading daily totals.</summary>
+    /// <param name="from">First UTC date.</param>
+    /// <param name="to">Last UTC date.</param>
+    /// <param name="ct">Request cancellation.</param>
+    public Task<List<DailyUsage>> ReadAsync(DateOnly from, DateOnly to, CancellationToken ct) =>
+        ReadAsync(BillingPeriod.Create(from, to) ?? throw new ArgumentOutOfRangeException(nameof(to),
+            $"Select a period of 1 to {BillingPeriod.MAX_DAYS} days."), ct);
+
     /// <summary>Returns daily totals, including days without requests.</summary>
     /// <param name="period">Validated UTC reporting period.</param>
     /// <param name="ct">Request cancellation.</param>
