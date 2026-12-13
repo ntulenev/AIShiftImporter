@@ -2,7 +2,7 @@
 
 **Turn partner schedules into verified shifts with ASP.NET Core 10, PostgreSQL and a small AI agent.** Upload a file, get an import ID immediately and follow the decision from the original document to the calendar.
 
-This project implements the roster example from [How to embed an LLM in a C# service](https://ntulenev.com/public-notes/csharp-and-llm-ru) (article in Russian). A known CSV costs zero model tokens. For an unfamiliar layout, the agent can read the document and check personnel numbers. C# decides whether the whole file can be published.
+AIShiftImporter builds on [SimpleAgent](https://github.com/ntulenev/SimpleAgent) to show how an AI agent fits into a real-world .NET service. C# parses standard CSV files without calling the model. For unfamiliar layouts, the agent extracts shifts and checks employee IDs against PostgreSQL. C# validates the entire schedule before publishing it.
 
 ![Weekly staff schedule with local shift times and employee totals](docs/images/schedule.png)
 
