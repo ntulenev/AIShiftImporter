@@ -30,13 +30,31 @@
           "employeeId": "E104",
           "date": "2026-12-19",
           "start": "20:00",
-          "end": "08:00"
+          "end": "08:00",
+          "evidence": {
+            "sheet": "Schedule",
+            "cells": [
+              "A3",
+              "B3"
+            ],
+            "line": 0,
+            "sourceText": "E104 | N"
+          }
         },
         {
           "employeeId": "E207",
           "date": "2026-12-20",
           "start": "20:00",
-          "end": "08:00"
+          "end": "08:00",
+          "evidence": {
+            "sheet": "Schedule",
+            "cells": [
+              "A4",
+              "C4"
+            ],
+            "line": 0,
+            "sourceText": "E207 | N"
+          }
         }
       ]
     }

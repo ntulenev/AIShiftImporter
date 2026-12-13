@@ -95,7 +95,9 @@ public sealed class ResponseDecoder : IResponseDecoder
                     return new RequestReview(INVALID_ARGUMENTS);
                 }
 
-                return new SubmitRoster([.. rows], evidence, issue);
+                var proofs = data.EnumerateArray().Select(row => row.TryGetProperty("evidence", out var proof)
+                    ? proof.Deserialize<ShiftEvidence>(JsonSerializerOptions.Web) : null);
+                return new SubmitRoster([.. rows], evidence, issue, [.. proofs]);
             case Toolbox.READ or Toolbox.LOOKUP or Toolbox.FINISH:
                 return new RequestReview(INVALID_ARGUMENTS);
             default:
