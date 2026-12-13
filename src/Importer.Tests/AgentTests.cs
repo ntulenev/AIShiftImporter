@@ -70,9 +70,10 @@ public sealed class AgentTests
     public async Task BrokenCsvDoesNotOfferAPartialScheduleAsync()
     {
         using var http = new HttpClient(new Script([]));
-        var agent = new RosterAgent(http, Options.Create(new AgentOptions()), new DirectoryStub());
+        var agent = new RosterAgent(http, Options.Create(new AgentOptions()), new DirectoryStub(), new Ledger());
         var bytes = "employee_id,shift_date,start_time,end_time\nE104,2026-12-05,20:00,08:00\n\nE207,?"u8.ToArray();
-        var result = await new RosterReader(agent).ReadAsync(new("broken.csv", bytes), [], CancellationToken.None);
+        var result = await new RosterReader(agent).ReadAsync(
+            new(Guid.NewGuid(), 1, new("broken.csv", bytes)), [], CancellationToken.None);
         Assert.Contains("line 4", result.Issue);
         Assert.Empty(result.Rows);
     }
@@ -99,14 +100,44 @@ public sealed class AgentTests
         Assert.Contains("limit", result.Issue);
     }
 
+    [Fact]
+    public async Task ChargesEveryCallWhenTheAgentRequestsManualReviewAsync()
+    {
+        using var http = new HttpClient(new Script([
+            ("lookup_employees", new { ids = new[] { "E104" } }),
+            ("submit_roster", new { issue = "Unclear time", evidence = "Note", rows = Array.Empty<Draft>() })
+        ]));
+        var ledger = new Ledger();
+        var agent = new RosterAgent(http, Options.Create(new AgentOptions { ApiKey = "test" }),
+            new DirectoryStub(), ledger);
+        var job = new Job(Guid.NewGuid(), 2, new("test.txt", "E104"u8.ToArray()));
+        var result = await agent.ExtractAsync(job, [], CancellationToken.None);
+        Assert.NotNull(result.Issue);
+        Assert.Equal(246, ledger.Rows.Sum(row => row.Total));
+        Assert.Equal(new TokenUsage(job.Id, 2, 1, "gpt-5.4-mini", 100, 23, 123), ledger.Rows[0]);
+        Assert.Equal(2, ledger.Rows[1].Turn);
+    }
+
     private static async Task<Proposal> RunAsync(string name, List<Evidence> trace,
         params (string Name, object Args)[] calls)
     {
         using var http = new HttpClient(new Script(calls));
         var agent = new RosterAgent(http, Options.Create(new AgentOptions { MaxTurns = calls.Length, ApiKey = "test" }),
-            new DirectoryStub());
+            new DirectoryStub(), new Ledger());
         var bytes = await File.ReadAllBytesAsync(Path.Combine(AppContext.BaseDirectory, name));
-        return await new RosterReader(agent).ReadAsync(new(name, bytes), trace, CancellationToken.None);
+        return await new RosterReader(agent).ReadAsync(
+            new(Guid.NewGuid(), 1, new(name, bytes)), trace, CancellationToken.None);
+    }
+
+    private sealed class Ledger : ITokenLedger
+    {
+        public Task RecordAsync(TokenUsage usage, CancellationToken ct)
+        {
+            Rows.Add(usage);
+            return Task.CompletedTask;
+        }
+
+        internal List<TokenUsage> Rows { get; } = [];
     }
 
     private sealed class DirectoryStub : IEmployeeDirectory
@@ -134,7 +165,7 @@ public sealed class AgentTests
                 Content = JsonContent.Create(new
                 {
                     status = "completed",
-                    usage = new { total_tokens = 123 },
+                    usage = new { input_tokens = 100, output_tokens = 23, total_tokens = 123 },
                     output = new[] { new
                     {
                         type = "function_call", call_id = $"id{_index}", name,

@@ -54,7 +54,7 @@ internal sealed class ImportWorker : BackgroundService
         {
             result = job.Attempt > MAX_ATTEMPTS
                 ? new("worker", [], "Too many interrupted attempts.", true)
-                : await _reader.ReadAsync(job.File, trace, deadline.Token);
+                : await _reader.ReadAsync(job, trace, deadline.Token);
         }
         catch (Exception ex) when (ex is InvalidDataException or DecoderFallbackException)
         {

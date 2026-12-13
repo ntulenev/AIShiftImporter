@@ -14,26 +14,37 @@ public sealed class RosterAgent : IRosterAgent
     /// <param name="http">OpenAI HTTP transport.</param>
     /// <param name="options">Validated model and request budget.</param>
     /// <param name="directory">Read-only staff lookup.</param>
-    public RosterAgent(HttpClient http, IOptions<AgentOptions> options, IEmployeeDirectory directory)
+    /// <param name="ledger">Usage accounting independent of publication.</param>
+    public RosterAgent(HttpClient http, IOptions<AgentOptions> options, IEmployeeDirectory directory,
+        ITokenLedger ledger)
     {
         ArgumentNullException.ThrowIfNull(http);
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(directory);
+        ArgumentNullException.ThrowIfNull(ledger);
+        _ledger = ledger;
         _http = http;
         _options = options.Value;
         _directory = directory;
     }
 
     /// <inheritdoc />
-    public async Task<Proposal> ExtractAsync(Upload file, List<Evidence> trace, CancellationToken ct)
+    public async Task<Proposal> ExtractAsync(Job job, List<Evidence> trace, CancellationToken ct)
     {
-        var document = Document.Open(file, trace, ct);
+        var document = Document.Open(job.File, trace, ct);
         List<object> input = [new { role = "user", content = document.Content }];
         HashSet<string> confirmed = new(StringComparer.Ordinal);
         HashSet<string> missing = new(StringComparer.Ordinal);
         for (int turn = 1; turn <= _options.MaxTurns; turn++)
         {
             var response = await SendAsync(input, document.IsWorkbook, ct);
+            var usage = ReadUsage(job, turn, response);
+            // A completed call remains billable even when the import deadline has just expired.
+            using (var write = new CancellationTokenSource(_writeTimeout))
+            {
+                await _ledger.RecordAsync(usage, write.Token);
+            }
+
             if (response.GetProperty("status").GetString() != "completed")
             {
                 return new(METHOD, [], "Incomplete response. Check the original file.");
@@ -50,7 +61,7 @@ public sealed class RosterAgent : IRosterAgent
             var call = calls.Single();
             var name = call.GetProperty("name").GetString();
             var arguments = JsonSerializer.Deserialize<JsonElement>(call.GetProperty("arguments").GetString()!);
-            int tokens = response.GetProperty("usage").GetProperty("total_tokens").GetInt32();
+            string tokens = usage.Total?.ToString() ?? "Unreported";
             trace.Add(new($"Step {turn} · {_options.Model}", $"{name} · {tokens} tokens"));
             string result;
             switch (name)
@@ -82,6 +93,19 @@ public sealed class RosterAgent : IRosterAgent
 
         return new(METHOD, [], "Agent turn limit reached.");
     }
+
+    private TokenUsage ReadUsage(Job job, int turn, JsonElement response)
+    {
+        response.TryGetProperty("usage", out var usage);
+        int? input = Count(usage, "input_tokens");
+        int? output = Count(usage, "output_tokens");
+        var total = Count(usage, "total_tokens") ?? input + output;
+        return new(job.Id, job.Attempt, turn, _options.Model, input, output, total);
+    }
+
+    private static int? Count(JsonElement usage, string name) =>
+        usage.ValueKind == JsonValueKind.Object && usage.TryGetProperty(name, out var value)
+        && value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out int count) ? count : null;
 
     private static Proposal Decide(JsonElement args, Document document, HashSet<string> confirmed,
         HashSet<string> missing, List<Evidence> trace)
@@ -143,6 +167,8 @@ public sealed class RosterAgent : IRosterAgent
         conflict, missing person or incomplete result. Only if complete and certain use an empty issue.
         """;
     private static readonly Uri _endpoint = new("https://api.openai.com/v1/responses");
+    private static readonly TimeSpan _writeTimeout = TimeSpan.FromSeconds(10);
+    private readonly ITokenLedger _ledger;
     private readonly AgentOptions _options;
     private readonly HttpClient _http;
     private readonly IEmployeeDirectory _directory;
