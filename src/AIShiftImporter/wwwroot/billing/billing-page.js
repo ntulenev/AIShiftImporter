@@ -13,8 +13,9 @@ const iso = (value) => value.toISOString().slice(0, 10);
 /**
  * @param {Document} document
  * @param {() => void} refresh
+ * @param {import('../api/billing-api.js').BillingApi} api
  */
-export function createBilling(document, refresh) {
+export function createBilling(document, refresh, api) {
   const panel = bindSelectors(document).one('#billing');
   const { one: $, all } = bindSelectors(panel);
   const from = /** @type {HTMLInputElement} */ ($('#from'));
@@ -120,5 +121,10 @@ export function createBilling(document, refresh) {
       .join('');
     $('.extra').hidden = !unclassified;
   }
-  return { render, period: () => activeRange };
+  /** @param {AbortSignal} signal */
+  async function load(signal) {
+    const rows = await api.getUsage(activeRange, signal);
+    if (!signal.aborted) render(rows);
+  }
+  return { load, render, period: () => activeRange };
 }

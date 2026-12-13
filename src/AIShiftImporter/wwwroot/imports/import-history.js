@@ -3,10 +3,10 @@ import { icon } from '../shared/icons.js';
 import { esc, badge, method, stamp } from '../shared/format.js';
 
 /** @import { ImportResponse } from '../api/contracts.js' */
-const pageSize = 50;
+import { pageSize } from '../api/imports-api.js';
 
-/** @param {Document} document @param {()=>void} refresh */
-export function createImportHistory(document, refresh) {
+/** @param {Document} document @param {()=>void} refresh @param {import('../api/imports-api.js').ImportsApi} api */
+export function createImportHistory(document, refresh, api) {
   const { one: $ } = bindSelectors(document);
   const previous = /** @type {HTMLButtonElement} */ ($('#prev'));
   const next = /** @type {HTMLButtonElement} */ ($('#next'));
@@ -58,5 +58,18 @@ export function createImportHistory(document, refresh) {
     $('.pagination').hidden = true;
   }
 
-  return { offset: () => offset, reset, restore, render: showImports };
+  /** @param {boolean} pending @param {AbortSignal} signal */
+  async function load(pending, signal) {
+    try {
+      const jobs = await api.list(offset, pending, signal);
+      if (signal.aborted) return;
+      showImports(jobs, pending);
+      if (pending && jobs.length < pageSize && (jobs.length || !offset)) return offset + jobs.length;
+    } catch (error) {
+      if (!signal.aborted) restore();
+      throw error;
+    }
+  }
+
+  return { load, reset };
 }

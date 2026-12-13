@@ -5,7 +5,7 @@ import { renderDetail } from './import-details.js';
 /** @import { ImportsApi } from '../api/imports-api.js' */
 /**
  * @param {{document:Document, window:Window, imports:ImportsApi, toast:(message:string)=>void,
- *   employees:()=>import('../api/contracts.js').Employee[], refresh:()=>void, jump:(day:string)=>void}} options
+ *   employees:(signal:AbortSignal)=>Promise<import('../api/contracts.js').Employee[]>, refresh:()=>void, jump:(day:string)=>void}} options
  */
 export function createImportController({ document, window, imports, toast, employees, refresh, jump }) {
   const { one: $ } = bindSelectors(document);
@@ -30,9 +30,11 @@ export function createImportController({ document, window, imports, toast, emplo
       try {
         const job = await imports.getDetails(id, signal);
         if (signal.aborted || (polling && !detail.open)) return;
+        const staff = job.pending ? await employees(signal) : [];
+        if (signal.aborted) return;
         retry = job.status === 'in_progress';
         renderDetail({
-          detail, job, employees: employees(), imports, signal, isCurrent, toast, refresh, jump,
+          detail, job, employees: staff, imports, signal, isCurrent, toast, refresh, jump,
           confirm: (message) => window.confirm(message),
         });
         if (!detail.open) detail.showModal();
@@ -43,7 +45,7 @@ export function createImportController({ document, window, imports, toast, emplo
         if (retry && isCurrent()) poll.schedule(() => read(true));
       }
     }
-    void read();
+    return read();
   }
 
   detail.onclose = () => {

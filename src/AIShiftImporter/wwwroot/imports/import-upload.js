@@ -5,7 +5,7 @@ import { bindSelectors, message } from '../shared/dom.js';
  * @param {Document} document
  * @param {ImportsApi} imports
  * @param {()=>Promise<void>} refresh
- * @param {(id:string)=>void} open
+ * @param {(id:string)=>Promise<void>} open
  * @param {AbortSignal} lifetime
  */
 export function bindUpload(document, imports, refresh, open, lifetime) {
@@ -37,7 +37,7 @@ export function bindUpload(document, imports, refresh, open, lifetime) {
       const result = await imports.upload(file);
       if (isCurrent()) {
         uploader.close();
-        open(result.id);
+        await open(result.id);
       }
       if (!lifetime.aborted) void refresh();
     } catch (e) {

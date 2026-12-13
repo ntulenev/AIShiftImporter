@@ -30,8 +30,8 @@ function slot(shift) {
     ${icon({ day: 'sun', evening: 'sunset', night: 'moon' }[kind])}<span>${label}</span>${overnight ? '<sup>+1</sup>' : ''}</button>`;
 }
 
-/** @param {Document} document @param {()=>void} refresh */
-export function createSchedulePage(document, refresh) {
+/** @param {Document} document @param {()=>void} refresh @param {import('../api/schedule-api.js').ScheduleApi} api */
+export function createSchedulePage(document, refresh, api) {
   const { one: $ } = bindSelectors(document);
   let start = monday(new Date());
   /** @type {Schedule|undefined} */
@@ -113,15 +113,18 @@ export function createSchedulePage(document, refresh) {
   queryInput.oninput = showCalendar;
 
   return {
-    from: () => dateKey(start),
+    /** @param {AbortSignal} signal */
+    getWeek: (signal) => api.getWeek(dateKey(start), signal),
     /** @param {string} day */
     jump(day) {
       start = monday(new Date(day + 'T12:00:00'));
       teamSelect.value = '';
       queryInput.value = '';
     },
-    /** @param {Schedule} calendar */
-    render(calendar) {
+    /** @param {AbortSignal} signal */
+    async load(signal) {
+      const calendar = await api.getWeek(dateKey(start), signal);
+      if (signal.aborted) return;
       data = calendar;
       const team = teamSelect.value;
       const teams = [...new Set(data.employees.map((e) => e.team))].sort();
@@ -129,6 +132,7 @@ export function createSchedulePage(document, refresh) {
         '<option value="">All teams</option>' + teams.map((t) => `<option>${esc(t)}</option>`).join('');
       if (teams.includes(team)) teamSelect.value = team;
       showCalendar();
+      return calendar.pending;
     },
   };
 }

@@ -1,4 +1,5 @@
-import { bindSelectors, message } from './shared/dom.js';
+import { createWorkspaceStatus } from './shared/workspace-status.js';
+import { bindSelectors } from './shared/dom.js';
 import { createReadScope, createTimer } from './shared/polling.js';
 import { icon } from './shared/icons.js';
 import { bindNavigation } from './shared/navigation.js';
@@ -20,16 +21,15 @@ export function createWorkspace({ document, window, imports, schedule, billingAp
   const reads = createReadScope();
   const timer = createTimer(15000);
   const toast = createNotifications(document, lifetime.signal);
-  const calendar = createSchedulePage(document, refresh);
-  const history = createImportHistory(document, refresh);
-  const billing = createBilling(document, refresh);
+  const calendar = createSchedulePage(document, refresh, schedule);
+  const status = createWorkspaceStatus(document, imports, calendar.getWeek);
+  const history = createImportHistory(document, refresh, imports);
+  const billing = createBilling(document, refresh, billingApi);
   /** @type {import('./shared/navigation.js').Page} */
   let page;
-  /** @type {import('./api/contracts.js').Employee[]} */
-  let staff = [];
   const detail = createImportController({
     document, window, imports, toast, refresh,
-    employees: () => staff,
+    employees: async (signal) => (await calendar.getWeek(signal)).employees,
     jump(day) {
       calendar.jump(day);
       if (page === 'schedule') refresh();
@@ -43,28 +43,16 @@ export function createWorkspace({ document, window, imports, schedule, billingAp
     timer.cancel();
     const signal = reads.begin();
     try {
-      const [week, jobs, usage] = await Promise.all([
-        schedule.getWeek(calendar.from(), signal),
-        page === 'history' || page === 'review' ? imports.list(history.offset(), page === 'review', signal) : null,
-        page === 'billing' ? billingApi.getUsage(billing.period(), signal) : null,
-      ]);
+      const pending = page === 'schedule' ? await calendar.load(signal)
+        : page === 'billing' ? await billing.load(signal)
+        : await history.load(page === 'review', signal);
       if (signal.aborted) return;
-      staff = week.employees;
-      $('#pending').textContent = String(week.pending);
-      $('#pending').hidden = !week.pending;
-      if (usage) billing.render(usage);
-      else if (jobs) history.render(jobs, page === 'review');
-      else calendar.render(week);
-      $('#connection').textContent = 'Connected';
-      $('#connection').className = 'online';
-      $('#error').hidden = true;
-    } catch (e) {
+      status.connected();
+      void status.updatePending(signal, pending ?? undefined, page === 'review');
+    } catch (error) {
       if (signal.aborted) return;
-      history.restore();
-      $('#error').textContent = message(e);
-      $('#error').hidden = false;
-      $('#connection').textContent = 'Offline';
-      $('#connection').className = '';
+      status.offline(error);
+      if (page !== 'review') void status.updatePending(signal, undefined, false);
     } finally {
       if (!signal.aborted) timer.schedule(poll);
     }
