@@ -8,6 +8,8 @@ public sealed class SubmitRosterTool : ISubmitRosterTool
     /// <inheritdoc />
     public Proposal Execute(SubmitRoster command, RosterToolContext context)
     {
+        var original = command;
+        command = context.Source.ResolveTextReferences(original);
         context.History.Append(new("Source evidence", command.Evidence));
         if (!command.Proofs.IsDefault)
         {
@@ -15,7 +17,14 @@ public sealed class SubmitRosterTool : ISubmitRosterTool
             {
                 if (command.Proofs[i] is { Cells.IsDefault: false } proof)
                 {
-                    var location = proof.Line > 0 ? $"Line {proof.Line}" : $"{proof.Sheet} {string.Join(", ", proof.Cells)}";
+                    if (proof != original.Proofs[i])
+                    {
+                        context.History.Append(new("Source reference resolved",
+                            $"Row {i + 1} · model line {original.Proofs[i]!.Line} · verified line {proof.Line}"));
+                    }
+
+                    var location = proof.Line > 0 ? $"Line {proof.Line}"
+                        : $"{proof.Sheet} {string.Join(", ", proof.Cells)}";
                     context.History.Append(new($"Row {i + 1}", $"{location} · {proof.SourceText}"));
                 }
             }

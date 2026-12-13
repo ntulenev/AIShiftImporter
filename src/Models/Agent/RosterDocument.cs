@@ -12,6 +12,7 @@ public sealed class RosterDocument
     {
         ArgumentNullException.ThrowIfNull(text);
         Text = text;
+        _assignments = new(text);
     }
 
     /// <summary>Creates a verified image schedule.</summary>
@@ -66,6 +67,23 @@ public sealed class RosterDocument
         return sheet;
     }
 
+    /// <summary>Restores unambiguous text citations without changing a proposed shift or review reason.</summary>
+    /// <param name="command">The original tool submission.</param>
+    public SubmitRoster ResolveTextReferences(SubmitRoster command)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        if (_assignments is null || command.Proofs.IsDefault || command.Rows.Length != command.Proofs.Length
+            || !_assignments.Covers(command.Rows))
+        {
+            return command;
+        }
+
+        return command with
+        {
+            Proofs = [.. command.Proofs.Select((proof, i) => _assignments.Resolve(command.Rows[i], proof))]
+        };
+    }
+
     /// <summary>Verifies the cited source locations before publication.</summary>
     /// <param name="command">Draft rows and their corresponding source excerpts.</param>
     public bool Supports(SubmitRoster command)
@@ -76,8 +94,13 @@ public sealed class RosterDocument
             return false;
         }
 
-        var lines = Text?.Split(ScheduleCoverage.LINE_BREAK) ?? [];
-        return command.Proofs.Select((proof, i) => proof?.Supports(command.Rows[i], lines, _sheets) == true)
+        if (_assignments is not null)
+        {
+            return _assignments.Covers(command.Rows)
+                && command.Proofs.Select((proof, i) => _assignments.Confirms(command.Rows[i], proof)).All(ok => ok);
+        }
+
+        return command.Proofs.Select((proof, i) => proof?.Supports(command.Rows[i], _sheets) == true)
             .All(valid => valid);
     }
 
@@ -86,8 +109,7 @@ public sealed class RosterDocument
     public bool CoversSchedule(IReadOnlyList<Draft> rows)
     {
         ArgumentNullException.ThrowIfNull(rows);
-        return Text is not null ? ScheduleCoverage.TextMatches(Text, rows)
-            : ScheduleCoverage.SheetsMatch(_sheets.Values, rows);
+        return _assignments?.Covers(rows) ?? ScheduleCoverage.SheetsMatch(_sheets.Values, rows);
     }
 
     /// <summary>Gets the complete text for a plain-text input.</summary>
@@ -108,6 +130,7 @@ public sealed class RosterDocument
     /// <summary>Gets whether all worksheets have been inspected.</summary>
     public bool Complete => _read.Count == _sheets.Count;
 
+    private readonly TextAssignments? _assignments;
     private readonly Dictionary<string, Worksheet> _sheets = [];
     private readonly HashSet<string> _read = [];
 }
