@@ -12,7 +12,6 @@ const labels = {
   history: 'Import history',
   billing: 'Billing',
 };
-const api = '/api/imports';
 const pageSize = 50;
 /** @param {Date} date */
 const dateKey = (date) =>
@@ -41,8 +40,11 @@ function slot(shift) {
     ${icon({ day: 'sun', evening: 'sunset', night: 'moon' }[kind])}<span>${label}</span>${overnight ? '<sup>+1</sup>' : ''}</button>`;
 }
 
-/** @param {{document:Document, window:Window, fetch:typeof fetch}} options */
-export function createWorkspace({ document, window, fetch }) {
+/** @import { ImportsApi } from './api/imports-api.js' */
+/** @import { ScheduleApi } from './api/schedule-api.js' */
+/** @import { BillingApi } from './api/billing-api.js' */
+/** @param {{document:Document, window:Window, imports:ImportsApi, schedule:ScheduleApi, billingApi:BillingApi}} options */
+export function createWorkspace({ document, window, imports, schedule, billingApi }) {
   const { one: $, all } = bindSelectors(document);
   for (const mark of all('[data-icon]')) mark.outerHTML = icon(mark.dataset.icon ?? '');
   /** @type {keyof typeof labels} */
@@ -64,16 +66,6 @@ export function createWorkspace({ document, window, fetch }) {
   const teamSelect = /** @type {HTMLSelectElement} */ ($('#team'));
   const queryInput = /** @type {HTMLInputElement} */ ($('#query'));
   const dateInput = /** @type {HTMLInputElement} */ ($('#date'));
-
-  /** @param {string} url @param {RequestInit} [options] */
-  async function request(url, options) {
-    const response = await fetch(url, options);
-    if (response.status === 204) return;
-    const body = await response.json().catch(() => null);
-    if (!response.ok)
-      throw new Error(typeof body === 'string' ? body : body?.title || 'Request failed. Please try again.');
-    return body;
-  }
 
   /** @param {string} message */
   function toast(message) {
@@ -156,16 +148,13 @@ export function createWorkspace({ document, window, fetch }) {
   async function refresh() {
     const current = ++generation;
     try {
-      const [calendar, jobs] = await Promise.all([
-        request('/api/schedule?from=' + dateKey(start)),
-        page === 'billing'
-          ? request(billing.url())
-          : page === 'schedule'
-            ? null
-            : request(api + '?offset=' + offset + '&pending=' + (page === 'review')),
+      const [calendar, jobs, usage] = await Promise.all([
+        schedule.getWeek(dateKey(start)),
+        page === 'history' || page === 'review' ? imports.list(offset, page === 'review') : null,
+        page === 'billing' ? billingApi.getUsage(billing.period()) : null,
       ]);
       if (current !== generation) return;
-      data = /** @type {Schedule} */ (calendar);
+      data = calendar;
       $('#pending').textContent = String(calendar.pending);
       $('#pending').hidden = !calendar.pending;
       const team = teamSelect.value;
@@ -173,7 +162,7 @@ export function createWorkspace({ document, window, fetch }) {
       teamSelect.innerHTML =
         '<option value="">All teams</option>' + teams.map((t) => `<option>${esc(t)}</option>`).join('');
       if (teams.includes(team)) teamSelect.value = team;
-      if (page === 'billing') billing.render(jobs);
+      if (usage) billing.render(usage);
       else if (jobs) showImports(jobs);
       else showCalendar();
       $('#connection').textContent = 'Connected';
@@ -215,16 +204,15 @@ export function createWorkspace({ document, window, fetch }) {
     const current = ++detailGeneration;
     const isCurrent = () => current === detailGeneration;
     try {
-      const job = await request(api + '/' + id);
+      const job = await imports.getDetails(id);
       if (!isCurrent()) return;
       renderDetail({
         detail,
         job,
         employees: data?.employees || [],
-        fetch,
+        imports,
         confirm: (message) => window.confirm(message),
         isCurrent,
-        request,
         toast,
         refresh,
         jump: (day) => {
@@ -304,7 +292,9 @@ export function createWorkspace({ document, window, fetch }) {
     event.preventDefault();
     (/** @type {HTMLButtonElement} */ ($('#send .primary'))).disabled = true;
     try {
-      const result = await request(api, { method: 'POST', body: new FormData(form) });
+      const file = picker.files?.[0];
+      if (!file) return;
+      const result = await imports.upload(file);
       uploader.close();
       await refresh();
       open(result.id);
@@ -314,7 +304,7 @@ export function createWorkspace({ document, window, fetch }) {
       (/** @type {HTMLButtonElement} */ ($('#send .primary'))).disabled = false;
     }
   };
-  request('/api/settings')
+  imports.settings()
     .then(
       (settings) =>
         ($('#notice').textContent = settings.aiEnabled

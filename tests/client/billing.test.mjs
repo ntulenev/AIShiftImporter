@@ -36,10 +36,10 @@ function setup(t) {
 
 test('the 30-day default and weekly preset both include the current UTC day across a year boundary', (t) => {
   const { billing, presets, refresh } = setup(t);
-  assert.equal(billing.url(), '/api/billing?from=2026-12-04&to=2027-01-02');
+  assert.deepEqual(billing.period(), { from: '2026-12-04', to: '2027-01-02' });
   assert.equal(presets[1].classList.selected, true);
   presets[0].onclick();
-  assert.equal(billing.url(), '/api/billing?from=2026-12-27&to=2027-01-02');
+  assert.deepEqual(billing.period(), { from: '2026-12-27', to: '2027-01-02' });
   assert.deepEqual(presets.map((p) => p.classList.selected), [true, false, false]);
   assert.equal(refresh.mock.callCount(), 1);
 });
@@ -47,7 +47,7 @@ test('the 30-day default and weekly preset both include the current UTC day acro
 test('a full leap year is valid and clears the preset selection', (t) => {
   const { billing, presets, apply, refresh } = setup(t);
   apply('2024-01-01', '2024-12-31');
-  assert.equal(billing.url(), '/api/billing?from=2024-01-01&to=2024-12-31');
+  assert.deepEqual(billing.period(), { from: '2024-01-01', to: '2024-12-31' });
   assert.ok(presets.every((p) => !p.classList.selected));
   assert.equal(refresh.mock.callCount(), 1);
 });
@@ -55,15 +55,15 @@ test('a full leap year is valid and clears the preset selection', (t) => {
 for (const [reason, end] of [['reversed', '2023-12-31'], ['367 days', '2025-01-01']]) {
   test('an invalid range (' + reason + ') preserves the last report until corrected', (t) => {
     const { apply, billing, to, refresh } = setup(t);
-    const previous = billing.url();
+    const previous = billing.period();
     apply('2024-01-01', end);
-    assert.equal(billing.url(), previous);
+    assert.equal(billing.period(), previous);
     assert.equal(refresh.mock.callCount(), 0);
     assert.match(to.error, /1 to 366 days/);
     assert.equal(to.reportValidity.mock.callCount(), 1);
     apply('2024-01-01', '2024-01-01');
     assert.equal(to.error, '');
     assert.equal(refresh.mock.callCount(), 1);
-    assert.equal(billing.url(), '/api/billing?from=2024-01-01&to=2024-01-01');
+    assert.deepEqual(billing.period(), { from: '2024-01-01', to: '2024-01-01' });
   });
 }
