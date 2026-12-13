@@ -1,0 +1,14 @@
+{
+  "name": "aishiftimporter-portal-tests",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "test:client": "node --test tests/client/*.test.mjs",
+    "pretest:e2e": "dotnet build src/AIShiftImporter -c Release",
+    "test:e2e": "playwright test",
+    "test": "npm run test:client && npm run test:e2e"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.62.0"
+  }
+}

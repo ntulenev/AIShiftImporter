@@ -43,6 +43,23 @@ test('a failed download never displays the error response as a source file', asy
   assert.equal(preview.textContent, 'Preview unavailable');
 });
 
+test('the preview truncates only text beyond the 8,000 character limit', async () => {
+  const text = 'a'.repeat(8000);
+  const exact = openReview({ fetch: async () => new Response(text) });
+  const long = openReview({ fetch: async () => new Response(text + 'b') });
+  await setImmediate();
+  assert.equal(exact.preview.textContent, text);
+  assert.equal(long.preview.textContent, text + '…');
+});
+
+test('a failed preview request still lets the operator reject the file', async () => {
+  const { preview, events, reject } = openReview({ fetch: async () => { throw new Error('Offline'); } });
+  await setImmediate();
+  assert.equal(preview.textContent, 'Preview unavailable');
+  await reject();
+  assert.deepEqual(events, ['submit', 'close', 'File rejected', 'refresh']);
+});
+
 test('cancelling a rejection leaves the import untouched', async () => {
   const { reject, events } = openReview({ confirm: () => false });
   await reject();
