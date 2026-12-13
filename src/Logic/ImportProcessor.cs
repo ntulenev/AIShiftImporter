@@ -67,6 +67,7 @@ public sealed class ImportProcessor : IImportProcessor
 
     private static Proposal Failure(ProcessingFault fault) => fault switch
     {
+        ProcessingFault.Configuration => Proposal.Failure(ImportMethod.Agent, "Check the model credentials."),
         ProcessingFault.Directory => Proposal.Failure(ImportMethod.Worker, "Employee lookup failed."),
         ProcessingFault.Accounting => Proposal.Failure(ImportMethod.Worker, "Token usage could not be saved."),
         ProcessingFault.ModelResponse => Proposal.Failure(ImportMethod.Agent, "Invalid model response."),

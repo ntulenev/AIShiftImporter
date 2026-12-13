@@ -1,5 +1,5 @@
+using System.Net;
 using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using System.Text.Json;
 using AIShiftImporter.Abstractions;
 using AIShiftImporter.Models;
@@ -57,13 +57,15 @@ internal sealed class ResponsesSession : IRosterSession
             reasoning = new { effort = "none" },
             store = false
         };
-        using var request = new HttpRequestMessage(HttpMethod.Post, _endpoint);
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _options.ApiKey);
-        request.Content = JsonContent.Create(payload);
-        var bytes = await request.Content.ReadAsByteArrayAsync(ct);
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(payload, JsonSerializerOptions.Web);
         _budget.Reserve(bytes.Length, outputLimit);
         using var client = _http.CreateClient();
-        using var response = await client.SendAsync(request, ct);
+        using var response = await SendAsync(client, bytes, ct);
+        if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
+        {
+            throw new ProcessingException(ProcessingFault.Configuration, new HttpRequestException());
+        }
+
         response.EnsureSuccessStatusCode();
         await using var body = await response.Content.ReadAsStreamAsync(ct);
         DecodedResponse decoded;
@@ -97,6 +99,26 @@ internal sealed class ResponsesSession : IRosterSession
             found = found.Select(id => id.Value),
             missing = missing.Select(id => id.Value)
         }));
+
+    private async Task<HttpResponseMessage> SendAsync(HttpClient client, byte[] payload, CancellationToken ct)
+    {
+        for (int attempt = 1; ; attempt++)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post, _endpoint);
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _options.ApiKey);
+            request.Content = new ByteArrayContent(payload);
+            request.Content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
+            var response = await client.SendAsync(request, ct);
+            if (attempt > 1 || RateLimitPolicy.RetryAfter(response) is not { } delay)
+            {
+                return response;
+            }
+
+            response.Dispose();
+            ImportTelemetry.Errors.Add(1);
+            await Task.Delay(delay, ct);
+        }
+    }
 
     private void Report(string output)
     {

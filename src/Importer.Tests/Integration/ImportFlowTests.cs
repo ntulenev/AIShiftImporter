@@ -408,6 +408,28 @@ public sealed class ImportFlowTests
         trace.Should().Contain(a => a.OperationName == "import.publish");
     }
 
+    [PostgresFact]
+    public async Task ReclaimedWorkCannotStartASecondPaidSessionAsync()
+    {
+        await using var host = new TestHost();
+        await host.InitializeSchemaAsync();
+        using var client = host.CreateClient();
+        var pool = host.Services.GetRequiredService<IPostgresPool>();
+        var guard = host.Services.GetRequiredService<IModelRunGuard>();
+        await using var seed = pool.CreateCommand("""
+            INSERT INTO imports(id, name, content, attempt, lease_until)
+            VALUES (gen_random_uuid(),'lost.txt','test',1,now()+interval '1 minute') RETURNING id
+            """);
+        var id = (Guid)(await seed.ExecuteScalarAsync())!;
+        var job = new Job(id, new(1), new("lost.txt", [1]));
+        (await guard.TryStartAsync(job, CancellationToken.None)).Should().BeTrue();
+        await using var reclaim = pool.CreateCommand("UPDATE imports SET attempt=2 WHERE id=$1");
+        reclaim.Parameters.AddWithValue(id);
+        await reclaim.ExecuteNonQueryAsync();
+        var next = new Job(id, new(2), job.File);
+        (await guard.TryStartAsync(next, CancellationToken.None)).Should().BeFalse();
+    }
+
     private static async Task<int> CountShiftsAsync(HttpClient client)
     {
         var calendar = await client.GetFromJsonAsync<JsonElement>("/api/schedule?from=2026-12-07");

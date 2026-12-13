@@ -32,7 +32,7 @@ public sealed class RosterAgentTests
             It.Is<RosterToolContext>(c => c.Source == source && c.History == _job.Trace), _session.Object, ct))
             .ReturnsAsync(ToolResult.Finish(review));
         var agent = new RosterAgent(_documents.Object, sessions.Object,
-            Options.Create(new AgentLoopOptions(MODEL, 3)), tools.Object, usage.Object);
+            Options.Create(new AgentLoopOptions(MODEL, 3)), tools.Object, usage.Object, new ModelGuard());
 
         var result = await agent.ExtractAsync(_job, ct);
 

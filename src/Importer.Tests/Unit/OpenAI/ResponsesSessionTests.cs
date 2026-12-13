@@ -14,6 +14,25 @@ namespace Importer.Tests;
 [Trait("Category", "Unit")]
 public sealed class ResponsesSessionTests
 {
+    [Theory]
+    [InlineData(HttpStatusCode.TooManyRequests, 2)]
+    [InlineData(HttpStatusCode.BadGateway, 1)]
+    public async Task OnlyAnExplicitRefusalCanRepeatTheRequestAsync(HttpStatusCode status, int calls)
+    {
+        var handler = new Mock<HttpMessageHandler>(MockBehavior.Strict);
+        var factory = new Mock<IHttpClientFactory>(MockBehavior.Strict);
+        handler.Protected().Setup<Task<HttpResponseMessage>>("SendAsync",
+            ItExpr.IsAny<HttpRequestMessage>(), ItExpr.IsAny<CancellationToken>())
+            .ReturnsAsync(() => new HttpResponseMessage(status) { Headers = { RetryAfter = new(TimeSpan.Zero) } });
+        factory.Setup(f => f.CreateClient(string.Empty)).Returns(() => new HttpClient(handler.Object, false));
+        var options = Options.Create(new AgentOptions { ApiKey = "offline" });
+        var session = new ResponsesModel(factory.Object, options, new ResponseDecoder()).FromText("test");
+        await FluentActions.Awaiting(() => session.NextAsync(CancellationToken.None))
+            .Should().ThrowAsync<HttpRequestException>();
+        handler.Protected().Verify("SendAsync", Times.Exactly(calls),
+            ItExpr.IsAny<HttpRequestMessage>(), ItExpr.IsAny<CancellationToken>());
+    }
+
     [Fact]
     public async Task ImageSendsOnlyImageContentAndRequiresOneReplyForEachToolCallAsync()
     {

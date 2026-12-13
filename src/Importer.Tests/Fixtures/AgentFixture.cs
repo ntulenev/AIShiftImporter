@@ -12,6 +12,6 @@ internal static class AgentFixture
         var tools = new RosterToolDispatcher(new ReadSheetTool(), new LookupEmployeesTool(directory),
             new SubmitRosterTool());
         return new RosterAgent(documents, new RosterSessionFactory(model), options, tools,
-            new ModelUsageRecorder(ledger, options));
+            new ModelUsageRecorder(ledger, options), new ModelGuard());
     }
 }
