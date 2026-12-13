@@ -9,7 +9,6 @@ public sealed class SubmitRosterTool : ISubmitRosterTool
     public Proposal Execute(SubmitRoster command, RosterToolContext context)
     {
         context.History.Append(new("Source evidence", command.Evidence));
-        return context.Evidence.Submit(command.Rows, context.Source.PersonnelNumbers(), context.Source.Complete,
-            command.Evidence, command.Issue);
+        return context.Evidence.Verify(command, context.Source);
     }
 }

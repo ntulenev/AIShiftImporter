@@ -21,6 +21,19 @@ public sealed class RosterEvidence
         return unknown;
     }
 
+    /// <summary>Checks directory matches and independently countable source assignments.</summary>
+    /// <param name="command">Proposed shifts and supporting evidence.</param>
+    /// <param name="source">Immutable content inspected by the agent.</param>
+    public Proposal Verify(SubmitRoster command, RosterDocument source)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        ArgumentNullException.ThrowIfNull(source);
+        var proposal = Submit(command.Rows, source.PersonnelNumbers(), source.Complete, command.Evidence, command.Issue);
+        return proposal.Outcome == ProposalOutcome.Candidate && !source.CoversSchedule(command.Rows)
+            ? Proposal.ForReview(ImportMethod.Agent, command.Rows, "Check missing or inconsistent shifts.")
+            : proposal;
+    }
+
     /// <summary>Checks an agent submission against the source and all lookups from the same attempt.</summary>
     /// <param name="rows">Assignments proposed by the agent.</param>
     /// <param name="source">Numbers detected independently in text, or null for an image.</param>
