@@ -33,7 +33,7 @@ public static class Roster
     {
         if (rows.Length is 0 or > MAX_ROWS)
         {
-            return ([], $"Ожидается от 1 до {MAX_ROWS} смен.");
+            return ([], $"Provide between 1 and {MAX_ROWS} shifts.");
         }
 
         var known = employees.Select(e => e.Id).ToHashSet(StringComparer.Ordinal);
@@ -43,14 +43,14 @@ public static class Roster
             var line = shifts.Count + 1;
             if (row is null || !known.Contains(row.EmployeeId))
             {
-                return ([], $"Строка {line}. Сотрудник {row?.EmployeeId} не найден в справочнике.");
+                return ([], $"Row {line}. Employee {row?.EmployeeId} is missing from the directory.");
             }
 
             if (!DateOnly.TryParseExact(row.Date, DATE_FORMAT, CultureInfo.InvariantCulture, DateTimeStyles.None,
                     out var date) || date == DateOnly.MaxValue || date == DateOnly.MinValue
                 || !ReadTime(row.Start, out var start) || !ReadTime(row.End, out var end) || start == end)
             {
-                return ([], $"Строка {line}. Уточните дату и время начала и окончания смены.");
+                return ([], $"Row {line}. Check the date and start and end times.");
             }
 
             var finish = end < start ? date.AddDays(1) : date;
@@ -62,7 +62,7 @@ public static class Roster
         {
             if (shift.EmployeeId == previous?.EmployeeId && shift.Start < previous.End)
             {
-                return ([], $"Смены {shift.EmployeeId} пересекаются в файле.");
+                return ([], $"Overlapping shifts for {shift.EmployeeId} in this file.");
             }
 
             previous = shift;

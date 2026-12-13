@@ -3,6 +3,7 @@
     <Project Path="build/AgentRules/AgentRules.csproj" />
   </Folder>
   <Project Path="Abstractions/Abstractions.csproj" />
+  <Project Path="Agent/Agent.csproj" />
   <Project Path="AIShiftImporter/AIShiftImporter.csproj" />
   <Project Path="Importer.Tests/Importer.Tests.csproj" />
   <Project Path="Logic/Logic.csproj" />

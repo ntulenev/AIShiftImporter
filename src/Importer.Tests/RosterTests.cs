@@ -36,5 +36,5 @@ public sealed class RosterTests
     }
 
     private static readonly Draft _night = new("E104", "2026-12-05", "20:00", "08:00");
-    private static readonly Employee[] _staff = [new("E104", "Анна", "Поддержка")];
+    private static readonly Employee[] _staff = [new("E104", "Anna", "Support")];
 }

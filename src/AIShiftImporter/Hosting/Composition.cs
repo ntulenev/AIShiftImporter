@@ -1,4 +1,5 @@
 using AIShiftImporter.Abstractions;
+using AIShiftImporter.Agent;
 using AIShiftImporter.Logic;
 using AIShiftImporter.Persistence;
 using Microsoft.Extensions.Options;
@@ -22,11 +23,26 @@ internal static class Composition
             NpgsqlDataSource.Create(sp.GetRequiredService<IOptions<DatabaseOptions>>().Value.ConnectionString));
         services.AddSingleton<ImportStore>();
         services.AddSingleton<IEmployeeDirectory>(sp => sp.GetRequiredService<ImportStore>());
-        services.AddSingleton<IRosterAgent, ManualFallback>();
+        var settings = builder.Configuration.GetSection(AGENT);
+        var key = builder.Configuration[API_KEY];
+        services.AddOptions<AgentOptions>().Bind(settings)
+            .Configure(o => o.ApiKey = key ?? string.Empty)
+            .Validate(o => !o.Enabled || !string.IsNullOrWhiteSpace(o.Model) && o.MaxTurns is >= 1 and <= 8,
+                "Configure Agent model and a turn limit between 1 and 8.")
+            .ValidateOnStart();
+        services.AddHttpClient<RosterAgent>();
+        services.AddSingleton<IRosterAgent>(sp =>
+        {
+            var options = sp.GetRequiredService<IOptions<AgentOptions>>().Value;
+            return options.Enabled && !string.IsNullOrWhiteSpace(options.ApiKey)
+                ? sp.GetRequiredService<RosterAgent>() : new ManualFallback();
+        });
         services.AddSingleton<RosterReader>();
         services.AddHostedService<ImportWorker>();
     }
 
+    private const string AGENT = "Agent";
+    private const string API_KEY = "OPENAI_API_KEY";
     private const string DATABASE = "Database";
 }
 

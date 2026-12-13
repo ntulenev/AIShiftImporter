@@ -8,5 +8,5 @@ internal sealed class ManualFallback : IRosterAgent
 {
     /// <inheritdoc />
     public Task<Proposal> ExtractAsync(Upload file, List<Evidence> trace, CancellationToken ct) =>
-        Task.FromResult(new Proposal("manual", [], "Агент отключён. Введите смены вручную."));
+        Task.FromResult(new Proposal("manual", [], "AI is disabled. Enter the shifts manually."));
 }
