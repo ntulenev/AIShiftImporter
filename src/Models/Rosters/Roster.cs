@@ -31,6 +31,8 @@ public static class Roster
     /// <param name="employees">Current directory snapshot.</param>
     public static (List<Shift> Shifts, string? Issue) Check(Guid id, Draft[] rows, Employee[] employees)
     {
+        ArgumentNullException.ThrowIfNull(rows);
+        ArgumentNullException.ThrowIfNull(employees);
         if (rows.Length is 0 or > MAX_ROWS)
         {
             return ([], $"Provide between 1 and {MAX_ROWS} shifts.");

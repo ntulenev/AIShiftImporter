@@ -21,6 +21,9 @@ public sealed class RosterReader
     /// <param name="ct">Cancellation signal.</param>
     public Task<Proposal> ReadAsync(Job job, List<Evidence> trace, CancellationToken ct)
     {
+        ArgumentNullException.ThrowIfNull(job);
+        ArgumentNullException.ThrowIfNull(trace);
+        ct.ThrowIfCancellationRequested();
         var file = job.File;
         if (file.Name.EndsWith(".csv", StringComparison.OrdinalIgnoreCase))
         {
@@ -28,7 +31,7 @@ public sealed class RosterReader
             if (input.ReadLine()?.Trim() == HEADER)
             {
                 trace.Add(new("CSV · C#", "Recognized the CSV header. Each date marks the start of a shift."));
-                return Task.FromResult(Parse(input));
+                return Task.FromResult(Parse(input, ct));
             }
         }
 
@@ -36,12 +39,13 @@ public sealed class RosterReader
         return _agent.ExtractAsync(job, trace, ct);
     }
 
-    private static Proposal Parse(StreamReader input)
+    private static Proposal Parse(StreamReader input, CancellationToken ct)
     {
         List<Draft> rows = [];
         int lineNumber = 1;
         while (input.ReadLine() is { } line)
         {
+            ct.ThrowIfCancellationRequested();
             lineNumber++;
             if (string.IsNullOrWhiteSpace(line))
             {

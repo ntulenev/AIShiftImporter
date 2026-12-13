@@ -13,6 +13,20 @@ namespace Importer.Tests;
 public sealed class AgentTests
 {
     [Fact]
+    public async Task CancelledCsvNeverStartsParsingAsync()
+    {
+        using var http = new HttpClient(new Script([]));
+        var agent = new RosterAgent(http, Options.Create(new AgentOptions()), new DirectoryStub(), new Ledger());
+        var bytes = "employee_id,shift_date,start_time,end_time\nE104,2026-12-05,20:00,08:00"u8.ToArray();
+        var job = new Job(Guid.NewGuid(), 1, new("shifts.csv", bytes));
+        List<Evidence> trace = [];
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            new RosterReader(agent).ReadAsync(job, trace, new CancellationToken(canceled: true)));
+        Assert.Empty(trace);
+    }
+
+    [Fact]
     public async Task KnownCsvDoesNotCallModelAsync()
     {
         var proposal = await RunAsync("shifts.csv", []);
@@ -146,8 +160,14 @@ public sealed class AgentTests
             Task.FromResult(ids.Where(id => id != "E999").Select(id => new Employee(id, "Name", "Team")).ToArray());
     }
 
-    private sealed class Script((string Name, object Args)[] calls) : HttpMessageHandler
+    private sealed class Script : HttpMessageHandler
     {
+        internal Script((string Name, object Args)[] calls)
+        {
+            ArgumentNullException.ThrowIfNull(calls);
+            _calls = calls;
+        }
+
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
             var body = await request.Content!.ReadFromJsonAsync<JsonElement>(ct);
@@ -159,7 +179,7 @@ public sealed class AgentTests
                 Assert.Equal("function_call_output", input[input.GetArrayLength() - 1].GetProperty("type").GetString());
             }
 
-            var (name, args) = calls[_index++];
+            var (name, args) = _calls[_index++];
             return new(HttpStatusCode.OK)
             {
                 Content = JsonContent.Create(new
@@ -175,6 +195,7 @@ public sealed class AgentTests
             };
         }
 
+        private readonly (string Name, object Args)[] _calls;
         private int _index;
     }
 

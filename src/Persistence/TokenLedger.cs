@@ -18,6 +18,7 @@ public sealed class TokenLedger : ITokenLedger
     /// <inheritdoc />
     public async Task RecordAsync(TokenUsage usage, CancellationToken ct)
     {
+        ArgumentNullException.ThrowIfNull(usage);
         const string INSERT = """
             INSERT INTO token_usage (import_id, attempt, turn, model, input_tokens, output_tokens, total_tokens)
             VALUES ($1,$2,$3,$4,$5,$6,$7) ON CONFLICT DO NOTHING
@@ -33,12 +34,20 @@ public sealed class TokenLedger : ITokenLedger
         await cmd.ExecuteNonQueryAsync(ct);
     }
 
-    /// <summary>Returns daily totals, including days without requests.</summary>
+    /// <summary>Validates an inclusive range before reading daily totals.</summary>
     /// <param name="from">First UTC date.</param>
     /// <param name="to">Last UTC date.</param>
     /// <param name="ct">Request cancellation.</param>
-    public async Task<List<DailyUsage>> ReadAsync(DateOnly from, DateOnly to, CancellationToken ct)
+    public Task<List<DailyUsage>> ReadAsync(DateOnly from, DateOnly to, CancellationToken ct) =>
+        ReadAsync(BillingPeriod.Create(from, to) ?? throw new ArgumentOutOfRangeException(nameof(to),
+            $"Select a period of 1 to {BillingPeriod.MAX_DAYS} days."), ct);
+
+    /// <summary>Returns daily totals, including days without requests.</summary>
+    /// <param name="period">Validated UTC reporting period.</param>
+    /// <param name="ct">Request cancellation.</param>
+    public async Task<List<DailyUsage>> ReadAsync(BillingPeriod period, CancellationToken ct)
     {
+        ArgumentNullException.ThrowIfNull(period);
         const string QUERY = """
             WITH daily AS (
                 SELECT (recorded_at AT TIME ZONE 'UTC')::date AS day,
@@ -56,8 +65,8 @@ public sealed class TokenLedger : ITokenLedger
             LEFT JOIN daily USING (day) ORDER BY day
             """;
         await using var cmd = _pool.CreateCommand(QUERY);
-        cmd.Parameters.AddWithValue(from);
-        cmd.Parameters.AddWithValue(to);
+        cmd.Parameters.AddWithValue(period.From);
+        cmd.Parameters.AddWithValue(period.To);
         await using var reader = await cmd.ExecuteReaderAsync(ct);
         List<DailyUsage> days = [];
         while (await reader.ReadAsync(ct))
