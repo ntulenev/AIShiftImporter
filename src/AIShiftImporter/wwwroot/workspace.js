@@ -2,7 +2,14 @@ import { esc, badge, method, stamp } from './format.js';
 import { icon } from './icons.js';
 import { renderDetail } from './review.js';
 
-const labels = { schedule: 'Schedule', review: 'Review queue', history: 'Import history' };
+import { createBilling } from './billing.js';
+
+const labels = {
+  schedule: 'Schedule',
+  review: 'Review queue',
+  history: 'Import history',
+  billing: 'Billing',
+};
 const api = '/api/imports';
 const pageSize = 50;
 const dateKey = (date) =>
@@ -35,6 +42,7 @@ export function createWorkspace({ document, window, fetch }) {
     data,
     detailId,
     toastTimer;
+  const billing = createBilling(document, refresh);
   const detail = $('#detail');
   const uploader = $('#uploader');
   const form = $('#send');
@@ -129,7 +137,11 @@ export function createWorkspace({ document, window, fetch }) {
     try {
       const [calendar, jobs] = await Promise.all([
         request('/api/schedule?from=' + dateKey(start)),
-        page === 'schedule' ? null : request(api + '?offset=' + offset + '&pending=' + (page === 'review')),
+        page === 'billing'
+          ? request(billing.url())
+          : page === 'schedule'
+            ? null
+            : request(api + '?offset=' + offset + '&pending=' + (page === 'review')),
       ]);
       if (current !== generation) return;
       data = calendar;
@@ -140,7 +152,8 @@ export function createWorkspace({ document, window, fetch }) {
       $('#team').innerHTML =
         '<option value="">All teams</option>' + teams.map((t) => `<option>${esc(t)}</option>`).join('');
       if (teams.includes(team)) $('#team').value = team;
-      if (jobs) showImports(jobs);
+      if (page === 'billing') billing.render(jobs);
+      else if (jobs) showImports(jobs);
       else showCalendar();
       $('#connection').textContent = 'Connected';
       $('#connection').className = 'online';
@@ -160,15 +173,18 @@ export function createWorkspace({ document, window, fetch }) {
     offset = 0;
     for (const a of all('nav a')) a.classList.toggle('active', a.dataset.page === page);
     $('#schedule').hidden = page !== 'schedule';
-    $('#imports').hidden = page === 'schedule';
+    $('#imports').hidden = !['review', 'history'].includes(page);
+    $('#billing').hidden = page !== 'billing';
     $('#crumb').textContent = labels[page];
     $('h1').textContent = page === 'schedule' ? 'Shift schedule' : labels[page];
     $('#subtitle').textContent =
-      page === 'review'
-        ? 'Resolve incomplete or conflicting shifts before publication.'
-        : page === 'history'
-          ? 'Inspect uploads, verification steps and decisions.'
-          : '';
+      page === 'billing'
+        ? 'Model usage across all import attempts, grouped by UTC day.'
+        : page === 'review'
+          ? 'Resolve incomplete or conflicting shifts before publication.'
+          : page === 'history'
+            ? 'Inspect uploads, verification steps and decisions.'
+            : '';
     document.title = labels[page] + ' · AIShiftImporter';
     refresh();
   }

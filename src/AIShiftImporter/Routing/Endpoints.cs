@@ -14,6 +14,7 @@ internal static class Endpoints
         {
             aiEnabled = options.Value.Enabled && !string.IsNullOrWhiteSpace(options.Value.ApiKey)
         });
+        app.MapGet("/api/billing", BillingAsync);
         var imports = app.MapGroup("/api/imports");
         imports.MapPost("/", UploadAsync);
         imports.MapGet("/", (bool? pending, int? offset, ImportStore store, CancellationToken ct) =>
@@ -29,6 +30,18 @@ internal static class Endpoints
             var (employees, shifts, pending) = await store.WeekAsync(from, ct);
             return Results.Ok(new { employees, shifts, pending });
         });
+    }
+
+    private static async Task<IResult> BillingAsync(DateOnly from, DateOnly to, TokenLedger ledger,
+        CancellationToken ct)
+    {
+        if (from > to || to.DayNumber - from.DayNumber >= MAX_DAYS
+            || from == DateOnly.MinValue || to == DateOnly.MaxValue)
+        {
+            return Results.BadRequest($"Select a period of 1 to {MAX_DAYS} days.");
+        }
+
+        return Results.Ok(await ledger.ReadAsync(from, to, ct));
     }
 
     private static async Task<IResult> UploadAsync(HttpRequest request, ImportStore store, CancellationToken ct)
@@ -83,6 +96,7 @@ internal static class Endpoints
         return issue is null ? Results.NoContent() : Results.Conflict(issue);
     }
 
+    private const int MAX_DAYS = 366;
     private const int MAX_BYTES = 4 * 1024 * 1024;
     private const int MAX_NAME = 200;
     private static readonly HashSet<string> _extensions = new(StringComparer.OrdinalIgnoreCase)

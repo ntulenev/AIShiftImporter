@@ -13,6 +13,45 @@ namespace Importer.Tests;
 public sealed class ImportFlowTests
 {
     [PostgresFact]
+    public async Task DailyUsageCountsRetriesOncePerTurnAndSplitsAtUtcMidnightAsync()
+    {
+        await using var host = new TestHost();
+        await host.InitializeSchemaAsync();
+        using var client = host.CreateClient();
+        var db = host.Services.GetRequiredService<NpgsqlDataSource>();
+        await using var seed = db.CreateCommand("""
+            INSERT INTO token_usage(import_id, attempt, turn, model, input_tokens, output_tokens, total_tokens,
+                                    recorded_at)
+            VALUES (gen_random_uuid(),1,1,'test',100,20,120,'2026-03-30 01:59:59+02'),
+                   (gen_random_uuid(),1,1,'test',200,40,240,'2026-03-30 02:00:00+02')
+            """);
+        await seed.ExecuteNonQueryAsync();
+        var days = await client.GetFromJsonAsync<DailyUsage[]>("/api/billing?from=2026-03-28&to=2026-03-30");
+        Assert.Equal(0, days![0].Total);
+        Assert.Equal(120, days[1].Total);
+        Assert.Equal(240, days[2].Total);
+        using var badRange = await client.GetAsync("/api/billing?from=2026-03-30&to=2026-03-28");
+        Assert.Equal(HttpStatusCode.BadRequest, badRange.StatusCode);
+
+        var ledger = host.Services.GetRequiredService<TokenLedger>();
+        var usage = new TokenUsage(Guid.NewGuid(), 1, 1, "test", 90, 10, 100);
+        var ct = CancellationToken.None;
+        await ledger.RecordAsync(usage, ct);
+        await ledger.RecordAsync(usage, ct);
+        await ledger.RecordAsync(usage with { Attempt = 2 }, ct);
+        await ledger.RecordAsync(new(usage.ImportId, 2, 2, "test", null, null, null), ct);
+        await using var query = db.CreateCommand("""
+            SELECT (recorded_at AT TIME ZONE 'UTC')::date FROM token_usage WHERE import_id=$1 LIMIT 1
+            """);
+        query.Parameters.AddWithValue(usage.ImportId);
+        await using var reader = await query.ExecuteReaderAsync(ct);
+        Assert.True(await reader.ReadAsync(ct));
+        var day = reader.GetFieldValue<DateOnly>(0);
+        var actual = Assert.Single(await ledger.ReadAsync(day, day, ct));
+        Assert.Equal(new DailyUsage(day, 1, 3, 180, 20, 200, 1), actual);
+    }
+
+    [PostgresFact]
     public async Task HostedWorkerAndReviewAreAtomicAsync()
     {
         await using var host = new TestHost();

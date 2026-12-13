@@ -27,3 +27,7 @@ Select December 7, 2026 in the date picker to see the shifts.
 The **Review queue** keeps the original file and incomplete rows together. **Import history** shows the processing method and the evidence behind each decision.
 
 To exercise the hosted service and PostgreSQL together, start Compose and set `RUN_POSTGRES_TESTS=1` before running `dotnet test src/AIShiftImporter.slnx`. Each integration test uses its own schema. Model access is disabled during these tests.
+
+## Billing
+
+Open **Billing** or call `GET /api/billing?from=2026-12-01&to=2026-12-31`. The response includes all UTC days in the range. Each model response contributes usage even when a file needs review. CSV parsing and manual corrections do not call the model.

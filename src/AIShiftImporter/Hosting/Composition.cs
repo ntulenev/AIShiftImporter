@@ -22,6 +22,8 @@ internal static class Composition
         services.AddSingleton(sp =>
             NpgsqlDataSource.Create(sp.GetRequiredService<IOptions<DatabaseOptions>>().Value.ConnectionString));
         services.AddSingleton<ImportStore>();
+        services.AddSingleton<TokenLedger>();
+        services.AddSingleton<ITokenLedger>(sp => sp.GetRequiredService<TokenLedger>());
         services.AddSingleton<IEmployeeDirectory>(sp => sp.GetRequiredService<ImportStore>());
         var settings = builder.Configuration.GetSection(AGENT);
         var key = builder.Configuration[API_KEY];

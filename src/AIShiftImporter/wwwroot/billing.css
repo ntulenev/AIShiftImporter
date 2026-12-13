@@ -1,0 +1,164 @@
+#billing .toolbar,
+#billing form,
+.presets {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+#billing input {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 7px 10px;
+  height: 38px;
+}
+.presets button.selected {
+  background: var(--soft);
+  border-color: #a1d6cb;
+  color: var(--teal);
+}
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  padding: 22px 0;
+  border-bottom: 1px solid var(--line);
+}
+.metrics div {
+  padding: 0 24px;
+  color: var(--sub);
+  font-size: 13px;
+  border-left: 1px solid var(--line);
+}
+.metrics div:first-child {
+  border-left: 0;
+}
+.metrics strong {
+  display: block;
+  font-size: 26px;
+  margin-top: 3px;
+  color: var(--ink);
+  font-weight: 600;
+  letter-spacing: -0.7px;
+}
+.metrics div:first-child strong {
+  color: var(--teal);
+}
+.billing-note:not(:empty) {
+  padding: 12px 24px 0;
+  font-size: 13px;
+}
+.plot {
+  padding: 18px 22px 8px;
+}
+.plot h3 {
+  margin: 0 auto 0 0;
+  color: var(--ink);
+}
+.plot .legend {
+  margin: 0;
+  gap: 16px;
+}
+.plot .legend span:before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--teal);
+}
+.plot .legend .out:before,
+.output {
+  background: #9cd8cb;
+}
+.plot .legend .extra:before,
+.unsplit {
+  background: #97a9c5;
+}
+.bars {
+  display: flex;
+  justify-content: space-around;
+  align-items: end;
+  height: 182px;
+  margin: 18px 12px 32px;
+  background: repeating-linear-gradient(to top, #ebf0f3, #ebf0f3 1px, transparent 1px, transparent 25%);
+}
+.column {
+  height: 100%;
+  position: relative;
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  flex: 1;
+}
+.column:hover {
+  background: #e5efee70;
+}
+.column span {
+  position: absolute;
+  top: calc(100% + 8px);
+  font-size: 11px;
+  color: var(--sub);
+  white-space: nowrap;
+}
+.bar {
+  width: 64%;
+  max-width: 48px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 4px 4px 0 0;
+}
+.column:hover .bar {
+  filter: brightness(0.92);
+}
+.input {
+  background: var(--teal);
+}
+.usage {
+  min-width: 640px;
+  font-variant-numeric: tabular-nums;
+}
+.usage td,
+.usage th:not(:first-child) {
+  text-align: right;
+}
+.usage tbody th {
+  font-weight: 500;
+}
+.usage th,
+.usage td {
+  padding: 12px 22px;
+}
+#billing .panel + .panel {
+  margin-top: 20px;
+}
+@media (max-width: 700px) {
+  .metrics {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .metrics div {
+    padding: 0 14px;
+  }
+  .metrics strong {
+    font-size: 20px;
+  }
+  #billing input {
+    width: 124px;
+    font-size: 12px;
+    padding: 3px;
+  }
+  nav {
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+  nav a {
+    flex-shrink: 0;
+  }
+  .plot {
+    padding: 15px;
+  }
+  .plot h3 {
+    width: 100%;
+  }
+}

@@ -1,0 +1,86 @@
+const format = new Intl.NumberFormat('en-US');
+const date = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+const day = (value) => date.format(new Date(value + 'T00:00:00Z'));
+const number = (value) => format.format(value);
+const iso = (value) => value.toISOString().slice(0, 10);
+
+export function createBilling(document, refresh) {
+  const panel = document.querySelector('#billing');
+  const $ = (sel) => panel.querySelector(sel);
+  const from = $('#from');
+  const to = $('#to');
+  function preset(size) {
+    const end = new Date();
+    const start = new Date(end);
+    start.setUTCDate(end.getUTCDate() - size + 1);
+    from.value = iso(start);
+    to.value = iso(end);
+    for (const button of panel.querySelectorAll('[data-days]')) {
+      button.classList.toggle('selected', Number(button.dataset.days) === size);
+    }
+  }
+  preset(30);
+  for (const button of panel.querySelectorAll('[data-days]')) {
+    button.onclick = () => {
+      preset(Number(button.dataset.days));
+      refresh();
+    };
+  }
+  $('form').onsubmit = (event) => {
+    event.preventDefault();
+    for (const button of panel.querySelectorAll('[data-days]')) button.classList.remove('selected');
+    refresh();
+  };
+  function render(rows) {
+    const sum = (key) => rows.reduce((total, row) => total + row[key], 0);
+    const total = sum('total');
+    const missing = sum('missing');
+    const unclassified = total - sum('input') - sum('output');
+    const max = Math.max(1, ...rows.map((row) => row.total));
+    const metrics = [
+      ['Total tokens', total],
+      ['Input tokens', sum('input')],
+      ['Output tokens', sum('output')],
+      ['Model calls', sum('calls')],
+    ];
+    $('.metrics').innerHTML = metrics
+      .map(([label, value]) => `<div>${label}<strong>${number(value)}</strong></div>`)
+      .join('');
+    $('.billing-note').textContent = [
+      unclassified ? number(unclassified) + ' tokens have no input/output breakdown.' : '',
+      missing ? number(missing) + ' responses had no usage report.' : '',
+      !total ? 'No tokens reported for this period.' : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
+    const width = Math.max(500, rows.length * 15);
+    const interval = Math.max(1, Math.ceil(rows.length / 9));
+    $('.bars').style.minWidth = width + 'px';
+    $('.bars').innerHTML = rows
+      .map((row, index) => {
+        const label = day(row.day);
+        const unsplit = row.total - row.input - row.output;
+        return `<div class="column" title="${label} · ${number(row.total)} tokens">
+        <div class="bar" style="height:${(row.total / max) * 100}%">
+          <div class="unsplit" style="flex:${unsplit}"></div>
+          <div class="output" style="flex:${row.output}"></div>
+          <div class="input" style="flex:${row.input}"></div>
+        </div>
+        <span>${index % interval === 0 ? label : ''}</span>
+      </div>`;
+      })
+      .join('');
+    $('.usage tbody').innerHTML = rows
+      .slice()
+      .reverse()
+      .map(
+        (row) => `<tr>
+      <th>${day(row.day)}, ${row.day.slice(0, 4)}</th><td>${number(row.imports)}</td>
+      <td>${number(row.calls)}</td><td>${number(row.input)}</td>
+      <td>${number(row.output)}</td><td><strong>${number(row.total)}</strong></td></tr>`,
+      )
+      .join('');
+    $('.extra').hidden = !unclassified;
+  }
+  return { render, url: () => '/api/billing?from=' + from.value + '&to=' + to.value };
+}

@@ -16,11 +16,12 @@ public sealed class RosterReader
     }
 
     /// <summary>Extracts proposals without writing to the calendar.</summary>
-    /// <param name="file">Partner report.</param>
+    /// <param name="job">Claimed report and attempt number.</param>
     /// <param name="trace">Evidence for the history view.</param>
     /// <param name="ct">Cancellation signal.</param>
-    public Task<Proposal> ReadAsync(Upload file, List<Evidence> trace, CancellationToken ct)
+    public Task<Proposal> ReadAsync(Job job, List<Evidence> trace, CancellationToken ct)
     {
+        var file = job.File;
         if (file.Name.EndsWith(".csv", StringComparison.OrdinalIgnoreCase))
         {
             using var input = new StreamReader(new MemoryStream(file.Content), _utf8);
@@ -32,7 +33,7 @@ public sealed class RosterReader
         }
 
         trace.Add(new("Reader selection", "The file does not match the standard CSV format."));
-        return _agent.ExtractAsync(file, trace, ct);
+        return _agent.ExtractAsync(job, trace, ct);
     }
 
     private static Proposal Parse(StreamReader input)
