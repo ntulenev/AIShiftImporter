@@ -1,20 +1,28 @@
 namespace AIShiftImporter.Models;
 
-/// <summary>Stable processing method codes shared by the audit log and the HTTP API.</summary>
-public static class ImportMethod
+/// <summary>Closed set of processing methods with stable storage and API codes.</summary>
+public sealed record ImportMethod
 {
-    /// <summary>Standard partner CSV reader.</summary>
-    public const string CSV = "csv";
+    private ImportMethod(string code)
+    {
+        Code = code;
+    }
 
-    /// <summary>Extraction through the roster agent.</summary>
-    public const string AGENT = "agent";
+    /// <summary>Gets the wire value stored with the import.</summary>
+    public string Code { get; }
 
-    /// <summary>Operator intervention or offline fallback.</summary>
-    public const string MANUAL = "manual";
+    /// <summary>Gets the standard partner CSV reader.</summary>
+    public static ImportMethod Csv { get; } = new("csv");
 
-    /// <summary>File decoding or format checks.</summary>
-    public const string FILE = "file";
+    /// <summary>Gets the roster agent.</summary>
+    public static ImportMethod Agent { get; } = new("agent");
 
-    /// <summary>Worker recovery after interrupted attempts.</summary>
-    public const string WORKER = "worker";
+    /// <summary>Gets manual review or offline fallback.</summary>
+    public static ImportMethod Manual { get; } = new("manual");
+
+    /// <summary>Gets the file decoder.</summary>
+    public static ImportMethod File { get; } = new("file");
+
+    /// <summary>Gets worker recovery after interrupted attempts.</summary>
+    public static ImportMethod Worker { get; } = new("worker");
 }

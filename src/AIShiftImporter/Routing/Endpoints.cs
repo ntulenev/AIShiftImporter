@@ -87,18 +87,14 @@ internal static class Endpoints
 
     private static async Task<IResult> ReviewAsync(Guid id, Decision decision, ImportStore store, CancellationToken ct)
     {
-        if (!decision.Reject && decision.Rows is not { Length: > 0 and <= Roster.MAX_ROWS })
+        string? error = null;
+        var action = decision.Reject ? ImportDecision.Reject(id) : ImportDecision.Approve(id, decision.Rows, out error);
+        if (action is null)
         {
-            return Results.BadRequest("Provide shifts to publish.");
+            return Results.BadRequest(error);
         }
 
-        if (!decision.Reject && decision.Rows!.Any(row => row?.EmployeeId?.Contains(char.MinValue) == true))
-        {
-            return Results.BadRequest("Invalid employee number.");
-        }
-
-        var result = decision.Reject ? null : new Proposal(ImportMethod.MANUAL, decision.Rows!);
-        var issue = await store.FinishAsync(id, null, result, [new("Operator", "Manual review")], ct);
+        var issue = await store.FinishAsync(action, ct);
         return issue is null ? Results.NoContent() : Results.Conflict(issue);
     }
 

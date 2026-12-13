@@ -10,6 +10,6 @@ internal sealed class ManualFallback : IRosterAgent
     public Task<Proposal> ExtractAsync(Job job, List<Evidence> trace, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
-        return Task.FromResult(new Proposal(ImportMethod.MANUAL, [], "AI is disabled. Enter the shifts manually."));
+        return Task.FromResult(new Proposal(ImportMethod.Manual, [], "AI is disabled. Enter the shifts manually."));
     }
 }

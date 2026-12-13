@@ -50,7 +50,7 @@ public sealed class RosterAgent : IRosterAgent
 
             if (response.GetProperty("status").GetString() != COMPLETED)
             {
-                return new(ImportMethod.AGENT, [], "Incomplete response. Check the original file.");
+                return new(ImportMethod.Agent, [], "Incomplete response. Check the original file.");
             }
 
             var output = response.GetProperty("output").EnumerateArray().ToArray();
@@ -58,7 +58,7 @@ public sealed class RosterAgent : IRosterAgent
             var calls = output.Where(item => item.GetProperty("type").GetString() == FUNCTION_CALL).ToArray();
             if (calls.Length != 1)
             {
-                return new(ImportMethod.AGENT, [], "Expected one tool call per step.");
+                return new(ImportMethod.Agent, [], "Expected one tool call per step.");
             }
 
             var call = calls.Single();
@@ -80,13 +80,13 @@ public sealed class RosterAgent : IRosterAgent
                 case Toolbox.FINISH:
                     return Decide(arguments, document, confirmed, missing, trace);
                 default:
-                    return new(ImportMethod.AGENT, [], "Unknown tool requested.");
+                    return new(ImportMethod.Agent, [], "Unknown tool requested.");
             }
 
             input.Add(new { type = TOOL_RESULT, call_id = call.GetProperty("call_id"), output = result });
         }
 
-        return new(ImportMethod.AGENT, [], "Agent turn limit reached.");
+        return new(ImportMethod.Agent, [], "Agent turn limit reached.");
     }
 
     private async Task<string> LookupEmployeesAsync(JsonElement arguments, HashSet<string> confirmed,
@@ -141,7 +141,7 @@ public sealed class RosterAgent : IRosterAgent
                     ? "Employee IDs differ across the file, lookup and proposal." : null;
         }
 
-        return new(ImportMethod.AGENT, rows, issue);
+        return new(ImportMethod.Agent, rows, issue);
     }
 
     private async Task<JsonElement> SendAsync(List<object> input, bool workbook, CancellationToken ct)
