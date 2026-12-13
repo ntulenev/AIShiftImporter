@@ -276,6 +276,7 @@ Use `npm run test:e2e` to run just the browser suite. It covers CSV uploads, aut
 | [Abstractions](src/Abstractions) | Queue, reader, agent, directory, publication, queries and billing contracts |
 | [Logic](src/Logic) | Reader selection, CSV parsing and bounded document access |
 | [Agent](src/Agent) | Tool orchestration, evidence collection and usage recording |
+| [Transport](src/Transport) | HTTP request and response types, polling status and JSON projections |
 | [OpenAI](src/OpenAI) | Responses API transport, tool definitions, message decoding and replay |
 | [Persistence](src/Persistence) | PostgreSQL queue, migrations, publication and billing |
 | [Importer.Tests](src/Importer.Tests) | Offline and database-backed scenarios |

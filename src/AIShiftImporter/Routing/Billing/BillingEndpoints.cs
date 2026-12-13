@@ -1,5 +1,6 @@
 using AIShiftImporter.Abstractions;
 using AIShiftImporter.Models;
+using AIShiftImporter.Transport;
 
 namespace AIShiftImporter.Routing;
 
@@ -17,6 +18,6 @@ internal static class BillingEndpoints
             return Results.BadRequest($"Select a period of 1 to {BillingPeriod.MAX_DAYS} days.");
         }
 
-        return Results.Ok(await ledger.ReadAsync(period, ct));
+        return Results.Ok((await ledger.ReadAsync(period, ct)).Select(DailyUsageResponse.From));
     }
 }

@@ -4,6 +4,7 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../Transport/Transport.csproj" />
     <ProjectReference Include="../AIShiftImporter/AIShiftImporter.csproj" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
     <ProjectReference Include="../Logic/Logic.csproj" />

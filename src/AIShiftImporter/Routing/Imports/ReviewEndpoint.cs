@@ -1,5 +1,6 @@
 using AIShiftImporter.Abstractions;
 using AIShiftImporter.Models;
+using AIShiftImporter.Transport;
 
 namespace AIShiftImporter.Routing;
 
@@ -9,11 +10,12 @@ internal static class ReviewEndpoint
     internal static void MapReview(this RouteGroupBuilder imports) =>
         imports.MapPost("/{id:guid}/review", ReviewAsync);
 
-    private static async Task<IResult> ReviewAsync(Guid id, Decision decision, IImportPublisher store,
+    private static async Task<IResult> ReviewAsync(Guid id, ReviewRequest decision, IImportPublisher store,
         CancellationToken ct)
     {
         string? error = null;
-        var action = decision.Reject ? ImportDecision.Reject(id) : ImportDecision.Approve(id, decision.Rows, out error);
+        var action = decision.Reject ? ImportDecision.Reject(id)
+            : ImportDecision.Approve(id, decision.Rows?.Select(row => row?.ToDraft()!).ToArray(), out error);
         if (action is null)
         {
             return Results.BadRequest(error);

@@ -1,4 +1,5 @@
 using AIShiftImporter.OpenAI;
+using AIShiftImporter.Transport;
 using Microsoft.Extensions.Options;
 
 namespace AIShiftImporter.Routing;
@@ -7,8 +8,6 @@ namespace AIShiftImporter.Routing;
 internal static class SettingsEndpoints
 {
     internal static void MapSettings(this IEndpointRouteBuilder endpoints) =>
-        endpoints.MapGet("/api/settings", (IOptions<AgentOptions> options) => new
-        {
-            aiEnabled = options.Value.IsAvailable
-        });
+        endpoints.MapGet("/api/settings", (IOptions<AgentOptions> options) =>
+            new SettingsResponse(options.Value.IsAvailable));
 }

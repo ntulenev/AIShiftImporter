@@ -1,5 +1,5 @@
 using AIShiftImporter.Abstractions;
-using AIShiftImporter.Models;
+using AIShiftImporter.Transport;
 
 namespace AIShiftImporter.Routing;
 
@@ -16,6 +16,6 @@ internal static class UploadEndpoint
         }
 
         var id = await queue.EnqueueAsync(file, ct);
-        return Results.Accepted($"{ImportEndpoints.PATH}/{id}", new { id, status = Import.IN_PROGRESS });
+        return Results.Accepted($"{ImportEndpoints.PATH}/{id}", new ImportAcceptedResponse(id));
     }
 }
