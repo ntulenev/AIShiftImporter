@@ -364,6 +364,25 @@ public sealed class ImportFlowTests
         (await queries.GetAsync(id, ct))!.Stage.Should().Be(Stage.Imported);
     }
 
+    [PostgresFact]
+    public async Task ConcurrentDuplicateRequestsReturnOneReceiptAndConflictingPayloadIsRejectedAsync()
+    {
+        await using var host = new TestHost();
+        await host.InitializeSchemaAsync();
+        using var client = host.CreateClient();
+        client.DefaultRequestHeaders.Add("Idempotency-Key", "case-42");
+        var receipts = await Task.WhenAll(Enumerable.Range(0, 6).Select(_ => UploadAsync(client, "shifts.csv")));
+        receipts.Distinct().Should().ContainSingle();
+        using var form = new MultipartFormDataContent { { new StringContent("changed"), "file", "shifts.csv" } };
+        using var conflict = await client.PostAsync("/api/imports", form);
+        conflict.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        var pool = host.Services.GetRequiredService<IPostgresPool>();
+        await using var count = pool.CreateCommand("SELECT count(*) FROM imports");
+        (await count.ExecuteScalarAsync()).Should().Be(1L);
+        client.DefaultRequestHeaders.Remove("Idempotency-Key");
+        (await UploadAsync(client, "shifts.csv")).Should().NotBe(receipts[0]);
+    }
+
     private static async Task<int> CountShiftsAsync(HttpClient client)
     {
         var calendar = await client.GetFromJsonAsync<JsonElement>("/api/schedule?from=2026-12-07");

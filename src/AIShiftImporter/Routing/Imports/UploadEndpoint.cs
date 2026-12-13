@@ -1,5 +1,6 @@
 using AIShiftImporter.Abstractions;
 using AIShiftImporter.Transport;
+using AIShiftImporter.Models;
 
 namespace AIShiftImporter.Routing;
 
@@ -15,7 +16,25 @@ internal static class UploadEndpoint
             return Results.BadRequest(result.Error);
         }
 
-        var id = await queue.EnqueueAsync(file, ct);
+        IdempotencyKey? key = null;
+        if (request.Headers.TryGetValue(KEY_HEADER, out var values))
+        {
+            if (values.Count != 1 || !IdempotencyKey.IsValid(values[0]))
+            {
+                return Results.BadRequest("Supply one Idempotency-Key with 1 to 128 URL-safe characters.");
+            }
+
+            key = new(values[0]!);
+        }
+
+        var receipt = await queue.EnqueueAsync(file, key, ct);
+        if (receipt.Id is not { } id)
+        {
+            return Results.Conflict("Idempotency-Key already used for a different file.");
+        }
+
         return Results.Accepted($"{ImportEndpoints.PATH}/{id}", new ImportAcceptedResponse(id));
     }
+
+    private const string KEY_HEADER = "Idempotency-Key";
 }
