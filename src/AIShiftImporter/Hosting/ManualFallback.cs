@@ -7,9 +7,9 @@ namespace AIShiftImporter.Hosting;
 internal sealed class ManualFallback : IRosterAgent
 {
     /// <inheritdoc />
-    public Task<Proposal> ExtractAsync(Job job, List<Evidence> trace, CancellationToken ct)
+    public Task<Proposal> ExtractAsync(IProcessingAttempt job, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
-        return Task.FromResult(new Proposal(ImportMethod.Manual, [], "AI is disabled. Enter the shifts manually."));
+        return Task.FromResult(Proposal.Review(ImportMethod.Manual, "AI is disabled. Enter the shifts manually."));
     }
 }

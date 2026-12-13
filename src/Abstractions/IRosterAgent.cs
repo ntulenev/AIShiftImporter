@@ -7,7 +7,6 @@ public interface IRosterAgent
 {
     /// <summary>Reads evidence without modifying the schedule.</summary>
     /// <param name="job">Claimed partner report and attempt number.</param>
-    /// <param name="trace">Observable steps to append.</param>
     /// <param name="ct">Cancellation signal.</param>
-    Task<Proposal> ExtractAsync(Job job, List<Evidence> trace, CancellationToken ct);
+    Task<Proposal> ExtractAsync(IProcessingAttempt job, CancellationToken ct);
 }

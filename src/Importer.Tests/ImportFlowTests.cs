@@ -143,7 +143,7 @@ public sealed class ImportFlowTests
         var completed = await PollAsync(client, new Uri($"/api/imports/{id}", UriKind.Relative));
         Assert.Equal("ok", completed.GetProperty("status").GetString());
         var stale = new Job(id, 1, new("shifts.csv", [1]));
-        var decision = ImportDecision.Complete(stale, new(ImportMethod.Agent, [], "Stale result"), []);
+        var decision = stale.Complete(Proposal.Review(ImportMethod.Agent, "Stale result"));
         Assert.NotNull(await publisher.FinishAsync(decision, ct));
         Assert.Equal(Stage.Imported, (await queries.GetAsync(id, ct))!.Stage);
     }

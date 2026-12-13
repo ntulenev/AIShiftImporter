@@ -24,7 +24,7 @@ internal static class Endpoints
             await store.GetAsync(id, ct) is { } job ? Results.Ok(job) : Results.NotFound());
         imports.MapGet("/{id:guid}/source", async (Guid id, IImportQueries store, CancellationToken ct) =>
             await store.SourceAsync(id, ct) is { } file
-                ? Results.File(file.Content, MediaTypeNames.Application.Octet, file.Name)
+                ? Results.File(file.OpenRead(), MediaTypeNames.Application.Octet, file.Name)
                 : Results.NotFound());
         imports.MapPost("/{id:guid}/review", ReviewAsync);
         app.MapGet("/api/schedule", async (DateOnly from, IImportQueries store, CancellationToken ct) =>
@@ -81,7 +81,7 @@ internal static class Endpoints
 
         using var stream = new MemoryStream();
         await file.CopyToAsync(stream, ct);
-        var id = await store.EnqueueAsync(new(name, stream.ToArray()), ct);
+        var id = await store.EnqueueAsync(new(name, stream.GetBuffer().AsSpan(0, (int)stream.Length)), ct);
         return Results.Accepted($"{IMPORTS}/{id}", new { id, status = Import.IN_PROGRESS });
     }
 

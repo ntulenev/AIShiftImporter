@@ -42,7 +42,7 @@ public sealed class ImportPublisher : IImportPublisher
         }
 
         var ids = decision.RequestedEmployees;
-        Employee[] staff = ids.IsEmpty ? [] : await _directory.LockMatchesAsync(db, ids, ct);
+        var staff = ids.IsEmpty ? [] : await _directory.LockMatchesAsync(db, ids, ct);
         var change = ImportTransition.Plan(decision, stage, attempt, staff);
         if (change is null)
         {

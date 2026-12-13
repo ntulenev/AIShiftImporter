@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using AIShiftImporter.Models;
 
 namespace AIShiftImporter.Abstractions;
@@ -8,5 +9,5 @@ public interface IBillingReports
     /// <summary>Returns daily totals, including days without requests.</summary>
     /// <param name="period">Validated UTC reporting period.</param>
     /// <param name="ct">Request cancellation.</param>
-    Task<List<DailyUsage>> ReadAsync(BillingPeriod period, CancellationToken ct);
+    Task<ImmutableArray<DailyUsage>> ReadAsync(BillingPeriod period, CancellationToken ct);
 }
