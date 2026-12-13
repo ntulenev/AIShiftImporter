@@ -15,16 +15,23 @@ public sealed class ImportQueue : IImportInbox, IJobClaimer
     }
 
     /// <inheritdoc />
-    public async Task<Guid> EnqueueAsync(Upload file, CancellationToken ct)
+    public async Task<ImportReceipt> EnqueueAsync(Upload file, IdempotencyKey? key, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(file);
         var id = Guid.CreateVersion7();
-        await using var cmd = _pool.CreateCommand("INSERT INTO imports(id,name,content) VALUES ($1,$2,$3)");
+        const string SQL = """
+            INSERT INTO imports(id,name,content,request_key,content_hash)
+            VALUES ($1,$2,$3,$4,sha256($3))
+            ON CONFLICT(request_key) DO UPDATE SET request_key=excluded.request_key
+            WHERE imports.content_hash=excluded.content_hash AND imports.name=excluded.name
+            RETURNING id
+            """;
+        await using var cmd = _pool.CreateCommand(SQL);
         cmd.Parameters.AddWithValue(id);
         cmd.Parameters.AddWithValue(file.Name);
         cmd.Parameters.AddWithValue(file.Content.ToArray());
-        await cmd.ExecuteNonQueryAsync(ct);
-        return id;
+        cmd.Parameters.AddWithValue(NpgsqlTypes.NpgsqlDbType.Text, (object?)key?.Value ?? DBNull.Value);
+        return new(await cmd.ExecuteScalarAsync(ct) as Guid?);
     }
 
     /// <inheritdoc />
