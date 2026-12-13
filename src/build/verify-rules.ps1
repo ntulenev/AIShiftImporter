@@ -188,6 +188,39 @@ internal sealed class Binding
 '@
     Invoke-Probe $false @('SAG004', 'SAG007')
 
+    Set-Content -LiteralPath $source -Value @'
+using Microsoft.Extensions.DependencyInjection;
+
+/// <summary>Exercises registrations and resolutions with and without keys.</summary>
+internal sealed class Services
+{
+    internal void Register(IServiceCollection services, IServiceProvider provider)
+    {
+        services.AddScoped<Services>();
+        _ = provider.GetRequiredService<MemoryStream>();
+        _ = provider.GetRequiredKeyedService<StringReader>("read");
+        _ = provider.GetService(typeof(StreamReader));
+    }
+}
+'@
+    Invoke-Probe $false @('SAG009', "instead of 'Services'", "instead of 'MemoryStream'", "instead of 'StringReader'",
+        "instead of 'StreamReader'")
+    Invoke-Probe $true @('SAG009')
+    Set-Content -LiteralPath $source -Value @'
+using Microsoft.Extensions.DependencyInjection;
+
+/// <summary>Registers a concrete implementation behind an interface.</summary>
+internal sealed class Services
+{
+    internal void Register(IServiceCollection services, IServiceProvider provider)
+    {
+        services.AddScoped<IDisposable, MemoryStream>();
+        _ = provider.GetRequiredService<IDisposable>();
+    }
+}
+'@
+    Invoke-Probe $false @()
+
     # End on a positive control so callers also receive a successful native exit code.
     Set-Content -LiteralPath $source -Value @'
 /// <summary>Checks an inherited contract and a named comparison limit.</summary>

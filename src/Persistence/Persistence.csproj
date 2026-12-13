@@ -3,6 +3,7 @@
   <ItemGroup>
     <ProjectReference Include="../Models/Models.csproj" />
     <ProjectReference Include="../Abstractions/Abstractions.csproj" />
+    <PackageReference Include="Microsoft.Extensions.Options" />
     <PackageReference Include="Npgsql" />
   </ItemGroup>
 </Project>

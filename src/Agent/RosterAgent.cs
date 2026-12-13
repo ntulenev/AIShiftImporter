@@ -11,11 +11,11 @@ namespace AIShiftImporter.Agent;
 public sealed class RosterAgent : IRosterAgent
 {
     /// <summary>Uses the shared HTTP transport and a restricted directory reader.</summary>
-    /// <param name="http">OpenAI HTTP transport.</param>
+    /// <param name="http">HTTP client factory.</param>
     /// <param name="options">Validated model and request budget.</param>
     /// <param name="directory">Read-only staff lookup.</param>
     /// <param name="ledger">Usage accounting independent of publication.</param>
-    public RosterAgent(HttpClient http, IOptions<AgentOptions> options, IEmployeeDirectory directory,
+    public RosterAgent(IHttpClientFactory http, IOptions<AgentOptions> options, IEmployeeDirectory directory,
         ITokenLedger ledger)
     {
         ArgumentNullException.ThrowIfNull(http);
@@ -162,7 +162,8 @@ public sealed class RosterAgent : IRosterAgent
         using var request = new HttpRequestMessage(HttpMethod.Post, _endpoint);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _options.ApiKey);
         request.Content = JsonContent.Create(payload);
-        using var response = await _http.SendAsync(request, ct);
+        using var client = _http.CreateClient();
+        using var response = await client.SendAsync(request, ct);
         response.EnsureSuccessStatusCode();
         return await response.Content.ReadFromJsonAsync<JsonElement>(ct);
     }
@@ -185,6 +186,6 @@ public sealed class RosterAgent : IRosterAgent
     private static readonly TimeSpan _writeTimeout = TimeSpan.FromSeconds(10);
     private readonly ITokenLedger _ledger;
     private readonly AgentOptions _options;
-    private readonly HttpClient _http;
+    private readonly IHttpClientFactory _http;
     private readonly IEmployeeDirectory _directory;
 }

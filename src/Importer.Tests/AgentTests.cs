@@ -12,7 +12,7 @@ public sealed class AgentTests
     [Fact]
     public async Task CancelledCsvNeverStartsParsingAsync()
     {
-        using var http = new HttpClient(new Script([]));
+        using var http = new Script([]);
         var agent = new RosterAgent(http, Options.Create(new AgentOptions()), new DirectoryStub(), new Ledger());
         var bytes = "employee_id,shift_date,start_time,end_time\nE104,2026-12-05,20:00,08:00"u8.ToArray();
         var job = new Job(Guid.NewGuid(), 1, new("shifts.csv", bytes));
@@ -63,11 +63,10 @@ public sealed class AgentTests
     [Fact]
     public async Task EmployeeNamesStayInTheLocalTraceAsync()
     {
-        var script = new Script([
+        using var http = new Script([
             ("lookup_employees", new { ids = new[] { "E104", "E104", "E999" } }),
             ("submit_roster", new { issue = "Unknown number", evidence = "Note", rows = Array.Empty<Draft>() })
         ]);
-        using var http = new HttpClient(script);
         var agent = new RosterAgent(http, Options.Create(new AgentOptions { ApiKey = "test" }),
             new DirectoryStub(), new Ledger());
         var job = new Job(Guid.NewGuid(), 1, new("note.txt", "E104 and E999"u8.ToArray()));
@@ -77,7 +76,7 @@ public sealed class AgentTests
 
         Assert.Contains("E999", result.Issue);
         Assert.Contains(trace, step => step.Action == "lookup_employees" && step.Detail.Contains("E104 — Name"));
-        var output = JsonSerializer.Deserialize<JsonElement>(script.LastToolResult!);
+        var output = JsonSerializer.Deserialize<JsonElement>(http.LastToolResult!);
         Assert.Equal(2, output.EnumerateObject().Count());
         Assert.Equal("E104", Assert.Single(output.GetProperty("found").EnumerateArray()).GetString());
         Assert.Equal("E999", Assert.Single(output.GetProperty("missing").EnumerateArray()).GetString());
@@ -103,7 +102,7 @@ public sealed class AgentTests
     [Fact]
     public async Task BrokenCsvDoesNotOfferAPartialScheduleAsync()
     {
-        using var http = new HttpClient(new Script([]));
+        using var http = new Script([]);
         var agent = new RosterAgent(http, Options.Create(new AgentOptions()), new DirectoryStub(), new Ledger());
         var bytes = "employee_id,shift_date,start_time,end_time\nE104,2026-12-05,20:00,08:00\n\nE207,?"u8.ToArray();
         var result = await new RosterReader(agent).ReadAsync(
@@ -137,10 +136,10 @@ public sealed class AgentTests
     [Fact]
     public async Task ChargesEveryCallWhenTheAgentRequestsManualReviewAsync()
     {
-        using var http = new HttpClient(new Script([
+        using var http = new Script([
             ("lookup_employees", new { ids = new[] { "E104" } }),
             ("submit_roster", new { issue = "Unclear time", evidence = "Note", rows = Array.Empty<Draft>() })
-        ]));
+        ]);
         var ledger = new Ledger();
         var agent = new RosterAgent(http, Options.Create(new AgentOptions { ApiKey = "test" }),
             new DirectoryStub(), ledger);
@@ -155,7 +154,7 @@ public sealed class AgentTests
     private static async Task<Proposal> RunAsync(string name, List<Evidence> trace,
         params (string Name, object Args)[] calls)
     {
-        using var http = new HttpClient(new Script(calls));
+        using var http = new Script(calls);
         var agent = new RosterAgent(http, Options.Create(new AgentOptions { MaxTurns = calls.Length, ApiKey = "test" }),
             new DirectoryStub(), new Ledger());
         var bytes = await File.ReadAllBytesAsync(Path.Combine(AppContext.BaseDirectory, name));

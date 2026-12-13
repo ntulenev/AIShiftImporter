@@ -3,7 +3,6 @@ using AIShiftImporter.Agent;
 using AIShiftImporter.Logic;
 using AIShiftImporter.Persistence;
 using Microsoft.Extensions.Options;
-using Npgsql;
 
 namespace AIShiftImporter.Hosting;
 
@@ -19,12 +18,15 @@ internal static class Composition
         services.AddOptions<DatabaseOptions>().BindConfiguration(DATABASE)
             .Validate(o => !string.IsNullOrWhiteSpace(o.ConnectionString), "Configure Database connection.")
             .ValidateOnStart();
-        services.AddSingleton(sp =>
-            NpgsqlDataSource.Create(sp.GetRequiredService<IOptions<DatabaseOptions>>().Value.ConnectionString));
-        services.AddSingleton<ImportStore>();
-        services.AddSingleton<TokenLedger>();
-        services.AddSingleton<ITokenLedger>(sp => sp.GetRequiredService<TokenLedger>());
-        services.AddSingleton<IEmployeeDirectory>(sp => sp.GetRequiredService<ImportStore>());
+        services.AddSingleton<IPostgresPool, PostgresPool>();
+        services.AddSingleton<IDatabaseInitializer, ImportStore>();
+        services.AddSingleton<IImportQueue, ImportStore>();
+        services.AddSingleton<IImportQueries, ImportStore>();
+        services.AddSingleton<IImportPublisher, ImportPublisher>();
+        services.AddSingleton<IEmployeeDirectory, PostgresDirectory>();
+        services.AddSingleton<IPostgresDirectory, PostgresDirectory>();
+        services.AddSingleton<ITokenLedger, TokenLedger>();
+        services.AddSingleton<IBillingReports, TokenLedger>();
         var settings = builder.Configuration.GetSection(AGENT);
         var key = builder.Configuration[API_KEY];
         services.AddOptions<AgentOptions>().Bind(settings)
@@ -32,14 +34,15 @@ internal static class Composition
             .Validate(o => !o.Enabled || !string.IsNullOrWhiteSpace(o.Model) && o.MaxTurns is >= 1 and <= MAX_TURNS,
                 $"Configure Agent model and a turn limit between 1 and {MAX_TURNS}.")
             .ValidateOnStart();
-        services.AddHttpClient<RosterAgent>();
+        services.AddHttpClient();
+        services.AddKeyedScoped<IRosterAgent, RosterAgent>(AGENT);
         services.AddScoped<IRosterAgent>(sp =>
         {
             var options = sp.GetRequiredService<IOptions<AgentOptions>>().Value;
-            return options.IsAvailable ? sp.GetRequiredService<RosterAgent>() : new ManualFallback();
+            return options.IsAvailable ? sp.GetRequiredKeyedService<IRosterAgent>(AGENT) : new ManualFallback();
         });
-        services.AddScoped<RosterReader>();
-        services.AddSingleton(TimeProvider.System);
+        services.AddScoped<IRosterReader, RosterReader>();
+        services.AddSingleton<IWorkerClock, WorkerClock>();
         services.AddHostedService<ImportWorker>();
     }
 

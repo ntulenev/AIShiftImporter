@@ -1,15 +1,14 @@
 using AIShiftImporter.Abstractions;
 using AIShiftImporter.Models;
-using Npgsql;
 
 namespace AIShiftImporter.Persistence;
 
 /// <summary>Stores one usage event per step and aggregates in UTC regardless of session timezone.</summary>
-public sealed class TokenLedger : ITokenLedger
+public sealed class TokenLedger : ITokenLedger, IBillingReports
 {
     /// <summary>Uses the shared application pool.</summary>
     /// <param name="pool">PostgreSQL connection pool.</param>
-    public TokenLedger(NpgsqlDataSource pool)
+    public TokenLedger(IPostgresPool pool)
     {
         ArgumentNullException.ThrowIfNull(pool);
         _pool = pool;
@@ -34,17 +33,7 @@ public sealed class TokenLedger : ITokenLedger
         await cmd.ExecuteNonQueryAsync(ct);
     }
 
-    /// <summary>Validates an inclusive range before reading daily totals.</summary>
-    /// <param name="from">First UTC date.</param>
-    /// <param name="to">Last UTC date.</param>
-    /// <param name="ct">Request cancellation.</param>
-    public Task<List<DailyUsage>> ReadAsync(DateOnly from, DateOnly to, CancellationToken ct) =>
-        ReadAsync(BillingPeriod.Create(from, to) ?? throw new ArgumentOutOfRangeException(nameof(to),
-            $"Select a period of 1 to {BillingPeriod.MAX_DAYS} days."), ct);
-
-    /// <summary>Returns daily totals, including days without requests.</summary>
-    /// <param name="period">Validated UTC reporting period.</param>
-    /// <param name="ct">Request cancellation.</param>
+    /// <inheritdoc />
     public async Task<List<DailyUsage>> ReadAsync(BillingPeriod period, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(period);
@@ -83,5 +72,5 @@ public sealed class TokenLedger : ITokenLedger
     private const int OUTPUT = 4;
     private const int TOTAL = 5;
     private const int MISSING = 6;
-    private readonly NpgsqlDataSource _pool;
+    private readonly IPostgresPool _pool;
 }

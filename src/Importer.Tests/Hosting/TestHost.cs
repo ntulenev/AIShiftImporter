@@ -1,7 +1,7 @@
+using AIShiftImporter.Persistence;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using Npgsql;
 
 namespace Importer.Tests.Hosting;
@@ -12,10 +12,7 @@ internal sealed class TestHost : WebApplicationFactory<Program>
     {
         builder.UseSetting("Agent:Enabled", "false");
         builder.ConfigureServices(services =>
-        {
-            services.RemoveAll<NpgsqlDataSource>();
-            services.AddSingleton(_ => NpgsqlDataSource.Create(CONNECTION + ";Search Path=" + Schema));
-        });
+            services.PostConfigure<DatabaseOptions>(o => o.ConnectionString = CONNECTION + ";Search Path=" + Schema));
     }
 
     internal async Task InitializeSchemaAsync()

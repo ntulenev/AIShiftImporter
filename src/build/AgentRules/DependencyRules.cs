@@ -14,6 +14,40 @@ internal static class DependencyRules
         start.RegisterSyntaxNodeAction(CheckAccess, SyntaxKind.IdentifierName, SyntaxKind.GenericName);
         start.RegisterSyntaxNodeAction(CheckLogger, SyntaxKind.Parameter);
         start.RegisterOperationAction(ctx => CheckConstruction(ctx, tests), OperationKind.ObjectCreation);
+        start.RegisterOperationAction(CheckService, OperationKind.Invocation);
+    }
+
+    private static void CheckService(OperationAnalysisContext context)
+    {
+        var call = (IInvocationOperation)context.Operation;
+        var method = call.TargetMethod;
+        if (method.Name is not ("AddScoped" or "AddTransient" or "AddSingleton" or "AddKeyedScoped"
+            or "AddKeyedTransient" or "AddKeyedSingleton" or "TryAddScoped" or "TryAddSingleton" or "TryAddTransient"
+            or "GetService" or "GetServices" or "GetRequiredService" or "GetKeyedService" or "GetKeyedServices"
+            or "GetRequiredKeyedService" or "AddHttpClient"))
+        {
+            return;
+        }
+
+        if (method.ContainingNamespace.ToDisplayString() is not ("Microsoft.Extensions.DependencyInjection"
+            or "Microsoft.Extensions.DependencyInjection.Extensions")
+            && method.ContainingType.ToDisplayString() != "System.IServiceProvider")
+        {
+            return;
+        }
+
+        var service = method.TypeArguments.FirstOrDefault();
+        if (service is null && call.Arguments.FirstOrDefault(a => a.Parameter?.Name == "serviceType")?.Value
+            is ITypeOfOperation type)
+        {
+            service = type.TypeOperand;
+        }
+
+        if (service is { TypeKind: TypeKind.Class or TypeKind.Struct })
+        {
+            context.ReportDiagnostic(Diagnostic.Create(AgentRulesAnalyzer.InterfaceService,
+                call.Syntax.GetLocation(), service.Name));
+        }
     }
 
     private static void CheckConstruction(OperationAnalysisContext context, bool tests)

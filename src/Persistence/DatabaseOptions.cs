@@ -1,8 +1,8 @@
-namespace AIShiftImporter.Hosting;
+namespace AIShiftImporter.Persistence;
 
 /// <summary>Connection settings bound once at startup.</summary>
-internal sealed class DatabaseOptions
+public sealed class DatabaseOptions
 {
     /// <summary>Gets the PostgreSQL data source settings.</summary>
-    public string ConnectionString { get; init; } = string.Empty;
+    public string ConnectionString { get; set; } = string.Empty;
 }

@@ -1,7 +1,6 @@
 using System.Text;
-using AIShiftImporter.Logic;
+using AIShiftImporter.Abstractions;
 using AIShiftImporter.Models;
-using AIShiftImporter.Persistence;
 
 namespace AIShiftImporter.Hosting;
 
@@ -9,21 +8,24 @@ namespace AIShiftImporter.Hosting;
 internal sealed class ImportWorker : BackgroundService
 {
     /// <summary>Creates a worker with a bounded per-file execution time.</summary>
-    /// <param name="store">Durable queue and publisher.</param>
+    /// <param name="queue">Durable lease queue.</param>
+    /// <param name="publisher">Atomic publication and review transitions.</param>
     /// <param name="scopes">Creates a reader and its HTTP client for each attempt.</param>
     /// <param name="clock">Clock for idle polling and processing deadlines.</param>
     /// <param name="logger">Host diagnostic log.</param>
-    public ImportWorker(ImportStore store, IServiceScopeFactory scopes, TimeProvider clock,
-        ILogger<ImportWorker> logger)
+    public ImportWorker(IImportQueue queue, IImportPublisher publisher, IServiceScopeFactory scopes,
+        IWorkerClock clock, ILogger<ImportWorker> logger)
     {
         ArgumentNullException.ThrowIfNull(logger);
-        ArgumentNullException.ThrowIfNull(store);
+        ArgumentNullException.ThrowIfNull(queue);
+        ArgumentNullException.ThrowIfNull(publisher);
         ArgumentNullException.ThrowIfNull(scopes);
         ArgumentNullException.ThrowIfNull(clock);
         _logger = logger;
         _scopes = scopes;
         _clock = clock;
-        _store = store;
+        _queue = queue;
+        _publisher = publisher;
     }
 
     /// <inheritdoc />
@@ -33,7 +35,7 @@ internal sealed class ImportWorker : BackgroundService
         {
             try
             {
-                if (await _store.ClaimAsync(stoppingToken) is { } job)
+                if (await _queue.ClaimAsync(stoppingToken) is { } job)
                 {
                     await ProcessAsync(job, stoppingToken);
                     continue;
@@ -44,13 +46,13 @@ internal sealed class ImportWorker : BackgroundService
                 _logger.LogError(ex, "Queue access failed");
             }
 
-            await Task.Delay(_pollInterval, _clock, stoppingToken);
+            await _clock.WaitForPollAsync(stoppingToken);
         }
     }
 
     private async Task ProcessAsync(Job job, CancellationToken ct)
     {
-        using var timeout = new CancellationTokenSource(_deadline, _clock);
+        using var timeout = _clock.StartTimeout();
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct, timeout.Token);
         List<Evidence> trace = [new("Upload received", $"{job.File.Content.Length} bytes · attempt {job.Attempt}")];
         Proposal result;
@@ -59,7 +61,8 @@ internal sealed class ImportWorker : BackgroundService
             await using var scope = _scopes.CreateAsyncScope();
             result = job.Attempt > MAX_ATTEMPTS
                 ? Proposal.Failure(ImportMethod.Worker, "Too many interrupted attempts.")
-                : await scope.ServiceProvider.GetRequiredService<RosterReader>().ReadAsync(job, trace, deadline.Token);
+                : await scope.ServiceProvider.GetRequiredService<IRosterReader>()
+                    .ReadAsync(job, trace, deadline.Token);
         }
         catch (Exception ex) when (ex is InvalidDataException or DecoderFallbackException)
         {
@@ -72,14 +75,13 @@ internal sealed class ImportWorker : BackgroundService
                 ? "Processing timed out." : "Processing or model request failed.");
         }
 
-        await _store.FinishAsync(ImportDecision.Complete(job, result, trace), ct);
+        await _publisher.FinishAsync(ImportDecision.Complete(job, result, trace), ct);
     }
 
     private const int MAX_ATTEMPTS = 3;
-    private static readonly TimeSpan _deadline = TimeSpan.FromMinutes(3);
-    private static readonly TimeSpan _pollInterval = TimeSpan.FromSeconds(1);
-    private readonly ImportStore _store;
+    private readonly IImportQueue _queue;
+    private readonly IImportPublisher _publisher;
     private readonly IServiceScopeFactory _scopes;
-    private readonly TimeProvider _clock;
+    private readonly IWorkerClock _clock;
     private readonly ILogger<ImportWorker> _logger;
 }

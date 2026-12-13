@@ -105,7 +105,7 @@ Both readers produce draft shifts. The service publishes the whole file only whe
 
 [ImportWorker](src/AIShiftImporter/Hosting/ImportWorker.cs) claims one job with `FOR UPDATE SKIP LOCKED`. A claim lasts four minutes. Parsing has a three-minute deadline. After a restart another worker can reclaim an expired lease. An attempt number prevents an older worker from overwriting the result. Three interrupted attempts exhaust the retry budget. A provider error normally ends the job immediately.
 
-[Publication](src/Persistence/Publication.cs) locks the import row, verifies every employee against PostgreSQL and checks for overlapping shifts. A short table lock serializes the final overlap check and insert. The database transaction commits the whole batch and status together. Model calls happen outside that transaction.
+[Publication](src/Persistence/ImportPublisher.cs) locks the import row, verifies every employee against PostgreSQL and checks for overlapping shifts. A short table lock serializes the final overlap check and insert. The database transaction commits the whole batch and status together. Model calls happen outside that transaction.
 
 </details>
 
@@ -229,7 +229,9 @@ $env:RUN_POSTGRES_TESTS = '1'
 dotnet test src/AIShiftImporter.slnx
 ```
 
-Unit tests use scripted model responses. Integration tests start the ASP.NET Core application with AI disabled and isolate each run in a temporary PostgreSQL schema. They cover HTTP polling, competing approvals, stale workers, overlap prevention and UTC billing. The [build rules](src/build/AgentRules) check XML documentation, configuration access, logging dependencies, named limits, member order and the one-type-per-file rule.
+Unit tests use scripted model responses. Integration tests start the ASP.NET Core application with AI disabled and isolate each run in a temporary PostgreSQL schema. They cover HTTP polling, competing approvals, stale workers, overlap prevention and UTC billing.
+
+The [build rules](src/build/AgentRules) check XML documentation, configuration access, logging dependencies, named limits and member order. `SAG008` enforces one type declaration per handwritten file. `SAG009` flags concrete service registrations and lookups. The [DI tests](src/Importer.Tests/DependencyTests.cs) check constructor dependencies and service lifetimes with both agent settings.
 
 The client tests use Node.js 24 with no additional packages. They check failed previews, cancelled decisions and late responses after the operator switches to another import.
 
@@ -238,8 +240,8 @@ The client tests use Node.js 24 with no additional packages. They check failed p
 | Location | Responsibility |
 | --- | --- |
 | [AIShiftImporter](src/AIShiftImporter) | Minimal API, DI, hosted worker and browser modules |
-| [Models](src/Models) | Import states, roster validation and usage records |
-| [Abstractions](src/Abstractions) | Document reader, staff lookup and usage contracts |
+| [Models](src/Models) | Import decisions, roster validation and usage records |
+| [Abstractions](src/Abstractions) | Queue, reader, agent, directory, publication, queries and billing contracts |
 | [Logic](src/Logic) | Reader selection and standard CSV parsing |
 | [Agent](src/Agent) | Workbook access, OpenAI transport and tool loop |
 | [Persistence](src/Persistence) | PostgreSQL queue, migrations, publication and billing |
