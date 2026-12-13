@@ -16,6 +16,35 @@ namespace Importer.Tests;
 public sealed class ImportFlowTests
 {
     [PostgresFact]
+    public async Task PublicationContextCannotEscapeOrCommitAfterCancellationAsync()
+    {
+        await using var host = new TestHost();
+        await host.InitializeSchemaAsync();
+        using var client = host.CreateClient();
+        var transactions = host.Services.GetRequiredService<IPublicationTransactions>();
+        using var cancellation = new CancellationTokenSource();
+        IPublicationCommands? captured = null;
+
+        var operation = () => transactions.ExecuteAsync(async context =>
+        {
+            captured = context;
+            await using var write = context.CreateCommand();
+            write.CommandText = "INSERT INTO imports(id, name, content, stage) "
+                + "VALUES (gen_random_uuid(),'cancel.txt','test','Pending')";
+            await write.ExecuteNonQueryAsync(cancellation.Token);
+            cancellation.Cancel();
+            return PublicationResult.Committed;
+        }, cancellation.Token);
+
+        await operation.Should().ThrowAsync<OperationCanceledException>();
+        var pool = host.Services.GetRequiredService<IPostgresPool>();
+        await using var check = pool.CreateCommand("SELECT count(*) FROM imports");
+        (await check.ExecuteScalarAsync()).Should().Be(0L);
+        captured.Should().NotBeNull();
+        FluentActions.Invoking(() => captured!.CreateCommand()).Should().Throw<InvalidOperationException>();
+    }
+
+    [PostgresFact]
     public async Task ConcurrentManualAndWorkerPublicationsRespectEmployeeOverlapAsync()
     {
         await using var host = new TestHost();

@@ -1,5 +1,4 @@
 using AIShiftImporter.Models;
-using Npgsql;
 
 namespace AIShiftImporter.Persistence;
 
@@ -7,7 +6,7 @@ namespace AIShiftImporter.Persistence;
 public sealed class ImportChanges : IImportChanges
 {
     /// <inheritdoc />
-    public async Task<LockedImport?> LockAsync(NpgsqlConnection db, Guid id, CancellationToken ct)
+    public async Task<LockedImport?> LockAsync(IPublicationCommands db, Guid id, CancellationToken ct)
     {
         await using var cmd = db.CreateCommand();
         cmd.CommandText = "SELECT stage, attempt FROM imports WHERE id=$1 FOR UPDATE";
@@ -17,7 +16,7 @@ public sealed class ImportChanges : IImportChanges
     }
 
     /// <inheritdoc />
-    public async Task SaveAsync(NpgsqlConnection db, Guid id, ImportTransition change, CancellationToken ct)
+    public async Task SaveAsync(IPublicationCommands db, Guid id, ImportTransition change, CancellationToken ct)
     {
         await using var cmd = db.CreateCommand();
         cmd.CommandText = """

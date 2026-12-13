@@ -7,29 +7,33 @@ namespace AIShiftImporter.Persistence;
 public sealed class ImportPublisher : IImportPublisher
 {
     /// <summary>Uses the same connection for the entire publication decision.</summary>
-    /// <param name="pool">PostgreSQL connection pool.</param>
+    /// <param name="transactions">Publication transaction boundary.</param>
     /// <param name="imports">Row locks and import updates.</param>
     /// <param name="directory">Directory entries verified under the publication lock.</param>
     /// <param name="schedule">Calendar overlap check and batch insertion.</param>
-    public ImportPublisher(IPostgresPool pool, IImportChanges imports, IPublicationDirectory directory,
+    public ImportPublisher(IPublicationTransactions transactions, IImportChanges imports, IPublicationDirectory directory,
         IScheduleWriter schedule)
     {
-        ArgumentNullException.ThrowIfNull(pool);
+        ArgumentNullException.ThrowIfNull(transactions);
         ArgumentNullException.ThrowIfNull(imports);
         ArgumentNullException.ThrowIfNull(directory);
         ArgumentNullException.ThrowIfNull(schedule);
-        _pool = pool;
+        _transactions = transactions;
         _imports = imports;
         _directory = directory;
         _schedule = schedule;
     }
 
     /// <inheritdoc />
-    public async Task<PublicationResult> FinishAsync(ImportDecision decision, CancellationToken ct)
+    public Task<PublicationResult> FinishAsync(ImportDecision decision, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(decision);
-        await using var db = await _pool.OpenConnectionAsync(ct);
-        await using var tx = await db.BeginTransactionAsync(ct);
+        return _transactions.ExecuteAsync(db => PublishAsync(db, decision, ct), ct);
+    }
+
+    private async Task<PublicationResult> PublishAsync(IPublicationCommands db, ImportDecision decision,
+        CancellationToken ct)
+    {
         var current = await _imports.LockAsync(db, decision.Id, ct);
         if (current is null)
         {
@@ -54,17 +58,16 @@ public sealed class ImportPublisher : IImportPublisher
             }
         }
 
-        if (change.IsConflict)
+        if (change.IsConflict && change.Issue is { } issue)
         {
-            return PublicationResult.Conflict(change.Issue!);
+            return PublicationResult.Conflict(issue);
         }
 
         await _imports.SaveAsync(db, decision.Id, change, ct);
-        await tx.CommitAsync(ct);
         return PublicationResult.Committed;
     }
 
-    private readonly IPostgresPool _pool;
+    private readonly IPublicationTransactions _transactions;
     private readonly IImportChanges _imports;
     private readonly IPublicationDirectory _directory;
     private readonly IScheduleWriter _schedule;

@@ -22,25 +22,25 @@ public sealed class PostgresDirectory : ICalendarDirectory, IPublicationDirector
     {
         ArgumentNullException.ThrowIfNull(ids);
         await using var db = await _pool.OpenConnectionAsync(ct);
-        return await ReadEmployeesAsync(db, ids, ct);
+        return await ReadEmployeesAsync(db.CreateCommand(), ids, ct);
     }
 
     /// <inheritdoc />
     public Task<ImmutableArray<Employee>> AllAsync(NpgsqlConnection db, CancellationToken ct) =>
-        ReadEmployeesAsync(db, null, ct);
+        ReadEmployeesAsync(db.CreateCommand(), null, ct);
 
     /// <inheritdoc />
-    public Task<ImmutableArray<Employee>> LockMatchesAsync(NpgsqlConnection db, IReadOnlyCollection<EmployeeNumber> ids,
-        CancellationToken ct)
+    public Task<ImmutableArray<Employee>> LockMatchesAsync(IPublicationCommands db,
+        IReadOnlyCollection<EmployeeNumber> ids, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(ids);
-        return ReadEmployeesAsync(db, ids, ct);
+        return ReadEmployeesAsync(db.CreateCommand(), ids, ct);
     }
 
-    private static async Task<ImmutableArray<Employee>> ReadEmployeesAsync(NpgsqlConnection db,
+    private static async Task<ImmutableArray<Employee>> ReadEmployeesAsync(NpgsqlCommand command,
         IReadOnlyCollection<EmployeeNumber>? ids, CancellationToken ct)
     {
-        await using var cmd = db.CreateCommand();
+        await using var cmd = command;
         cmd.CommandText = ids is null
             ? "SELECT id,name,team FROM employees ORDER BY id"
             : "SELECT id,name,team FROM employees WHERE id=ANY($1) ORDER BY id FOR SHARE";

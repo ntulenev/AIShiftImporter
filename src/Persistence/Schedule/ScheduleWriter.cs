@@ -1,5 +1,4 @@
 using AIShiftImporter.Models;
-using Npgsql;
 
 namespace AIShiftImporter.Persistence;
 
@@ -7,7 +6,7 @@ namespace AIShiftImporter.Persistence;
 public sealed class ScheduleWriter : IScheduleWriter
 {
     /// <inheritdoc />
-    public async Task<ScheduleWriteResult> InsertAsync(NpgsqlConnection db, Roster roster, CancellationToken ct)
+    public async Task<ScheduleWriteResult> InsertAsync(IPublicationCommands db, Roster roster, CancellationToken ct)
     {
         // Serialize only the overlap check and insert, never agent calls.
         await using var command = db.CreateCommand();

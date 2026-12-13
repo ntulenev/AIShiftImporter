@@ -69,7 +69,7 @@ public sealed class ImportTransitionTests
         change.Method.Should().Be(ImportMethod.Manual);
         change.Rows!.Value[0].Should().Be(_row);
         change.Count.Should().Be(2);
-        change.Count.Should().Be(2);
+        change.Directory.Should().Be(new DirectoryCheck(1, 1));
     }
 
     [Fact]
