@@ -3,6 +3,7 @@ using AIShiftImporter.Agent;
 using AIShiftImporter.Logic;
 using AIShiftImporter.OpenAI;
 using AIShiftImporter.Persistence;
+using AIShiftImporter.Routing;
 using Microsoft.Extensions.Options;
 
 namespace AIShiftImporter.Hosting;
@@ -14,6 +15,7 @@ internal static class Composition
     {
         var services = builder.Services;
         services.AddProblemDetails();
+        services.AddSingleton<IUploadReader, MultipartUploadReader>();
         services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(
             new System.Text.Json.Serialization.JsonStringEnumConverter<Models.Stage>()));
         services.AddOptions<DatabaseOptions>().BindConfiguration(DATABASE)

@@ -271,7 +271,7 @@ Use `npm run test:e2e` to run just the browser suite. It covers CSV uploads, aut
 
 | Location | Responsibility |
 | --- | --- |
-| [AIShiftImporter](src/AIShiftImporter) | Minimal API, DI, hosted worker and browser modules |
+| [AIShiftImporter](src/AIShiftImporter) | [HTTP routes](src/AIShiftImporter/Routing) for imports, review, schedule, billing and settings, multipart validation, DI, hosted worker and browser modules |
 | [Models](src/Models) | Import decisions, roster validation and usage records |
 | [Abstractions](src/Abstractions) | Queue, reader, agent, directory, publication, queries and billing contracts |
 | [Logic](src/Logic) | Reader selection, CSV parsing and bounded document access |
