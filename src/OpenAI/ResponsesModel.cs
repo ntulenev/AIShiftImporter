@@ -35,7 +35,8 @@ public sealed class ResponsesModel : IRosterModel
         ArgumentNullException.ThrowIfNull(file);
         var part = new
         {
-            type = "input_image", image_url = $"data:{mediaType};base64,{Convert.ToBase64String(file.Content)}"
+            type = "input_image",
+            image_url = $"data:{mediaType};base64,{Convert.ToBase64String(file.Content)}"
         };
         return new ResponsesSession(_http, _options, _decoder, part, workbook: false);
     }
