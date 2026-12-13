@@ -7,6 +7,7 @@
     <ProjectReference Include="../Transport/Transport.csproj" />
     <ProjectReference Include="../AIShiftImporter/AIShiftImporter.csproj" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <ProjectReference Include="../Documents/Documents.csproj" />
     <ProjectReference Include="../Logic/Logic.csproj" />
     <ProjectReference Include="../Persistence/Persistence.csproj" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />

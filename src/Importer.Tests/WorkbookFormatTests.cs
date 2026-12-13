@@ -2,7 +2,7 @@ using System.Globalization;
 using System.IO.Compression;
 using System.Text;
 using System.Xml.Linq;
-using AIShiftImporter.Logic;
+using AIShiftImporter.Documents;
 using AIShiftImporter.Models;
 using FluentAssertions;
 using Xunit;

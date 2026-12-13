@@ -7,7 +7,7 @@ using AIShiftImporter.Models;
 using ExcelDataReader;
 using ExcelDataReader.Exceptions;
 
-namespace AIShiftImporter.Logic;
+namespace AIShiftImporter.Documents;
 
 /// <summary>Reads all worksheets within the expanded size, sheet count and character limits.</summary>
 public sealed class WorkbookFormat : IDocumentFormat

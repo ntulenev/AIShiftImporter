@@ -1,4 +1,5 @@
 using AIShiftImporter.Abstractions;
+using AIShiftImporter.Documents;
 using AIShiftImporter.Logic;
 using AIShiftImporter.Models;
 using FluentAssertions;

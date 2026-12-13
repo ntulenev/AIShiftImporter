@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../Models/Models.csproj" />
+    <ProjectReference Include="../Abstractions/Abstractions.csproj" />
+    <PackageReference Include="ExcelDataReader" />
+  </ItemGroup>
+</Project>

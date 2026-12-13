@@ -2,7 +2,7 @@ using System.Text;
 using AIShiftImporter.Abstractions;
 using AIShiftImporter.Models;
 
-namespace AIShiftImporter.Logic;
+namespace AIShiftImporter.Documents;
 
 /// <summary>Reads complete UTF-8 notes and nonstandard CSV schedules.</summary>
 public sealed class TextFormat : IDocumentFormat
@@ -18,7 +18,16 @@ public sealed class TextFormat : IDocumentFormat
             return null;
         }
 
-        var text = _utf8.GetString(file.Content);
+        string text;
+        try
+        {
+            text = _utf8.GetString(file.Content);
+        }
+        catch (DecoderFallbackException error)
+        {
+            throw new InvalidDataException("Invalid UTF-8 text.", error);
+        }
+
         if (text.Length > MAX_CHARS || text.Contains(char.MinValue))
         {
             throw new InvalidDataException("The schedule exceeds the text limit or contains null characters.");

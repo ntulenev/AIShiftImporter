@@ -4,6 +4,7 @@
     <ProjectReference Include="../Models/Models.csproj" />
     <ProjectReference Include="../Abstractions/Abstractions.csproj" />
     <ProjectReference Include="../Persistence/Persistence.csproj" />
+    <ProjectReference Include="../Documents/Documents.csproj" />
     <ProjectReference Include="../Logic/Logic.csproj" />
     <ProjectReference Include="../OpenAI/OpenAI.csproj" />
     <ProjectReference Include="../Agent/Agent.csproj" />

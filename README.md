@@ -133,7 +133,7 @@ The date marks the start in local wall time. An earlier end time rolls over to t
 
 ## Agent loop
 
-The [CSV parser](src/Logic/CsvRosterParser.cs) owns the partner header, row structure and size limits. A recognized file with an invalid row goes directly to review. Only an unrecognized format triggers the fallback. The [document reader](src/Logic/RosterDocumentReader.cs) then selects a registered workbook, image or text handler.
+The [CSV parser](src/Documents/Csv/CsvRosterParser.cs) owns the partner header, row structure and size limits. A recognized file with an invalid row goes directly to review. Only an unrecognized format triggers the fallback. The [document reader](src/Logic/RosterDocumentReader.cs) then selects a registered workbook, image or text handler.
 
 The [reader](src/Logic/RosterReader.cs) delegates unfamiliar files to [RosterAgent](src/Agent/RosterAgent.cs). Each step arrives through [IRosterSession](src/Abstractions/IRosterSession.cs) as a typed request to read a worksheet, look up employees, submit a roster or ask for review. The agent runs the requested operation locally and records each response's token usage.
 
@@ -276,7 +276,8 @@ Use `npm run test:e2e` to run just the browser suite. It covers CSV uploads, aut
 | [AIShiftImporter](src/AIShiftImporter) | [HTTP routes](src/AIShiftImporter/Routing) for imports, review, schedule, billing and settings, multipart validation, DI, hosted worker and browser modules |
 | [Models](src/Models) | Import decisions, roster validation and usage records |
 | [Abstractions](src/Abstractions) | Queue, reader, agent, directory, publication, queries and billing contracts |
-| [Logic](src/Logic) | Reader selection, CSV parsing and bounded document access |
+| [Logic](src/Logic) | Import processing and reader selection |
+| [Documents](src/Documents) | CSV parsing, workbook limits, image signatures and text decoding |
 | [Agent](src/Agent) | Bounded agent loop, [session selection](src/Agent/Sessions), [tool dispatch and execution](src/Agent/Tools) and [per-turn accounting](src/Agent/Accounting) |
 | [Transport](src/Transport) | HTTP request and response types, polling status and JSON projections |
 | [OpenAI](src/OpenAI) | Responses API transport, tool definitions, message decoding and replay |
