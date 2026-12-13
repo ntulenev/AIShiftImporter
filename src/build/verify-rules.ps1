@@ -163,6 +163,25 @@ internal sealed class Binding
 }
 '@
     Invoke-Probe $false @('SAG004', 'SAG007')
+
+    # End on a positive control so callers also receive a successful native exit code.
+    Set-Content -LiteralPath $source -Value @'
+/// <summary>Checks an inherited contract and a named comparison limit.</summary>
+internal sealed class Limits
+{
+    /// <inheritdoc />
+    public override string ToString() => nameof(Limits);
+
+    internal bool Accept(int size)
+    {
+        var fits = size < MAX_SIZE;
+        return fits;
+    }
+
+    private const int MAX_SIZE = 4096;
+}
+'@
+    Invoke-Probe $false @()
 }
 finally {
     $resolved = (Resolve-Path -LiteralPath $probe).Path
