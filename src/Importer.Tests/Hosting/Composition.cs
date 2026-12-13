@@ -2,6 +2,8 @@ namespace Importer.Tests.Hosting;
 
 internal static class Composition
 {
+    internal static bool LiveBenchmark => Environment.GetEnvironmentVariable("AI_BENCHMARK_LIVE") == "1";
+
     internal static bool LiveEvaluation => Environment.GetEnvironmentVariable("AI_EVAL_LIVE") == "1";
 
     internal static string EvaluationKey => Environment.GetEnvironmentVariable("OPENAI_API_KEY") ?? "";
