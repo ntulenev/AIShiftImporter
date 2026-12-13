@@ -48,10 +48,3 @@ internal static class Composition
     private const string API_KEY = "OPENAI_API_KEY";
     private const string DATABASE = "Database";
 }
-
-/// <summary>Connection settings bound once at startup.</summary>
-internal sealed class DatabaseOptions
-{
-    /// <summary>Gets the PostgreSQL data source settings.</summary>
-    public string ConnectionString { get; init; } = string.Empty;
-}

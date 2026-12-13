@@ -1,36 +1,5 @@
 namespace AIShiftImporter.Models;
 
-/// <summary>Processing states, including separate outcomes for review and technical failure.</summary>
-public enum Stage
-{
-    /// <summary>Waiting for or leased by a worker.</summary>
-    Processing,
-    /// <summary>All shifts are committed.</summary>
-    Imported,
-    /// <summary>An operator can supply corrections.</summary>
-    Pending,
-    /// <summary>The worker could not complete the run.</summary>
-    Failed,
-    /// <summary>An operator dismissed the file.</summary>
-    Rejected
-}
-
-/// <summary>Original upload retained for review.</summary>
-/// <param name="Name">Base file name.</param>
-/// <param name="Content">Unmodified attachment.</param>
-public sealed record Upload(string Name, byte[] Content);
-
-/// <summary>Work claimed exclusively for one processing attempt.</summary>
-/// <param name="Id">Job identifier.</param>
-/// <param name="Attempt">Fencing number for stale workers.</param>
-/// <param name="File">Original schedule.</param>
-public sealed record Job(Guid Id, int Attempt, Upload File);
-
-/// <summary>Observable evidence produced by the pipeline.</summary>
-/// <param name="Action">Reader, tool or decision.</param>
-/// <param name="Detail">Operator-facing result.</param>
-public sealed record Evidence(string Action, string Detail);
-
 /// <summary>Current state and audit trail for an upload.</summary>
 /// <param name="Id">Job identifier.</param>
 /// <param name="Name">File name.</param>

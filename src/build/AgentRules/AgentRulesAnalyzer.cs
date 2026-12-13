@@ -13,7 +13,7 @@ public sealed class AgentRulesAnalyzer : DiagnosticAnalyzer
 {
     /// <inheritdoc />
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
-        [Summary, Parameters, Layout, Configuration, Logger, MemberOrder, NamedLiteral];
+        [Summary, Parameters, Layout, Configuration, Logger, MemberOrder, NamedLiteral, SingleType];
 
     /// <inheritdoc />
     public override void Initialize(AnalysisContext context)
@@ -34,10 +34,38 @@ public sealed class AgentRulesAnalyzer : DiagnosticAnalyzer
                 start.RegisterOperationAction(CheckSectionName, OperationKind.Invocation);
             }
 
+            start.RegisterSyntaxTreeAction(CheckTypeCount);
             start.RegisterSyntaxNodeAction(CheckOrder, SyntaxKind.ClassDeclaration, SyntaxKind.StructDeclaration,
                 SyntaxKind.RecordDeclaration, SyntaxKind.RecordStructDeclaration, SyntaxKind.InterfaceDeclaration);
             DependencyRules.Register(start, tests);
         });
+    }
+
+    private static void CheckTypeCount(SyntaxTreeAnalysisContext context)
+    {
+        bool declared = false;
+        var root = context.Tree.GetRoot(context.CancellationToken);
+        foreach (var node in root.DescendantNodes(n => n is CompilationUnitSyntax or BaseNamespaceDeclarationSyntax
+            or TypeDeclarationSyntax))
+        {
+            var name = node switch
+            {
+                BaseTypeDeclarationSyntax type => type.Identifier,
+                DelegateDeclarationSyntax callback => callback.Identifier,
+                _ => default
+            };
+            if (name.IsKind(SyntaxKind.None))
+            {
+                continue;
+            }
+
+            if (declared)
+            {
+                context.ReportDiagnostic(Diagnostic.Create(SingleType, name.GetLocation(), name.ValueText));
+            }
+
+            declared = true;
+        }
     }
 
     private static void CheckOrder(SyntaxNodeAnalysisContext context)
@@ -132,6 +160,8 @@ public sealed class AgentRulesAnalyzer : DiagnosticAnalyzer
     private static DiagnosticDescriptor Rule(string id, string title, string message) =>
         new(id, title, message, "Repository", DiagnosticSeverity.Error, isEnabledByDefault: true);
 
+    internal static readonly DiagnosticDescriptor SingleType = Rule("SAG008", "Declare one type per file",
+        "Move '{0}' into a separate file");
     internal static readonly DiagnosticDescriptor Summary = Rule("SAG001", "Document the declaration",
         "Add a meaningful summary or inherit an existing contract for '{0}'");
     internal static readonly DiagnosticDescriptor Parameters = Rule("SAG002", "Document each parameter",

@@ -1,3 +1,11 @@
+## Release 1.2.1
+
+### New Rules
+
+Rule ID | Category | Severity | Notes
+--------|----------|----------|-------
+SAG008 | Repository | Error | Declare one type per file
+
 ## Release 0.1.0
 
 ### New Rules

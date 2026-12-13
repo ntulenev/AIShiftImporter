@@ -2,19 +2,6 @@ using System.Collections.Immutable;
 
 namespace AIShiftImporter.Models;
 
-/// <summary>A staff record from the local directory.</summary>
-/// <param name="Id">Personnel number in partner files.</param>
-/// <param name="Name">Display name.</param>
-/// <param name="Team">Department for filtering the calendar.</param>
-public sealed record Employee(EmployeeNumber Id, string Name, string Team);
-
-/// <summary>Raw shift values retained for review, including incomplete or invalid data.</summary>
-/// <param name="EmployeeId">Personnel number.</param>
-/// <param name="Date">Local start date.</param>
-/// <param name="Start">Local start time.</param>
-/// <param name="End">Local end time, possibly on the next day.</param>
-public sealed record Draft(string EmployeeId, string Date, string Start, string End);
-
 /// <summary>A complete batch of verified shifts for a single import.</summary>
 public sealed class Roster
 {
