@@ -118,20 +118,20 @@ public sealed class ImportProcessorTests
         ImportDecision? decision = null;
         _publisher.Setup(p => p.FinishAsync(It.IsAny<ImportDecision>(), shutdown.Token))
             .Callback<ImportDecision, CancellationToken>((value, _) => decision = value)
-            .ReturnsAsync((string?)null);
+            .ReturnsAsync(PublicationResult.Committed);
 
         await CreateProcessor().ProcessAsync(job, shutdown.Token);
 
         _publisher.Verify(p => p.FinishAsync(It.IsAny<ImportDecision>(), shutdown.Token), Times.Once);
         decision.Should().NotBeNull();
         decision!.Id.Should().Be(job.Id);
-        return ImportTransition.Plan(decision, Stage.Processing, job.Attempt, staff)
+        return ImportTransition.Plan(decision, Stage.Processing, job.Attempt, staff).Change
             .Should().BeOfType<ImportTransition>().Which;
     }
 
     private ImportProcessor CreateProcessor() => new(_reader.Object, _publisher.Object, _clock.Object, _logger);
 
-    private static Job CreateJob(int attempt) => new(Guid.NewGuid(), attempt, new("note.txt", "E104"u8));
+    private static Job CreateJob(int attempt) => new(Guid.NewGuid(), new(attempt), new("note.txt", "E104"u8));
 
     private readonly Mock<IRosterReader> _reader = new(MockBehavior.Strict);
     private readonly Mock<IImportPublisher> _publisher = new(MockBehavior.Strict);

@@ -20,30 +20,32 @@ public sealed class ImportTransition
     /// <param name="current">Locked import stage.</param>
     /// <param name="attempt">Most recent lease number.</param>
     /// <param name="staff">Directory entries matched to this proposal.</param>
-    public static ImportTransition? Plan(ImportDecision decision, Stage current, int attempt,
+    public static TransitionPlan Plan(ImportDecision decision, Stage current, AttemptNumber? attempt,
         IReadOnlyCollection<Employee> staff)
     {
         ArgumentNullException.ThrowIfNull(decision);
         ArgumentNullException.ThrowIfNull(staff);
         if (!decision.CanApply(current, attempt))
         {
-            return null;
+            return new("Import missing or already resolved.");
         }
 
-        if (decision.Proposal is not { } proposal)
+        if (decision.Kind == DecisionKind.Rejection)
         {
-            return new(decision, Stage.Rejected);
+            return new(new ImportTransition(decision, Stage.Rejected));
         }
 
-        if (proposal.Issue is { } issue)
+        var proposal = decision.Proposal!;
+        if (proposal.Outcome != ProposalOutcome.Candidate)
         {
-            return new(decision, proposal.Failed ? Stage.Failed : Stage.Pending, issue);
+            var stage = proposal.Outcome == ProposalOutcome.Failure ? Stage.Failed : Stage.Pending;
+            return new(new ImportTransition(decision, stage, proposal.Issue));
         }
 
-        var roster = Roster.Create(decision.Id, proposal.Rows, staff, out var error);
-        return roster is null
-            ? new(decision, Stage.Pending, error, matches: staff.Count)
-            : new(decision, Stage.Imported, roster: roster, matches: staff.Count);
+        var validation = Roster.Create(decision.Id, proposal.Rows, staff);
+        return new(validation.IsValid
+            ? new ImportTransition(decision, Stage.Imported, roster: validation.Schedule, matches: staff.Count)
+            : new ImportTransition(decision, Stage.Pending, validation.Issue, matches: staff.Count));
     }
 
     /// <summary>Blocks a verified batch when the calendar already contains an overlapping assignment.</summary>
@@ -68,7 +70,7 @@ public sealed class ImportTransition
         }
 
         var trace = _decision.Trace;
-        if (_decision.Proposal is { Issue: null })
+        if (_decision.Proposal is { Outcome: ProposalOutcome.Candidate })
         {
             int requested = _decision.RequestedEmployees.Length;
             trace = trace.Add(new("PostgreSQL directory", $"Matched {_matches} of {requested} employees."));
@@ -96,7 +98,7 @@ public sealed class ImportTransition
     public string? Issue { get; }
 
     /// <summary>Gets whether an invalid correction must leave the pending record unchanged.</summary>
-    public bool IsConflict => _decision.Attempt is null && Stage == Stage.Pending;
+    public bool IsConflict => _decision.Kind == DecisionKind.Approval && Stage == Stage.Pending;
 
     /// <summary>Gets the new method, or null when rejection preserves the original one.</summary>
     public ImportMethod? Method => _decision.Proposal?.Method;

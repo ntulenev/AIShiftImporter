@@ -8,10 +8,35 @@ namespace Importer.Tests;
 public sealed class ImportTransitionTests
 {
     [Fact]
+    public void AStaleLeaseCarriesAConflictReasonWithoutAChange()
+    {
+        var plan = ImportTransition.Plan(Completion(), Stage.Processing, null, [_employee]);
+        plan.CanApply.Should().BeFalse();
+        plan.Change.Should().BeNull();
+        plan.Issue.Should().NotBeNullOrWhiteSpace();
+        var conflict = PublicationResult.Conflict(plan.Issue!);
+        conflict.Succeeded.Should().BeFalse();
+        conflict.Issue.Should().Be(plan.Issue);
+        PublicationResult.Committed.Succeeded.Should().BeTrue();
+        PublicationResult.Committed.Issue.Should().BeNull();
+    }
+
+    [Fact]
+    public void ReaderOutcomesMakeReviewAndTechnicalFailureExplicit()
+    {
+        Proposal.FromCsv([_row]).Outcome.Should().Be(ProposalOutcome.Candidate);
+        Proposal.Review(ImportMethod.Agent, "Check").Outcome.Should().Be(ProposalOutcome.Review);
+        var failure = Proposal.Failure(ImportMethod.Agent, "Timeout");
+        failure.Outcome.Should().Be(ProposalOutcome.Failure);
+        failure.Rows.Should().BeEmpty();
+        FluentActions.Invoking(() => PublicationResult.Conflict(" ")).Should().ThrowExactly<ArgumentException>();
+    }
+
+    [Fact]
     public void RejectionRetainsTheOriginalMethodAndDraftAndAppendsTheReviewOutcome()
     {
         var decision = ImportDecision.Reject(_job.Id);
-        var change = ImportTransition.Plan(decision, Stage.Pending, 1, [])!;
+        var change = ImportTransition.Plan(decision, Stage.Pending, new(1), []).Change!;
 
         change.Stage.Should().Be(Stage.Rejected);
         change.Method.Should().BeNull();
@@ -24,12 +49,13 @@ public sealed class ImportTransitionTests
     public void ManualApprovalSnapshotsTheRowsAndVerifiesEachNumberOnlyOnce()
     {
         Draft[] edits = [_row, _row with { Date = "2026-12-17" }];
-        var decision = ImportDecision.Approve(_job.Id, edits, out var error);
+        var result = ImportDecision.Approve(_job.Id, edits);
         edits[0] = _row with { EmployeeId = "Other" };
 
-        error.Should().BeNull();
-        decision!.RequestedEmployees.Should().Equal(_employee.Id);
-        var change = ImportTransition.Plan(decision, Stage.Pending, 1, [_employee])!;
+        result.IsValid.Should().BeTrue();
+        var decision = result.Decision!;
+        decision.RequestedEmployees.Should().Equal(_employee.Id);
+        var change = ImportTransition.Plan(decision, Stage.Pending, new(1), [_employee]).Change!;
         change.Method.Should().Be(ImportMethod.Manual);
         change.Rows!.Value[0].Should().Be(_row);
         change.Count.Should().Be(2);
@@ -40,8 +66,9 @@ public sealed class ImportTransitionTests
     public void InvalidEmployeeKeyIsRejectedBeforeADirectoryQuery()
     {
         var invalid = _row with { EmployeeId = "E825\0" };
-        ImportDecision.Approve(_job.Id, [invalid], out var error).Should().BeNull();
-        error.Should().Contain("employee number");
+        var review = ImportDecision.Approve(_job.Id, [invalid]);
+        review.IsValid.Should().BeFalse();
+        review.Issue.Should().Contain("employee number");
     }
 
     [Theory]
@@ -50,19 +77,19 @@ public sealed class ImportTransitionTests
     [InlineData(Stage.Failed)]
     public void TerminalImportsCannotBeChanged(Stage stage)
     {
-        ImportTransition.Plan(Completion(), stage, 1, [_employee]).Should().BeNull();
-        ImportTransition.Plan(Correction(), stage, 1, [_employee]).Should().BeNull();
-        ImportTransition.Plan(ImportDecision.Reject(_job.Id), stage, 1, []).Should().BeNull();
+        ImportTransition.Plan(Completion(), stage, new(1), [_employee]).CanApply.Should().BeFalse();
+        ImportTransition.Plan(Correction(), stage, new(1), [_employee]).CanApply.Should().BeFalse();
+        ImportTransition.Plan(ImportDecision.Reject(_job.Id), stage, new(1), []).CanApply.Should().BeFalse();
     }
 
     [Fact]
     public void OnlyTheCurrentLeaseCanCompleteProcessing()
     {
-        ImportTransition.Plan(Completion(), Stage.Processing, 2, [_employee]).Should().BeNull();
-        ImportTransition.Plan(Completion(), Stage.Pending, 1, [_employee]).Should().BeNull();
-        ImportTransition.Plan(Correction(), Stage.Processing, 1, [_employee]).Should().BeNull();
-        ImportTransition.Plan(ImportDecision.Reject(_job.Id), Stage.Processing, 1, []).Should().BeNull();
-        FluentActions.Invoking(() => new Job(_job.Id, 0, _job.File))
+        ImportTransition.Plan(Completion(), Stage.Processing, new(2), [_employee]).CanApply.Should().BeFalse();
+        ImportTransition.Plan(Completion(), Stage.Pending, new(1), [_employee]).CanApply.Should().BeFalse();
+        ImportTransition.Plan(Correction(), Stage.Processing, new(1), [_employee]).CanApply.Should().BeFalse();
+        ImportTransition.Plan(ImportDecision.Reject(_job.Id), Stage.Processing, new(1), []).CanApply.Should().BeFalse();
+        FluentActions.Invoking(() => new Job(_job.Id, new(0), _job.File))
             .Should().ThrowExactly<ArgumentOutOfRangeException>();
     }
 
@@ -80,7 +107,7 @@ public sealed class ImportTransitionTests
             .Should().ThrowExactly<InvalidOperationException>();
 
         decision.RequestedEmployees.Should().ContainSingle().Which.Should().Be(_employee.Id);
-        var change = ImportTransition.Plan(decision, Stage.Processing, 1, [_employee])!;
+        var change = ImportTransition.Plan(decision, Stage.Processing, new(1), [_employee]).Change!;
         change.Stage.Should().Be(Stage.Imported);
         change.Count.Should().Be(1);
         change.Schedule!.ImportId.Should().Be(_job.Id);
@@ -93,7 +120,7 @@ public sealed class ImportTransitionTests
     [Fact]
     public void CalendarCollisionBlocksPublicationAndPreservesAnExistingReview()
     {
-        var worker = ImportTransition.Plan(Completion(), Stage.Processing, 1, [_employee])!;
+        var worker = ImportTransition.Plan(Completion(), Stage.Processing, new(1), [_employee]).Change!;
         var pending = worker.BlockOverlap(_employee.Id);
         pending.IsConflict.Should().BeFalse();
         pending.Stage.Should().Be(Stage.Pending);
@@ -101,7 +128,7 @@ public sealed class ImportTransitionTests
         pending.Count.Should().Be(0);
         pending.Audit()[^1].Detail.Should().Be(pending.Issue);
 
-        var correction = ImportTransition.Plan(Correction(), Stage.Pending, 1, [_employee])!;
+        var correction = ImportTransition.Plan(Correction(), Stage.Pending, new(1), [_employee]).Change!;
         var blocked = correction.BlockOverlap(_employee.Id);
         blocked.IsConflict.Should().BeTrue();
         FluentActions.Invoking(() => blocked.Audit())
@@ -111,12 +138,13 @@ public sealed class ImportTransitionTests
     [Fact]
     public void MissingEmployeeRequiresReviewAndCannotBeApproved()
     {
-        var pending = ImportTransition.Plan(Completion(), Stage.Processing, 1, [])!;
+        var pending = ImportTransition.Plan(Completion(), Stage.Processing, new(1), []).Change!;
         pending.Stage.Should().Be(Stage.Pending);
         pending.Issue.Should().Contain("E825");
-        ImportTransition.Plan(Correction(), Stage.Pending, 1, [])!.IsConflict.Should().BeTrue();
-        ImportDecision.Approve(_job.Id, [], out var error).Should().BeNull();
-        error.Should().NotBeNull();
+        ImportTransition.Plan(Correction(), Stage.Pending, new(1), []).Change!.IsConflict.Should().BeTrue();
+        var review = ImportDecision.Approve(_job.Id, []);
+        review.IsValid.Should().BeFalse();
+        review.Issue.Should().NotBeNull();
     }
 
     [Fact]
@@ -127,19 +155,19 @@ public sealed class ImportTransitionTests
         var failure = Proposal.Failure(ImportMethod.Agent, "Timeout");
         var decision = NewJob().Complete(failure);
         decision.RequestedEmployees.Should().BeEmpty();
-        var change = ImportTransition.Plan(decision, Stage.Processing, 1, [])!;
+        var change = ImportTransition.Plan(decision, Stage.Processing, new(1), []).Change!;
         change.Stage.Should().Be(Stage.Failed);
         change.Audit()[^1].Detail.Should().Be("Timeout");
         change.Schedule.Should().BeNull();
     }
 
-    private static ImportDecision Correction() => ImportDecision.Approve(_job.Id, [_row], out _)!;
+    private static ImportDecision Correction() => ImportDecision.Approve(_job.Id, [_row]).Decision!;
 
     private static ImportDecision Completion() => NewJob().Complete(Proposal.FromCsv([_row]));
 
-    private static Job NewJob() => new(_job.Id, 1, _job.File);
+    private static Job NewJob() => new(_job.Id, new(1), _job.File);
 
-    private static readonly Job _job = new(Guid.NewGuid(), 1, new("source.csv", [1]));
+    private static readonly Job _job = new(Guid.NewGuid(), new(1), new("source.csv", [1]));
     private static readonly Draft _row = new("E825", "2026-12-16", "20:00", "08:00");
     private static readonly Employee _employee = new(new("E825"), "Paul Morgan", "Infrastructure");
 }

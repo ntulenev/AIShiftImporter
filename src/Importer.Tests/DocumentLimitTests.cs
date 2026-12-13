@@ -87,5 +87,5 @@ public sealed class DocumentLimitTests
     }
 
     private static Job JobFor(string name, string text) =>
-        new(Guid.NewGuid(), 1, new(name, Encoding.UTF8.GetBytes(text)));
+        new(Guid.NewGuid(), new(1), new(name, Encoding.UTF8.GetBytes(text)));
 }

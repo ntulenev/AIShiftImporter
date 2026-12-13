@@ -73,12 +73,12 @@ public sealed class ImportFlowTests
 
         var ledger = host.Services.GetRequiredService<ITokenLedger>();
         var reports = host.Services.GetRequiredService<IBillingReports>();
-        var usage = new TokenUsage(Guid.NewGuid(), 1, 1, "test", new(90, 10, 100));
+        var usage = new TokenUsage(Guid.NewGuid(), new(1), new(1), "test", new(90, 10, 100));
         var ct = CancellationToken.None;
         await ledger.RecordAsync(usage, ct);
         await ledger.RecordAsync(usage, ct);
-        await ledger.RecordAsync(new(usage.ImportId, 2, 1, "test", usage.Tokens), ct);
-        await ledger.RecordAsync(new(usage.ImportId, 2, 2, "test", new(null, null, null)), ct);
+        await ledger.RecordAsync(new(usage.ImportId, new(2), new(1), "test", usage.Tokens), ct);
+        await ledger.RecordAsync(new(usage.ImportId, new(2), new(2), "test", new(null, null, null)), ct);
         await using var query = db.CreateCommand("""
             SELECT (recorded_at AT TIME ZONE 'UTC')::date FROM token_usage WHERE import_id=$1 LIMIT 1
             """);
@@ -187,9 +187,9 @@ public sealed class ImportFlowTests
         var id = (Guid)(await seed.ExecuteScalarAsync())!;
         var completed = await PollAsync(client, new Uri($"/api/imports/{id}", UriKind.Relative));
         completed.GetProperty("status").GetString().Should().Be("ok");
-        var stale = new Job(id, 1, new("shifts.csv", [1]));
+        var stale = new Job(id, new(1), new("shifts.csv", [1]));
         var decision = stale.Complete(Proposal.Review(ImportMethod.Agent, "Stale result"));
-        (await publisher.FinishAsync(decision, ct)).Should().NotBeNull();
+        (await publisher.FinishAsync(decision, ct)).Succeeded.Should().BeFalse();
         (await queries.GetAsync(id, ct))!.Stage.Should().Be(Stage.Imported);
     }
 

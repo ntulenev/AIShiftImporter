@@ -19,7 +19,7 @@ public sealed class TransportContractTests
     public void HistoryAndDetailsHaveTheSameEnvelope(Stage stage, string status, bool pending)
     {
         var import = new Import(Guid.Empty, "file.csv", DateTime.UnixEpoch, DateTime.UnixEpoch,
-            stage, "csv", 0, null, [new("E104", "2026-12-19", "08:00", "16:00")], [new("CSV", "Read")]);
+            stage, ImportMethod.Csv, 0, null, [new("E104", "2026-12-19", "08:00", "16:00")], [new("CSV", "Read")]);
         var expected = JsonNode.Parse("""
             {
               "id":"00000000-0000-0000-0000-000000000000","name":"file.csv",
@@ -49,7 +49,7 @@ public sealed class TransportContractTests
             {"reject":false,"rows":[{"employeeId":"E104","date":"2026-12-19","start":"20:00","end":"08:00"}]}
             """;
         var request = JsonSerializer.Deserialize<ReviewRequest>(body, JsonSerializerOptions.Web)!;
-        request.Rows.Should().ContainSingle().Which.ToDraft().Should().Be(new Draft("E104",
+        request.ToDrafts().Should().ContainSingle().Which.Should().Be(new Draft("E104",
             "2026-12-19", "20:00", "08:00"));
         AssertJson(request, body);
     }

@@ -7,7 +7,7 @@ public interface IProcessingAttempt
     Guid Id { get; }
 
     /// <summary>Gets the lease number for billing.</summary>
-    int Attempt { get; }
+    AttemptNumber Attempt { get; }
 
     /// <summary>Gets the original file for inspection.</summary>
     Upload File { get; }

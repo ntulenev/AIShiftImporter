@@ -13,24 +13,26 @@ public sealed class RosterTests
     public void InvalidBatchSizeBlocksPublication(int count)
     {
         var rows = Enumerable.Repeat(_night, count).ToArray();
-        Roster.Create(Guid.NewGuid(), rows, _staff, out var issue).Should().BeNull();
-        issue.Should().Contain(Roster.MAX_ROWS.ToString());
+        var result = Roster.Create(Guid.NewGuid(), rows, _staff);
+        result.IsValid.Should().BeFalse();
+        result.Issue.Should().Contain(Roster.MAX_ROWS.ToString());
     }
 
     [Fact]
     public void EarlierOverlappingRowIsDetectedEvenWhenInputIsUnsorted()
     {
         var earlier = _night with { Start = "16:00", End = "20:01" };
-        Roster.Create(Guid.NewGuid(), [_night, earlier], _staff, out var issue).Should().BeNull();
-        issue.Should().Contain("Overlapping shifts for E104");
+        var result = Roster.Create(Guid.NewGuid(), [_night, earlier], _staff);
+        result.IsValid.Should().BeFalse();
+        result.Issue.Should().Contain("Overlapping shifts for E104");
     }
 
     [Fact]
     public void OvernightShiftEndsTheFollowingDay()
     {
-        var result = Roster.Create(Guid.NewGuid(), [_night], _staff, out var issue);
-        issue.Should().BeNull();
-        var shift = result!.Shifts.Should().ContainSingle().Which;
+        var result = Roster.Create(Guid.NewGuid(), [_night], _staff);
+        result.IsValid.Should().BeTrue();
+        var shift = result.Schedule!.Shifts.Should().ContainSingle().Which;
         shift.End.Should().Be(new DateTime(2026, 12, 6, 8, 0, 0));
         (shift.End - shift.Start).Should().Be(TimeSpan.FromHours(12));
     }
@@ -47,18 +49,18 @@ public sealed class RosterTests
     [InlineData("e104", "2026-12-06", "08:00", "16:00")]
     public void InvalidRowBlocksEntireFile(string id, string date, string start, string end)
     {
-        var result = Roster.Create(Guid.NewGuid(), [_night, new(id, date, start, end)], _staff, out var issue);
-        issue.Should().NotBeNull();
-        result.Should().BeNull();
+        var result = Roster.Create(Guid.NewGuid(), [_night, new(id, date, start, end)], _staff);
+        result.IsValid.Should().BeFalse();
+        result.Issue.Should().NotBeNull();
     }
 
     [Fact]
     public void AdjacentIntervalsAreAllowed()
     {
         var result = Roster.Create(Guid.NewGuid(), [_night, new("E104", "2026-12-06", "08:00", "12:00")],
-            _staff, out var issue);
-        issue.Should().BeNull();
-        result!.Shifts.Length.Should().Be(2);
+            _staff);
+        result.IsValid.Should().BeTrue();
+        result.Schedule!.Shifts.Length.Should().Be(2);
     }
 
     [Theory]
@@ -92,10 +94,11 @@ public sealed class RosterTests
         var id = Guid.NewGuid();
         var second = new Employee(new EmployeeNumber("E207"), "Ethan", "Support");
         Draft[] drafts = [_night, _night with { EmployeeId = "E207" }];
-        var roster = Roster.Create(id, drafts, [.. _staff, second], out var issue);
+        var result = Roster.Create(id, drafts, [.. _staff, second]);
         drafts[0] = drafts[1];
-        issue.Should().BeNull();
-        roster!.ImportId.Should().Be(id);
+        result.IsValid.Should().BeTrue();
+        var roster = result.Schedule!;
+        roster.ImportId.Should().Be(id);
         roster.Shifts[0].EmployeeId.Should().Be(new EmployeeNumber("E104"));
         roster.Shifts[0].Overlaps(roster.Shifts[1]).Should().BeFalse();
     }

@@ -9,10 +9,10 @@ public sealed record TokenUsage
     /// <param name="turn">One-based step in this attempt.</param>
     /// <param name="model">Requested model.</param>
     /// <param name="tokens">Reported or incomplete counts.</param>
-    public TokenUsage(Guid importId, int attempt, int turn, string model, TokenCounts tokens)
+    public TokenUsage(Guid importId, AttemptNumber attempt, TurnNumber turn, string model, TokenCounts tokens)
     {
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(attempt);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(turn);
+        ArgumentNullException.ThrowIfNull(attempt);
+        ArgumentNullException.ThrowIfNull(turn);
         ArgumentException.ThrowIfNullOrWhiteSpace(model);
         ArgumentNullException.ThrowIfNull(tokens);
         ImportId = importId;
@@ -26,10 +26,10 @@ public sealed record TokenUsage
     public Guid ImportId { get; }
 
     /// <summary>Gets the worker lease number.</summary>
-    public int Attempt { get; }
+    public AttemptNumber Attempt { get; }
 
     /// <summary>Gets the step number in the current attempt.</summary>
-    public int Turn { get; }
+    public TurnNumber Turn { get; }
 
     /// <summary>Gets the requested model.</summary>
     public string Model { get; }

@@ -1,11 +1,19 @@
 namespace AIShiftImporter.Models;
 
-/// <summary>Closed set of processing methods with stable storage and API codes.</summary>
+/// <summary>Processing methods with stable codes, including values from historical imports.</summary>
 public sealed record ImportMethod
 {
     private ImportMethod(string code)
     {
         Code = code;
+    }
+
+    /// <summary>Restores an existing method code, including historical values.</summary>
+    /// <param name="code">Stored processing method or the initial empty code.</param>
+    public static ImportMethod FromStorage(string code)
+    {
+        ArgumentNullException.ThrowIfNull(code);
+        return new(code);
     }
 
     /// <summary>Gets the wire value stored with the import.</summary>

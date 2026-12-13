@@ -24,8 +24,8 @@ public sealed class TokenLedger : ITokenLedger
             """;
         await using var cmd = _pool.CreateCommand(INSERT);
         cmd.Parameters.AddWithValue(usage.ImportId);
-        cmd.Parameters.AddWithValue(usage.Attempt);
-        cmd.Parameters.AddWithValue(usage.Turn);
+        cmd.Parameters.AddWithValue(usage.Attempt.Value);
+        cmd.Parameters.AddWithValue(usage.Turn.Value);
         cmd.Parameters.AddWithValue(usage.Model);
         cmd.Parameters.AddWithValue((object?)usage.Tokens.Input ?? DBNull.Value);
         cmd.Parameters.AddWithValue((object?)usage.Tokens.Output ?? DBNull.Value);
