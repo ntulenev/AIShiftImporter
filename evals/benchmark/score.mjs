@@ -3,8 +3,8 @@ import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
-const root = resolve('evals/benchmark');
-const folder = resolve(process.argv[2] ?? 'artifacts/benchmark-live');
+const folder = resolve(process.argv[2] ?? 'artifacts/benchmark-v2/first');
+const root = resolve('evals/benchmark', process.argv[3] === 'holdout' ? 'holdout' : '.');
 const json = async (path) => JSON.parse(await readFile(path, 'utf8'));
 const expected = await json(resolve(root, 'expected.json'));
 

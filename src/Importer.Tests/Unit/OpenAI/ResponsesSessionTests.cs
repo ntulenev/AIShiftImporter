@@ -34,6 +34,33 @@ public sealed class ResponsesSessionTests
     }
 
     [Fact]
+    public async Task TextRetainsPhysicalLineNumbersAndLiteralQuotesAsync()
+    {
+        var handler = new Mock<HttpMessageHandler>(MockBehavior.Strict);
+        var factory = new Mock<IHttpClientFactory>(MockBehavior.Strict);
+        handler.Protected().Setup<Task<HttpResponseMessage>>("SendAsync",
+            ItExpr.IsAny<HttpRequestMessage>(), ItExpr.IsAny<CancellationToken>())
+            .Returns(async (HttpRequestMessage request, CancellationToken ct) =>
+            {
+                var body = await request.Content!.ReadFromJsonAsync<JsonElement>(ct);
+                var part = body.GetProperty("input")[0].GetProperty("content")[0];
+                var values = JsonSerializer.Deserialize<JsonElement>(part.GetProperty("text").GetString()!);
+                var lines = values.GetProperty("lines");
+                lines.GetArrayLength().Should().Be(2);
+                lines[0].GetProperty("line").GetInt32().Should().Be(1);
+                lines[1].GetProperty("line").GetInt32().Should().Be(3);
+                lines[1].GetProperty("text").GetString().Should().Be("E104,\"Night\"");
+                return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("{}") };
+            });
+        factory.Setup(f => f.CreateClient(string.Empty)).Returns(() => new HttpClient(handler.Object, false));
+        var options = Options.Create(new AgentOptions { ApiKey = "offline" });
+        var session = new ResponsesModel(factory.Object, options, new ResponseDecoder())
+            .FromText("staff,shift\r\n\r\n  E104,\"Night\"  \n");
+        await session.NextAsync(CancellationToken.None);
+        handler.VerifyAll();
+    }
+
+    [Fact]
     public async Task ImageSendsOnlyImageContentAndRequiresOneReplyForEachToolCallAsync()
     {
         var file = new Upload("photo.png", [1, 2, 3]);
