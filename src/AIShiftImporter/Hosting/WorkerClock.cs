@@ -1,3 +1,5 @@
+using AIShiftImporter.Abstractions;
+
 namespace AIShiftImporter.Hosting;
 
 /// <summary>Uses the system clock for idle polling and per-file timeouts.</summary>

@@ -20,14 +20,14 @@ internal static class Composition
             .Validate(o => !string.IsNullOrWhiteSpace(o.ConnectionString), "Configure Database connection.")
             .ValidateOnStart();
         services.AddSingleton<IPostgresPool, PostgresPool>();
-        services.AddSingleton<IDatabaseInitializer, ImportStore>();
-        services.AddSingleton<IImportQueue, ImportStore>();
-        services.AddSingleton<IImportQueries, ImportStore>();
+        services.AddSingleton<IDatabaseInitializer, DatabaseInitializer>();
+        services.AddSingleton<IImportQueue, ImportQueue>();
+        services.AddSingleton<IImportQueries, ImportQueries>();
         services.AddSingleton<IImportPublisher, ImportPublisher>();
         services.AddSingleton<IEmployeeDirectory, PostgresDirectory>();
         services.AddSingleton<IPostgresDirectory, PostgresDirectory>();
         services.AddSingleton<ITokenLedger, TokenLedger>();
-        services.AddSingleton<IBillingReports, TokenLedger>();
+        services.AddSingleton<IBillingReports, BillingReports>();
         var settings = builder.Configuration.GetSection(AGENT);
         var key = builder.Configuration[API_KEY];
         services.AddOptions<AgentOptions>().Bind(settings)
@@ -56,6 +56,7 @@ internal static class Composition
         });
         services.AddScoped<IRosterReader, RosterReader>();
         services.AddSingleton<IWorkerClock, WorkerClock>();
+        services.AddScoped<IImportProcessor, ImportProcessor>();
         services.AddHostedService<ImportWorker>();
     }
 

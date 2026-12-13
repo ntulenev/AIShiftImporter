@@ -1,7 +1,7 @@
-namespace AIShiftImporter.Hosting;
+namespace AIShiftImporter.Abstractions;
 
 /// <summary>Controls the queue polling interval and the deadline for each attempt.</summary>
-internal interface IWorkerClock
+public interface IWorkerClock
 {
     /// <summary>Waits before checking the queue again.</summary>
     /// <param name="ct">Host shutdown signal.</param>

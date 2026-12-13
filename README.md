@@ -103,7 +103,7 @@ Both readers produce draft shifts. The service publishes the whole file only whe
 <details>
 <summary>How the worker recovers interrupted imports and prevents duplicates</summary>
 
-[ImportWorker](src/AIShiftImporter/Hosting/ImportWorker.cs) claims one job with `FOR UPDATE SKIP LOCKED`. A claim lasts four minutes. Parsing has a three-minute deadline. After a restart another worker can reclaim an expired lease. An attempt number prevents an older worker from overwriting the result. Three interrupted attempts exhaust the retry budget. A provider error normally ends the job immediately.
+[ImportWorker](src/AIShiftImporter/Hosting/ImportWorker.cs) polls the [PostgreSQL queue](src/Persistence/ImportQueue.cs), which claims one job with `FOR UPDATE SKIP LOCKED`. A claim lasts four minutes. The worker creates a scope for each claim and delegates processing to [ImportProcessor](src/Logic/ImportProcessor.cs), which gives the reader three minutes. After a restart another worker can reclaim an expired lease. An attempt number prevents an older worker from overwriting the result. Three interrupted attempts exhaust the retry budget. A provider error normally ends the job immediately.
 
 [Publication](src/Persistence/ImportPublisher.cs) locks the import row, verifies every employee against PostgreSQL and checks for overlapping shifts. A short table lock serializes the final overlap check and insert. The database transaction commits the whole batch and status together. Model calls happen outside that transaction.
 
@@ -199,7 +199,7 @@ For example, after a partner confirms the correct second employee in `unknown.cs
 
 ## Billing
 
-The [token ledger](src/Persistence/TokenLedger.cs) records each model response before processing the requested tool. The key combines the job, attempt and turn. Saving a turn twice has no effect. A new processing attempt incurs its own usage. Pending, rejected and failed imports keep the tokens already consumed.
+The [token ledger](src/Persistence/TokenLedger.cs) records each model response before processing the requested tool. The key combines the job, attempt and turn. Saving a turn twice has no effect. A new processing attempt incurs its own usage. Pending, rejected and failed imports keep the tokens already consumed. [Billing reports](src/Persistence/BillingReports.cs) group those entries by UTC day.
 
 ![Daily input and output tokens over the last 30 UTC days](docs/images/billing.png)
 
