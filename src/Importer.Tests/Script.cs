@@ -1,7 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using Xunit;
+using FluentAssertions;
 
 namespace Importer.Tests;
 
@@ -19,12 +19,12 @@ internal sealed class Script : HttpMessageHandler, IHttpClientFactory
     {
         var body = await request.Content!.ReadFromJsonAsync<JsonElement>(ct);
         var input = body.GetProperty("input");
-        Assert.False(body.GetProperty("store").GetBoolean());
-        Assert.Equal(1 + 2 * _index, input.GetArrayLength());
+        body.GetProperty("store").GetBoolean().Should().BeFalse();
+        input.GetArrayLength().Should().Be(1 + 2 * _index);
         if (_index > 0)
         {
             var previous = input[input.GetArrayLength() - 1];
-            Assert.Equal("function_call_output", previous.GetProperty("type").GetString());
+            previous.GetProperty("type").GetString().Should().Be("function_call_output");
             LastToolResult = previous.GetProperty("output").GetString();
         }
 

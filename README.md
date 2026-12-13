@@ -230,18 +230,26 @@ The initial directory contains eight fictional employees. Replace the sample dir
 
 ## Tests
 
+Filter the C# tests by the xUnit `Category` trait. Both offline suites run without PostgreSQL or an OpenAI key.
+
+- **Unit** tests use FluentAssertions and strict Moq mocks to check domain rules, routing, worker retries, cancellation and agent decisions.
+- **Component** tests exercise the dependency registrations and run the importer against scripted model responses over an in-memory HTTP handler.
+- **Integration** tests start ASP.NET Core with AI disabled and isolate each test in a temporary PostgreSQL schema. They cover upload validation, HTTP polling, competing approvals, stale workers, overlap prevention and UTC billing.
+
 ```powershell
-dotnet build src/AIShiftImporter.slnx
-dotnet test src/AIShiftImporter.slnx
+dotnet build src/AIShiftImporter.slnx -c Release
+dotnet test src/Importer.Tests -c Release --filter "Category=Unit"
+dotnet test src/Importer.Tests -c Release --filter "Category=Component"
 pwsh src/build/verify-rules.ps1
 node --test tests/client/review.test.mjs
 
+# Run all three categories and collect line and branch coverage.
 docker compose up -d --wait
 $env:RUN_POSTGRES_TESTS = '1'
-dotnet test src/AIShiftImporter.slnx
+dotnet test src/Importer.Tests -c Release --collect:"XPlat Code Coverage" --results-directory artifacts/coverage
 ```
 
-Unit tests use scripted model responses. Integration tests start the ASP.NET Core application with AI disabled and isolate each run in a temporary PostgreSQL schema. They cover HTTP polling, competing approvals, stale workers, overlap prevention and UTC billing.
+Coverlet writes `coverage.cobertura.xml` to a new subdirectory of `artifacts/coverage` for each run. To measure offline coverage, add `--filter "Category!=Integration"` to the last command.
 
 The [build rules](src/build/AgentRules) check XML documentation, configuration access, logging dependencies, named limits and member order. `SAG008` enforces one type declaration per handwritten file. `SAG009` flags concrete service registrations and lookups. The [DI tests](src/Importer.Tests/DependencyTests.cs) check constructor dependencies and service lifetimes with both agent settings.
 

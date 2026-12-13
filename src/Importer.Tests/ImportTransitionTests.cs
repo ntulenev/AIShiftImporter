@@ -1,30 +1,84 @@
 using AIShiftImporter.Models;
+using FluentAssertions;
 using Xunit;
 
 namespace Importer.Tests;
 
+[Trait("Category", "Unit")]
 public sealed class ImportTransitionTests
 {
+    [Fact]
+    public void RejectionRetainsTheOriginalMethodAndDraftAndAppendsTheReviewOutcome()
+    {
+        var decision = ImportDecision.Reject(_job.Id);
+        var change = ImportTransition.Plan(decision, Stage.Pending, 1, [])!;
+
+        change.Stage.Should().Be(Stage.Rejected);
+        change.Method.Should().BeNull();
+        change.Rows.Should().BeNull();
+        change.Schedule.Should().BeNull();
+        change.Audit().Select(entry => entry.Action).Should().Equal("Operator", "Rejected");
+    }
+
+    [Fact]
+    public void ManualApprovalSnapshotsTheRowsAndVerifiesEachNumberOnlyOnce()
+    {
+        Draft[] edits = [_row, _row with { Date = "2026-12-17" }];
+        var decision = ImportDecision.Approve(_job.Id, edits, out var error);
+        edits[0] = _row with { EmployeeId = "Other" };
+
+        error.Should().BeNull();
+        decision!.RequestedEmployees.Should().Equal(_employee.Id);
+        var change = ImportTransition.Plan(decision, Stage.Pending, 1, [_employee])!;
+        change.Method.Should().Be(ImportMethod.Manual);
+        change.Rows!.Value[0].Should().Be(_row);
+        change.Count.Should().Be(2);
+        change.Audit().Last().Detail.Should().Be("Published 2 shifts.");
+    }
+
+    [Fact]
+    public void InvalidEmployeeKeyIsRejectedBeforeADirectoryQuery()
+    {
+        var invalid = _row with { EmployeeId = "E825\0" };
+        ImportDecision.Approve(_job.Id, [invalid], out var error).Should().BeNull();
+        error.Should().Contain("employee number");
+    }
+
+    [Theory]
+    [InlineData(Stage.Processing, "in_progress", false)]
+    [InlineData(Stage.Pending, "failed", true)]
+    [InlineData(Stage.Rejected, "failed", false)]
+    [InlineData(Stage.Failed, "failed", false)]
+    [InlineData(Stage.Imported, "ok", false)]
+    public void ExternalStatusAndReviewEligibilityAreIndependent(Stage stage, string status, bool pending)
+    {
+        var import = new Import(_job.Id, "file.csv", DateTime.UnixEpoch, DateTime.UnixEpoch,
+            stage, "csv", stage == Stage.Imported ? 1 : 0, null, [], []);
+
+        import.Status.Should().Be(status);
+        import.Pending.Should().Be(pending);
+    }
+
     [Theory]
     [InlineData(Stage.Imported)]
     [InlineData(Stage.Rejected)]
     [InlineData(Stage.Failed)]
     public void TerminalImportsCannotBeChanged(Stage stage)
     {
-        Assert.Null(ImportTransition.Plan(Completion(), stage, 1, [_employee]));
-        Assert.Null(ImportTransition.Plan(Correction(), stage, 1, [_employee]));
-        Assert.Null(ImportTransition.Plan(ImportDecision.Reject(_job.Id), stage, 1, []));
+        ImportTransition.Plan(Completion(), stage, 1, [_employee]).Should().BeNull();
+        ImportTransition.Plan(Correction(), stage, 1, [_employee]).Should().BeNull();
+        ImportTransition.Plan(ImportDecision.Reject(_job.Id), stage, 1, []).Should().BeNull();
     }
 
     [Fact]
     public void OnlyTheCurrentLeaseCanCompleteProcessing()
     {
-        Assert.Null(ImportTransition.Plan(Completion(), Stage.Processing, 2, [_employee]));
-        Assert.Null(ImportTransition.Plan(Completion(), Stage.Pending, 1, [_employee]));
-        Assert.Null(ImportTransition.Plan(Correction(), Stage.Processing, 1, [_employee]));
-        Assert.Null(ImportTransition.Plan(ImportDecision.Reject(_job.Id), Stage.Processing, 1, []));
-        Assert.Throws<ArgumentOutOfRangeException>(() =>
-            new Job(_job.Id, 0, _job.File));
+        ImportTransition.Plan(Completion(), Stage.Processing, 2, [_employee]).Should().BeNull();
+        ImportTransition.Plan(Completion(), Stage.Pending, 1, [_employee]).Should().BeNull();
+        ImportTransition.Plan(Correction(), Stage.Processing, 1, [_employee]).Should().BeNull();
+        ImportTransition.Plan(ImportDecision.Reject(_job.Id), Stage.Processing, 1, []).Should().BeNull();
+        FluentActions.Invoking(() => new Job(_job.Id, 0, _job.File))
+            .Should().ThrowExactly<ArgumentOutOfRangeException>();
     }
 
     [Fact]
@@ -35,17 +89,20 @@ public sealed class ImportTransitionTests
         job.Trace.Append(new("Read", "1 row"));
         var decision = job.Complete(Proposal.FromCsv(rows));
         rows[0] = _row with { EmployeeId = "Other" };
-        Assert.Throws<InvalidOperationException>(() => job.Trace.Append(new("Late", "After completion")));
-        Assert.Throws<InvalidOperationException>(() => job.Complete(Proposal.FromCsv(rows)));
+        FluentActions.Invoking(() => job.Trace.Append(new("Late", "After completion")))
+            .Should().ThrowExactly<InvalidOperationException>();
+        FluentActions.Invoking(() => job.Complete(Proposal.FromCsv(rows)))
+            .Should().ThrowExactly<InvalidOperationException>();
 
-        Assert.Equal(_employee.Id, Assert.Single(decision.RequestedEmployees));
+        decision.RequestedEmployees.Should().ContainSingle().Which.Should().Be(_employee.Id);
         var change = ImportTransition.Plan(decision, Stage.Processing, 1, [_employee])!;
-        Assert.Equal(Stage.Imported, change.Stage);
-        Assert.Equal(1, change.Count);
-        Assert.Equal(_job.Id, change.Schedule!.ImportId);
-        Assert.Equal(["Upload received", "Read", "PostgreSQL directory", "Imported"],
-            change.Audit().Select(e => e.Action));
-        Assert.Throws<InvalidOperationException>(() => change.BlockOverlap(new("Other")));
+        change.Stage.Should().Be(Stage.Imported);
+        change.Count.Should().Be(1);
+        change.Schedule!.ImportId.Should().Be(_job.Id);
+        change.Audit().Select(e => e.Action).Should()
+            .Equal("Upload received", "Read", "PostgreSQL directory", "Imported");
+        FluentActions.Invoking(() => change.BlockOverlap(new("Other")))
+            .Should().ThrowExactly<InvalidOperationException>();
     }
 
     [Fact]
@@ -53,40 +110,42 @@ public sealed class ImportTransitionTests
     {
         var worker = ImportTransition.Plan(Completion(), Stage.Processing, 1, [_employee])!;
         var pending = worker.BlockOverlap(_employee.Id);
-        Assert.False(pending.IsConflict);
-        Assert.Equal(Stage.Pending, pending.Stage);
-        Assert.Null(pending.Schedule);
-        Assert.Equal(0, pending.Count);
-        Assert.Equal(pending.Issue, pending.Audit()[^1].Detail);
+        pending.IsConflict.Should().BeFalse();
+        pending.Stage.Should().Be(Stage.Pending);
+        pending.Schedule.Should().BeNull();
+        pending.Count.Should().Be(0);
+        pending.Audit()[^1].Detail.Should().Be(pending.Issue);
 
         var correction = ImportTransition.Plan(Correction(), Stage.Pending, 1, [_employee])!;
         var blocked = correction.BlockOverlap(_employee.Id);
-        Assert.True(blocked.IsConflict);
-        Assert.Throws<InvalidOperationException>(() => blocked.Audit());
+        blocked.IsConflict.Should().BeTrue();
+        FluentActions.Invoking(() => blocked.Audit())
+            .Should().ThrowExactly<InvalidOperationException>();
     }
 
     [Fact]
     public void MissingEmployeeRequiresReviewAndCannotBeApproved()
     {
         var pending = ImportTransition.Plan(Completion(), Stage.Processing, 1, [])!;
-        Assert.Equal(Stage.Pending, pending.Stage);
-        Assert.Contains("E825", pending.Issue);
-        Assert.True(ImportTransition.Plan(Correction(), Stage.Pending, 1, [])!.IsConflict);
-        Assert.Null(ImportDecision.Approve(_job.Id, [], out var error));
-        Assert.NotNull(error);
+        pending.Stage.Should().Be(Stage.Pending);
+        pending.Issue.Should().Contain("E825");
+        ImportTransition.Plan(Correction(), Stage.Pending, 1, [])!.IsConflict.Should().BeTrue();
+        ImportDecision.Approve(_job.Id, [], out var error).Should().BeNull();
+        error.Should().NotBeNull();
     }
 
     [Fact]
     public void FailureRequiresACauseAndHasNoPublishableDraft()
     {
-        Assert.Throws<ArgumentException>(() => Proposal.Failure(ImportMethod.Agent, " "));
+        FluentActions.Invoking(() => Proposal.Failure(ImportMethod.Agent, " "))
+            .Should().ThrowExactly<ArgumentException>();
         var failure = Proposal.Failure(ImportMethod.Agent, "Timeout");
         var decision = NewJob().Complete(failure);
-        Assert.Empty(decision.RequestedEmployees);
+        decision.RequestedEmployees.Should().BeEmpty();
         var change = ImportTransition.Plan(decision, Stage.Processing, 1, [])!;
-        Assert.Equal(Stage.Failed, change.Stage);
-        Assert.Equal("Timeout", change.Audit()[^1].Detail);
-        Assert.Null(change.Schedule);
+        change.Stage.Should().Be(Stage.Failed);
+        change.Audit()[^1].Detail.Should().Be("Timeout");
+        change.Schedule.Should().BeNull();
     }
 
     private static ImportDecision Correction() => ImportDecision.Approve(_job.Id, [_row], out _)!;
