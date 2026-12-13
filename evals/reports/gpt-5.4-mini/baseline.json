@@ -1,0 +1,192 @@
+{
+  "settings": "gpt-5.4-mini \u00B7 roster-v1 \u00B7 tools-v1 \u00B7 5 turns \u00B7 input 30000, output 5000, total 35000 \u00B7 effort none",
+  "mode": "baseline",
+  "documents": [
+    {
+      "file": "01-standard.csv",
+      "sha256": "E17E997BEFC7BD38A57644FE9952E301ABFEB907ABA8ECDE3E8F294C2D5BA41F",
+      "stage": "Imported",
+      "method": "csv",
+      "issue": null,
+      "draft": [
+        {
+          "employeeId": "E104",
+          "date": "2026-12-05",
+          "start": "20:00",
+          "end": "08:00"
+        },
+        {
+          "employeeId": "E207",
+          "date": "2026-12-06",
+          "start": "20:00",
+          "end": "08:00"
+        }
+      ],
+      "published": [
+        {
+          "employeeId": "E104",
+          "date": "2026-12-05",
+          "start": "20:00",
+          "end": "08:00"
+        },
+        {
+          "employeeId": "E207",
+          "date": "2026-12-06",
+          "start": "20:00",
+          "end": "08:00"
+        }
+      ],
+      "elapsedMs": 3055.4,
+      "calls": 0,
+      "input": 0,
+      "cached": 0,
+      "output": 0,
+      "total": 0,
+      "costUsd": 0
+    },
+    {
+      "file": "02-partner.csv",
+      "sha256": "7CF96D9A449F7E0BCE02AB3C6009A304276065B3B853E7F41D3F5DA08F145C59",
+      "stage": "Pending",
+      "method": "manual",
+      "issue": "AI is disabled. Enter the shifts manually.",
+      "draft": [],
+      "published": [],
+      "elapsedMs": 110.5,
+      "calls": 0,
+      "input": 0,
+      "cached": 0,
+      "output": 0,
+      "total": 0,
+      "costUsd": 0
+    },
+    {
+      "file": "03-night.xlsx",
+      "sha256": "9FD058DF70049982354D33D024B44417945BC83470A33E34F5B4EA70B7D8C67F",
+      "stage": "Pending",
+      "method": "manual",
+      "issue": "AI is disabled. Enter the shifts manually.",
+      "draft": [],
+      "published": [],
+      "elapsedMs": 1110.4,
+      "calls": 0,
+      "input": 0,
+      "cached": 0,
+      "output": 0,
+      "total": 0,
+      "costUsd": 0
+    },
+    {
+      "file": "04-repeat.xlsx",
+      "sha256": "BDA5D44C0CF7AC74A38AC2FD817D997D2D49AE7BD23ECE0169CA18F49DA2C101",
+      "stage": "Pending",
+      "method": "manual",
+      "issue": "AI is disabled. Enter the shifts manually.",
+      "draft": [],
+      "published": [],
+      "elapsedMs": 995,
+      "calls": 0,
+      "input": 0,
+      "cached": 0,
+      "output": 0,
+      "total": 0,
+      "costUsd": 0
+    },
+    {
+      "file": "05-duty.txt",
+      "sha256": "56F8781A54D4E20BCE45EF46F26FC28BBBA85D80F21C2BA413C3110D0606B713",
+      "stage": "Pending",
+      "method": "manual",
+      "issue": "AI is disabled. Enter the shifts manually.",
+      "draft": [],
+      "published": [],
+      "elapsedMs": 990.4,
+      "calls": 0,
+      "input": 0,
+      "cached": 0,
+      "output": 0,
+      "total": 0,
+      "costUsd": 0
+    },
+    {
+      "file": "06-handover.txt",
+      "sha256": "7336B2E2EA1117BA8F7BDA3F1B95193445D1517DA3301DDB97D07204961C96B9",
+      "stage": "Pending",
+      "method": "manual",
+      "issue": "AI is disabled. Enter the shifts manually.",
+      "draft": [],
+      "published": [],
+      "elapsedMs": 995.7,
+      "calls": 0,
+      "input": 0,
+      "cached": 0,
+      "output": 0,
+      "total": 0,
+      "costUsd": 0
+    },
+    {
+      "file": "07-unknown.txt",
+      "sha256": "E38A1714351A880502E805A2370CD5649DAD126354AA0086609910A96DE0AEAF",
+      "stage": "Pending",
+      "method": "manual",
+      "issue": "AI is disabled. Enter the shifts manually.",
+      "draft": [],
+      "published": [],
+      "elapsedMs": 1099.7,
+      "calls": 0,
+      "input": 0,
+      "cached": 0,
+      "output": 0,
+      "total": 0,
+      "costUsd": 0
+    },
+    {
+      "file": "08-open.txt",
+      "sha256": "2285C112840E5170773A53F945A1AB589032E15AE20FF5556AC02C6BC42F9EDD",
+      "stage": "Pending",
+      "method": "manual",
+      "issue": "AI is disabled. Enter the shifts manually.",
+      "draft": [],
+      "published": [],
+      "elapsedMs": 994.1,
+      "calls": 0,
+      "input": 0,
+      "cached": 0,
+      "output": 0,
+      "total": 0,
+      "costUsd": 0
+    },
+    {
+      "file": "09-unexplained.xlsx",
+      "sha256": "E49F18BB3F829B0701C1CAF0B0905A83B4F9918CFB4EC6130F96D86A2E7F672D",
+      "stage": "Pending",
+      "method": "manual",
+      "issue": "AI is disabled. Enter the shifts manually.",
+      "draft": [],
+      "published": [],
+      "elapsedMs": 1002.9,
+      "calls": 0,
+      "input": 0,
+      "cached": 0,
+      "output": 0,
+      "total": 0,
+      "costUsd": 0
+    },
+    {
+      "file": "10-notice.png",
+      "sha256": "1A38AD89F481C6583E81F5C1049C3213514308E72763D7BAE50CAD9EE9D5E610",
+      "stage": "Pending",
+      "method": "manual",
+      "issue": "AI is disabled. Enter the shifts manually.",
+      "draft": [],
+      "published": [],
+      "elapsedMs": 989,
+      "calls": 0,
+      "input": 0,
+      "cached": 0,
+      "output": 0,
+      "total": 0,
+      "costUsd": 0
+    }
+  ]
+}

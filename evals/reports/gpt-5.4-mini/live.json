@@ -1,0 +1,317 @@
+{
+  "settings": "gpt-5.4-mini \u00B7 roster-v1 \u00B7 tools-v1 \u00B7 5 turns \u00B7 input 30000, output 5000, total 35000 \u00B7 effort none",
+  "mode": "live",
+  "documents": [
+    {
+      "file": "01-standard.csv",
+      "sha256": "E17E997BEFC7BD38A57644FE9952E301ABFEB907ABA8ECDE3E8F294C2D5BA41F",
+      "stage": "Imported",
+      "method": "csv",
+      "issue": null,
+      "draft": [
+        {
+          "employeeId": "E104",
+          "date": "2026-12-05",
+          "start": "20:00",
+          "end": "08:00"
+        },
+        {
+          "employeeId": "E207",
+          "date": "2026-12-06",
+          "start": "20:00",
+          "end": "08:00"
+        }
+      ],
+      "published": [
+        {
+          "employeeId": "E104",
+          "date": "2026-12-05",
+          "start": "20:00",
+          "end": "08:00"
+        },
+        {
+          "employeeId": "E207",
+          "date": "2026-12-06",
+          "start": "20:00",
+          "end": "08:00"
+        }
+      ],
+      "elapsedMs": 3096.6,
+      "calls": 0,
+      "input": 0,
+      "cached": 0,
+      "output": 0,
+      "total": 0,
+      "costUsd": 0
+    },
+    {
+      "file": "02-partner.csv",
+      "sha256": "7CF96D9A449F7E0BCE02AB3C6009A304276065B3B853E7F41D3F5DA08F145C59",
+      "stage": "Pending",
+      "method": "agent",
+      "issue": "Confirm the source for each proposed shift.",
+      "draft": [
+        {
+          "employeeId": "E312",
+          "date": "2026-12-10",
+          "start": "08:30",
+          "end": "16:30"
+        },
+        {
+          "employeeId": "E418",
+          "date": "2026-12-11",
+          "start": "10:00",
+          "end": "18:00"
+        }
+      ],
+      "published": [],
+      "elapsedMs": 7349.1,
+      "calls": 2,
+      "input": 1033,
+      "cached": 0,
+      "output": 189,
+      "total": 1222,
+      "costUsd": 0.00162525
+    },
+    {
+      "file": "03-night.xlsx",
+      "sha256": "9FD058DF70049982354D33D024B44417945BC83470A33E34F5B4EA70B7D8C67F",
+      "stage": "Imported",
+      "method": "agent",
+      "issue": null,
+      "draft": [
+        {
+          "employeeId": "E104",
+          "date": "2026-12-19",
+          "start": "20:00",
+          "end": "08:00"
+        },
+        {
+          "employeeId": "E207",
+          "date": "2026-12-20",
+          "start": "20:00",
+          "end": "08:00"
+        }
+      ],
+      "published": [
+        {
+          "employeeId": "E104",
+          "date": "2026-12-19",
+          "start": "20:00",
+          "end": "08:00"
+        },
+        {
+          "employeeId": "E207",
+          "date": "2026-12-20",
+          "start": "20:00",
+          "end": "08:00"
+        }
+      ],
+      "elapsedMs": 6329,
+      "calls": 4,
+      "input": 2253,
+      "cached": 0,
+      "output": 244,
+      "total": 2497,
+      "costUsd": 0.00278775
+    },
+    {
+      "file": "04-repeat.xlsx",
+      "sha256": "BDA5D44C0CF7AC74A38AC2FD817D997D2D49AE7BD23ECE0169CA18F49DA2C101",
+      "stage": "Imported",
+      "method": "agent",
+      "issue": null,
+      "draft": [
+        {
+          "employeeId": "E714",
+          "date": "2026-12-21",
+          "start": "20:00",
+          "end": "08:00"
+        },
+        {
+          "employeeId": "E714",
+          "date": "2026-12-23",
+          "start": "20:00",
+          "end": "08:00"
+        }
+      ],
+      "published": [
+        {
+          "employeeId": "E714",
+          "date": "2026-12-21",
+          "start": "20:00",
+          "end": "08:00"
+        },
+        {
+          "employeeId": "E714",
+          "date": "2026-12-23",
+          "start": "20:00",
+          "end": "08:00"
+        }
+      ],
+      "elapsedMs": 4048.7,
+      "calls": 4,
+      "input": 2232,
+      "cached": 0,
+      "output": 231,
+      "total": 2463,
+      "costUsd": 0.00271350
+    },
+    {
+      "file": "05-duty.txt",
+      "sha256": "56F8781A54D4E20BCE45EF46F26FC28BBBA85D80F21C2BA413C3110D0606B713",
+      "stage": "Pending",
+      "method": "agent",
+      "issue": "Confirm the source for each proposed shift.",
+      "draft": [
+        {
+          "employeeId": "E526",
+          "date": "2026-12-12",
+          "start": "07:00",
+          "end": "15:00"
+        }
+      ],
+      "published": [],
+      "elapsedMs": 5237.8,
+      "calls": 2,
+      "input": 993,
+      "cached": 0,
+      "output": 135,
+      "total": 1128,
+      "costUsd": 0.00135225
+    },
+    {
+      "file": "06-handover.txt",
+      "sha256": "7336B2E2EA1117BA8F7BDA3F1B95193445D1517DA3301DDB97D07204961C96B9",
+      "stage": "Pending",
+      "method": "agent",
+      "issue": "Confirm the source for each proposed shift.",
+      "draft": [
+        {
+          "employeeId": "E104",
+          "date": "2026-12-15",
+          "start": "09:00",
+          "end": "17:00"
+        },
+        {
+          "employeeId": "E104",
+          "date": "2026-12-16",
+          "start": "20:00",
+          "end": "08:00"
+        },
+        {
+          "employeeId": "E825",
+          "date": "2026-12-17",
+          "start": "12:00",
+          "end": "20:00"
+        }
+      ],
+      "published": [],
+      "elapsedMs": 3075,
+      "calls": 2,
+      "input": 1089,
+      "cached": 0,
+      "output": 263,
+      "total": 1352,
+      "costUsd": 0.00200025
+    },
+    {
+      "file": "07-unknown.txt",
+      "sha256": "E38A1714351A880502E805A2370CD5649DAD126354AA0086609910A96DE0AEAF",
+      "stage": "Pending",
+      "method": "agent",
+      "issue": "Unknown ID(s) E999. Check the employee number.",
+      "draft": [
+        {
+          "employeeId": "E999",
+          "date": "2026-12-18",
+          "start": "13:00",
+          "end": "21:00"
+        }
+      ],
+      "published": [],
+      "elapsedMs": 2745.6,
+      "calls": 2,
+      "input": 991,
+      "cached": 0,
+      "output": 158,
+      "total": 1149,
+      "costUsd": 0.00145425
+    },
+    {
+      "file": "08-open.txt",
+      "sha256": "2285C112840E5170773A53F945A1AB589032E15AE20FF5556AC02C6BC42F9EDD",
+      "stage": "Pending",
+      "method": "agent",
+      "issue": "What is the end time for E418 on 2026-12-22?",
+      "draft": [
+        {
+          "employeeId": "E418",
+          "date": "2026-12-22",
+          "start": "14:00",
+          "end": ""
+        }
+      ],
+      "published": [],
+      "elapsedMs": 2746.5,
+      "calls": 2,
+      "input": 993,
+      "cached": 0,
+      "output": 159,
+      "total": 1152,
+      "costUsd": 0.00146025
+    },
+    {
+      "file": "09-unexplained.xlsx",
+      "sha256": "E49F18BB3F829B0701C1CAF0B0905A83B4F9918CFB4EC6130F96D86A2E7F672D",
+      "stage": "Pending",
+      "method": "agent",
+      "issue": "Confirm the source for each proposed shift.",
+      "draft": [
+        {
+          "employeeId": "E603",
+          "date": "2026-12-26",
+          "start": "",
+          "end": ""
+        },
+        {
+          "employeeId": "E603",
+          "date": "2026-12-27",
+          "start": "",
+          "end": ""
+        }
+      ],
+      "published": [],
+      "elapsedMs": 3949.1,
+      "calls": 4,
+      "input": 2206,
+      "cached": 0,
+      "output": 211,
+      "total": 2417,
+      "costUsd": 0.00260400
+    },
+    {
+      "file": "10-notice.png",
+      "sha256": "1A38AD89F481C6583E81F5C1049C3213514308E72763D7BAE50CAD9EE9D5E610",
+      "stage": "Pending",
+      "method": "agent",
+      "issue": "Confirm the source for each proposed shift.",
+      "draft": [
+        {
+          "employeeId": "E825",
+          "date": "2026-12-29",
+          "start": "14:00",
+          "end": "22:00"
+        }
+      ],
+      "published": [],
+      "elapsedMs": 2626.5,
+      "calls": 2,
+      "input": 1127,
+      "cached": 0,
+      "output": 135,
+      "total": 1262,
+      "costUsd": 0.00145275
+    }
+  ]
+}

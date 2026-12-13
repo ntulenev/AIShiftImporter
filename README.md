@@ -10,7 +10,15 @@ AIShiftImporter builds on [SimpleAgent](https://github.com/ntulenev/SimpleAgent)
 
 See the [architecture and failure boundaries](docs/architecture.md) and [decision records](docs/decisions.md).
 
-[Evaluation results](docs/evaluation.md) · [Demo scenarios](docs/demo.md) · [Debugging and OpenTelemetry](docs/debugging.md) · [Production considerations](docs/production.md)
+[Offline evaluations](docs/evaluation.md) · [Demo scenarios](docs/demo.md) · [Debugging and OpenTelemetry](docs/debugging.md) · [Production considerations](docs/production.md)
+
+## Live AI benchmark
+
+We submitted the same ten fictional schedules twice, first with the CSV reader alone and then with GPT-5.4 mini enabled. Automatic publication rose from **1 to 3 files**, covering **6 shifts instead of 2**. All three published schedules matched the answer key. The 24 model calls used 14,642 tokens at an estimated cost of **$0.01745**.
+
+![Publication outcomes for ten files with and without AI](evals/reports/gpt-5.4-mini/outcomes.svg)
+
+The model extracted all 15 expected draft rows from nine nonstandard files. Three eligible documents still needed review because their source references failed validation. The [full benchmark report](evals/reports/gpt-5.4-mini/benchmark.md) includes the original files, per-document costs, failure analysis and an offline replay of this single run.
 
 ## Run the demo
 
