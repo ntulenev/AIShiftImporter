@@ -12,6 +12,8 @@ See the [architecture and failure boundaries](docs/architecture.md) and [decisio
 
 [Evaluation results](docs/evaluation.md)
 
+[Demo scenarios](docs/demo.md)
+
 ## Run the demo
 
 Install the .NET 10 SDK and Docker with Compose. Run these commands from the repository root in PowerShell 7.
