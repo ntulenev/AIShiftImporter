@@ -87,6 +87,24 @@ public sealed class ImportFlowTests
     }
 
     [PostgresFact]
+    public async Task PartialReportsCannotConsumeAnotherCallsBreakdownAsync()
+    {
+        await using var host = new TestHost();
+        await host.InitializeSchemaAsync();
+        using var client = host.CreateClient();
+        var db = host.Services.GetRequiredService<IPostgresPool>();
+        await using var seed = db.CreateCommand("""
+            INSERT INTO token_usage(import_id, attempt, turn, model, input_tokens, output_tokens, total_tokens,
+                                    recorded_at)
+            SELECT gen_random_uuid(),1,1,'test',i,o,t,'2025-01-02 01:00+00'
+            FROM (VALUES (100,NULL,NULL),(2,3,NULL),(8,9,10),(NULL,4,8),(10,4,16)) AS usage(i,o,t)
+            """);
+        await seed.ExecuteNonQueryAsync();
+        var days = await client.GetFromJsonAsync<DailyUsage[]>("/api/billing?from=2025-01-02&to=2025-01-02");
+        days.Should().ContainSingle().Which.Should().Be(new DailyUsage(new(2025, 1, 2), 5, 5, 12, 11, 39, 1));
+    }
+
+    [PostgresFact]
     public async Task DailyUsageCountsRetriesOncePerTurnAndSplitsAtUtcMidnightAsync()
     {
         await using var host = new TestHost();

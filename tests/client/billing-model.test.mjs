@@ -14,6 +14,11 @@ test('partial reports keep known totals separate from missing model calls', () =
   });
 });
 
+test('an incomplete legacy report cannot produce a negative bar segment', () => {
+  const rows = [{ total: 0, input: 100, output: 0, calls: 1, missing: 1 }];
+  assert.equal(summarize(rows).unclassified, 0);
+});
+
 test('empty data produces an integer axis and zero metrics', () => {
   assert.deepEqual(chartScale([]), { step: 1, max: 4, interval: 1, width: 500 });
   assert.ok(Object.values(summarize([])).every(value => value === 0));
