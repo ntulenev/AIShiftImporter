@@ -12,6 +12,9 @@ public enum ProcessingFault
     /// <summary>The provider returned an unreadable response.</summary>
     ModelResponse,
 
+    /// <summary>The provider rejected the configured credentials.</summary>
+    Configuration,
+
     /// <summary>The model request failed.</summary>
     ModelRequest,
 

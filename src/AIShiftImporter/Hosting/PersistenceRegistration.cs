@@ -10,6 +10,7 @@ internal static class PersistenceRegistration
     {
         services.AddSingleton<IPostgresPool, PostgresPool>();
         services.AddSingleton<IDatabaseInitializer, DatabaseInitializer>();
+        services.AddSingleton<IModelRunGuard, ModelRunGuard>();
         services.AddSingleton<IImportInbox, ImportQueue>();
         services.AddSingleton<IJobClaimer>(sp =>
             (IJobClaimer)sp.GetRequiredService<IImportInbox>());

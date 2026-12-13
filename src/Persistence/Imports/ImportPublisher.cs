@@ -29,7 +29,17 @@ public sealed class ImportPublisher : IImportPublisher
     {
         ArgumentNullException.ThrowIfNull(decision);
         using var span = ImportTelemetry.Traces.StartActivity("import.publish");
-        return await _transactions.ExecuteAsync(db => PublishAsync(db, decision, ct), ct);
+        for (int attempt = 1; ; attempt++)
+        {
+            try
+            {
+                return await _transactions.ExecuteAsync(db => PublishAsync(db, decision, ct), ct);
+            }
+            catch (Npgsql.NpgsqlException error) when (error.IsTransient && attempt < MAX_WRITES)
+            {
+                await Task.Delay(_backoff * attempt, ct);
+            }
+        }
     }
 
     private async Task<PublicationResult> PublishAsync(IPublicationCommands db, ImportDecision decision,
@@ -73,6 +83,8 @@ public sealed class ImportPublisher : IImportPublisher
         return PublicationResult.Committed;
     }
 
+    private const int MAX_WRITES = 3;
+    private static readonly TimeSpan _backoff = TimeSpan.FromMilliseconds(100);
     private readonly IPublicationTransactions _transactions;
     private readonly IImportChanges _imports;
     private readonly IPublicationDirectory _directory;
