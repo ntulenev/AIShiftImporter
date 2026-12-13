@@ -31,14 +31,11 @@ const previewLimit = 8000;
 
 /**
  * @param {HTMLPreElement} pre
- * @param {string} source
- * @param {typeof fetch} fetch
+ * @param {() => Promise<string>} read
  */
-async function loadPreview(pre, source, fetch) {
+async function loadPreview(pre, read) {
   try {
-    const response = await fetch(source);
-    if (!response.ok) throw new Error('Preview unavailable');
-    const text = await response.text();
+    const text = await read();
     pre.textContent = text.slice(0, previewLimit) + (text.length > previewLimit ? '…' : '');
   } catch {
     pre.textContent = 'Preview unavailable';
@@ -46,14 +43,13 @@ async function loadPreview(pre, source, fetch) {
 }
 
 /**
- * @param {{detail:HTMLDialogElement, job:ImportResponse, employees:Employee[], fetch:typeof fetch,
- *   request:(url:string, options:RequestInit)=>Promise<unknown>, confirm:(message:string)=>boolean,
+ * @param {{detail:HTMLDialogElement, job:ImportResponse, employees:Employee[],
+ *   imports:import('./api/imports-api.js').ImportsApi, confirm:(message:string)=>boolean,
  *   isCurrent:()=>boolean, toast:(message:string)=>void, refresh:()=>void, jump:(day:string)=>void}} options
  */
-export function renderDetail({ detail, job, employees, request, fetch, confirm, isCurrent, toast, refresh, jump }) {
+export function renderDetail({ detail, job, employees, imports, confirm, isCurrent, toast, refresh, jump }) {
   const { one: $ } = bindSelectors(detail);
-  const url = '/api/imports/' + job.id;
-  const source = url + '/source';
+  const source = imports.sourceUrl(job.id);
   const review = job.pending;
   const published = job.status === 'ok';
   const steps = job.trace
@@ -117,7 +113,7 @@ export function renderDetail({ detail, job, employees, request, fetch, confirm, 
   if (/\.(txt|csv)$/i.test(job.name)) {
     const pre = detail.ownerDocument.createElement('pre');
     preview.append(pre);
-    void loadPreview(pre, source, fetch);
+    void loadPreview(pre, () => imports.preview(job.id));
   } else if (/\.(png|jpe?g)$/i.test(job.name)) {
     preview.innerHTML = `<img alt="Original schedule" src="${source}">`;
   }
@@ -138,11 +134,8 @@ export function renderDetail({ detail, job, employees, request, fetch, confirm, 
     const buttons = /** @type {HTMLButtonElement[]} */ ( [...detail.querySelectorAll('.actions button')]);
     buttons.forEach((b) => (b.disabled = true));
     try {
-      await request(url + '/review', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ reject, rows }),
-      });
+      if (reject) await imports.reject(job.id);
+      else await imports.approve(job.id, rows);
       if (isCurrent()) {
         detail.close();
         toast(reject ? 'File rejected' : 'Schedule published');

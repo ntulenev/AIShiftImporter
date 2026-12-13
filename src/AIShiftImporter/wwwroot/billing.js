@@ -19,9 +19,9 @@ export function createBilling(document, refresh) {
   const { one: $, all } = bindSelectors(panel);
   const from = /** @type {HTMLInputElement} */ ($('#from'));
   const to = /** @type {HTMLInputElement} */ ($('#to'));
-  let activeRange = '';
+  let activeRange = { from: '', to: '' };
   function applyRange() {
-    activeRange = '/api/billing?from=' + from.value + '&to=' + to.value;
+    activeRange = { from: from.value, to: to.value };
     to.setCustomValidity('');
   }
   $('form').oninput = () => to.setCustomValidity('');
@@ -120,5 +120,5 @@ export function createBilling(document, refresh) {
       .join('');
     $('.extra').hidden = !unclassified;
   }
-  return { render, url: () => activeRange };
+  return { render, period: () => activeRange };
 }

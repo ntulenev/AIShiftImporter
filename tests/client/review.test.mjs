@@ -3,6 +3,9 @@ import { setImmediate } from 'node:timers/promises';
 import test from 'node:test';
 import { renderDetail } from '../../src/AIShiftImporter/wwwroot/review.js';
 
+import { createHttpClient } from '../../src/AIShiftImporter/wwwroot/api/http-client.js';
+import { createImportsApi } from '../../src/AIShiftImporter/wwwroot/api/imports-api.js';
+
 function openReview(overrides = {}) {
   const preview = {};
   const nodes = {
@@ -14,6 +17,8 @@ function openReview(overrides = {}) {
     '.problem': { textContent: '' },
   };
   const events = [];
+  const { fetch = async () => new Response('Original note'),
+    request = async () => events.push('submit'), ...rest } = overrides;
   renderDetail({
     detail: {
       querySelector: (selector) => nodes[selector],
@@ -26,13 +31,16 @@ function openReview(overrides = {}) {
       pending: true, rows: [], trace: [], createdAt: '2026-12-01T10:00:00Z',
     },
     employees: [],
-    fetch: async () => new Response('Original note'),
+    imports: {
+      ...createImportsApi(createHttpClient(fetch)),
+      reject: request,
+      approve: request,
+    },
     confirm: () => true,
     isCurrent: () => true,
-    request: async () => events.push('submit'),
     toast: (message) => events.push(message),
     refresh: () => events.push('refresh'),
-    ...overrides,
+    ...rest,
   });
   return { preview, events, reject: nodes['#reject'].onclick, problem: nodes['.problem'] };
 }
