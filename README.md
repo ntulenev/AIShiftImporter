@@ -86,26 +86,28 @@ An approved pending import keeps its original ID and changes to `ok`. Uploading 
 
 ## How an import moves through the system
 
+The API stores the file in PostgreSQL and returns an import ID. A background worker picks up the file and chooses a reader based on its format.
+
 ```mermaid
-flowchart LR
-    Client["Partner or browser"] -->|POST file| API["Minimal API"]
-    API -->|Persist original| DB[("PostgreSQL")]
-    API -->|202 + ID| Client
-    DB -->|Claim one job| Worker["BackgroundService"]
-    Worker -->|Known header| CSV["C# CSV reader"]
-    Worker -->|Other layouts| Agent["Roster agent"]
-    Agent -->|Read-only ID lookup| DB
-    CSV --> Check["C# validation"]
+flowchart TD
+    Worker["Import worker"] -->|Standard CSV| CSV["CSV reader"]
+    Worker -->|Other formats| Agent["RosterAgent"]
+    CSV --> Check{"All shifts verified?"}
     Agent --> Check
-    Check -->|Valid batch| Schedule["Published shifts"]
-    Check -->|Unresolved| Review["Review queue"]
-    Review -->|Corrected batch| Check
-    Review -->|Dismiss| Rejected["Rejected"]
+    Check -->|Yes| Publish["Publish shifts"]
+    Check -->|No| Review["Manual review"]
 ```
+
+Both readers produce draft shifts. The service publishes the whole file only when every shift passes validation. An operator can [correct and resubmit the batch or reject it](#manual-review).
+
+<details>
+<summary>How the worker recovers interrupted imports and prevents duplicates</summary>
 
 [ImportWorker](src/AIShiftImporter/Hosting/ImportWorker.cs) claims one job with `FOR UPDATE SKIP LOCKED`. A claim lasts four minutes. Parsing has a three-minute deadline. After a restart another worker can reclaim an expired lease. An attempt number prevents an older worker from overwriting the result. Three interrupted attempts exhaust the retry budget. A provider error normally ends the job immediately.
 
 [Publication](src/Persistence/Publication.cs) locks the import row, verifies every employee against PostgreSQL and checks for overlapping shifts. A short table lock serializes the final overlap check and insert. The database transaction commits the whole batch and status together. Model calls happen outside that transaction.
+
+</details>
 
 ### Time and format rules
 
@@ -123,37 +125,39 @@ The date marks the start in local wall time. An earlier end time rolls over to t
 
 ## Agent loop
 
-The [reader](src/Logic/RosterReader.cs) delegates unfamiliar files to [RosterAgent](src/Agent/RosterAgent.cs). The implementation adapts SimpleAgent's Responses API loop, function-call handling and bounded Excel reader. The repository builds without a SimpleAgent checkout.
+The [reader](src/Logic/RosterReader.cs) delegates unfamiliar files to [RosterAgent](src/Agent/RosterAgent.cs), the C# class that runs the agent loop. The model chooses which tool to call. `RosterAgent` runs the tool locally and records token usage for each response in PostgreSQL.
+
+In [schedule.xlsx](samples/schedule.xlsx), the Schedule sheet marks two shifts with `N`. The Legend sheet explains when they start and end. Here is one way the agent can resolve both shifts.
 
 ```mermaid
 sequenceDiagram
-    participant W as Worker
-    participant A as C# agent
-    participant M as OpenAI Responses
+    participant M as OpenAI
+    participant A as RosterAgent
     participant P as PostgreSQL
-    W->>A: Extract shifts from schedule.xlsx
-    A->>M: Sheet names, instructions and tools
-    loop Until submission or step limit
-        M-->>A: One function call and usage
-        A->>P: Record token usage for this turn
-        alt table_read
-            A->>A: Read Schedule or Legend
-        else lookup_employees
-            A->>P: Select exact personnel numbers
-            P-->>A: Matched IDs
-        else submit_roster
-            A-->>W: Draft rows, evidence and issue
-        end
-        opt More evidence required
-            A->>M: Function result
-        end
+    A->>M: Sheet names and tools
+    loop For each sheet
+        M->>A: table_read
+        A-->>M: Sheet contents
     end
-    W->>P: Validate and commit the decision
+    M->>A: lookup_employees
+    A->>P: Look up E104 and E207
+    P-->>A: Both IDs found
+    A-->>M: Verified IDs
+    M->>A: submit_roster
 ```
+
+`submit_roster` returns the proposed shifts, supporting evidence and any open question to the worker. The worker validates the proposal before writing shifts. If the agent reaches its turn limit without a proposal, the file goes to [manual review](#manual-review).
+
+<details>
+<summary>Agent implementation, document limits and validation checks</summary>
+
+The implementation adapts SimpleAgent's Responses API loop, function-call handling and bounded Excel reader. The repository builds without a SimpleAgent checkout.
 
 The agent receives only the current document. Text is read as UTF-8. Workbooks are limited to six sheets, 32 MiB expanded and a 16,000-character reading budget including cell overhead. Text files outside the standard CSV contract have a 16,000-character cap. Photos use the model's image input. There is no shell, arbitrary SQL, web browsing or write tool.
 
 The [tool definitions](src/Agent/Toolbox.cs) request structured values. An unread sheet, missing evidence, unknown ID, mismatched employee set or stated ambiguity blocks publication. The local text check recognizes IDs in the example format `E` followed by digits. It cannot prove the model interpreted every handwritten time correctly or found every shift for the same employee. Use representative documents to evaluate a new partner format.
+
+</details>
 
 ### Import history
 
