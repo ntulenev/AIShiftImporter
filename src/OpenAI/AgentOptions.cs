@@ -26,4 +26,11 @@ public sealed class AgentOptions
 
     /// <summary>Gets the combined token allowance per attempt.</summary>
     public int MaxTotalTokens { get; init; } = 35000;
+
+    /// <summary>Gets the reproducible parameters recorded for each extraction.</summary>
+    public string RunDescription => $"{Model} · {PROMPT_VERSION} · {TOOL_VERSION} · {MaxTurns} turns · "
+        + $"input {MaxInputTokens}, output {MaxOutputTokens}, total {MaxTotalTokens} · effort none";
+
+    internal const string PROMPT_VERSION = "roster-v1";
+    private const string TOOL_VERSION = "tools-v1";
 }

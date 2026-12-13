@@ -37,7 +37,7 @@ internal static class Composition
         services.AddSingleton<IOptions<AgentLoopOptions>>(sp =>
         {
             var options = sp.GetRequiredService<IOptions<AgentOptions>>().Value;
-            return Options.Create(new AgentLoopOptions(options.Model, options.MaxTurns));
+            return Options.Create(new AgentLoopOptions(options.Model, options.MaxTurns, options.RunDescription));
         });
     }
 
