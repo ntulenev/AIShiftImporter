@@ -241,7 +241,6 @@ dotnet build src/AIShiftImporter.slnx -c Release
 dotnet test src/Importer.Tests -c Release --filter "Category=Unit"
 dotnet test src/Importer.Tests -c Release --filter "Category=Component"
 pwsh src/build/verify-rules.ps1
-node --test tests/client/review.test.mjs
 
 # Run all three categories and collect line and branch coverage.
 docker compose up -d --wait
@@ -253,7 +252,20 @@ Coverlet writes `coverage.cobertura.xml` to a new subdirectory of `artifacts/cov
 
 The [build rules](src/build/AgentRules) check XML documentation, configuration access, logging dependencies, named limits and member order. `SAG008` enforces one type declaration per handwritten file. `SAG009` flags concrete service registrations and lookups. The [DI tests](src/Importer.Tests/DependencyTests.cs) check constructor dependencies and service lifetimes with both agent settings.
 
-The client tests use Node.js 24 with no additional packages. They check failed previews, cancelled decisions and late responses after the operator switches to another import.
+### Portal tests
+
+The [client tests](tests/client) use Node.js 24 and run without a browser, database or installed npm packages. Run `npm run test:client` to check billing date ranges, display labels, escaping, source previews and late review responses.
+
+The [Playwright tests](tests/e2e) run the portal in headless Chromium. Each test starts the Release build on a random loopback port with AI disabled and creates its own PostgreSQL schema in the Compose database. The test removes that schema on teardown. The agent timeline and billing scenarios use fixture records. No API key is required.
+
+```powershell
+npm ci
+npx playwright install chromium
+docker compose up -d --wait db
+npm test
+```
+
+Use `npm run test:e2e` to run just the browser suite. It covers CSV uploads, automatic status updates, overnight shifts, manual corrections and rejections, history pagination, UTC billing, connection recovery and navigation at a mobile viewport width. Playwright saves traces for failed tests under `artifacts/playwright`.
 
 ## Code map
 
