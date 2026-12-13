@@ -40,6 +40,10 @@ internal static class Composition
             var options = sp.GetRequiredService<IOptions<AgentOptions>>().Value;
             return Options.Create(new AgentLoopOptions(options.Model, options.MaxTurns));
         });
+        services.AddSingleton<IStructuredRosterParser, CsvRosterParser>();
+        services.AddSingleton<IDocumentFormat, WorkbookFormat>();
+        services.AddSingleton<IDocumentFormat, ImageFormat>();
+        services.AddSingleton<IDocumentFormat, TextFormat>();
         services.AddSingleton<IRosterDocumentReader, RosterDocumentReader>();
         services.AddHttpClient();
         services.AddSingleton<IResponseDecoder, ResponseDecoder>();

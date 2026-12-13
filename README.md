@@ -133,6 +133,8 @@ The date marks the start in local wall time. An earlier end time rolls over to t
 
 ## Agent loop
 
+The [CSV parser](src/Logic/CsvRosterParser.cs) owns the partner header, row structure and size limits. A recognized file with an invalid row goes directly to review. Only an unrecognized format triggers the fallback. The [document reader](src/Logic/RosterDocumentReader.cs) then selects a registered workbook, image or text handler.
+
 The [reader](src/Logic/RosterReader.cs) delegates unfamiliar files to [RosterAgent](src/Agent/RosterAgent.cs). Each step arrives through [IRosterSession](src/Abstractions/IRosterSession.cs) as a typed request to read a worksheet, look up employees, submit a roster or ask for review. The agent runs the requested operation locally and records each response's token usage.
 
 The [OpenAI adapter](src/OpenAI/ResponsesSession.cs) manages HTTP and conversation replay. Its [response decoder](src/OpenAI/ResponseDecoder.cs) validates tool arguments and keeps the reported token counts even when a tool request is malformed. The agent can run against a [typed test double](src/Importer.Tests/TypedModel.cs) without an API key.
