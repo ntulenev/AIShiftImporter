@@ -7,7 +7,7 @@ namespace AIShiftImporter.Models;
 /// <summary>Source coordinates and a verbatim excerpt for one proposed assignment.</summary>
 /// <param name="Sheet">Worksheet name or an empty string for plain text.</param>
 /// <param name="Cells">Employee and shift coordinates in A1 notation.</param>
-/// <param name="Line">One-based text line or zero for a workbook.</param>
+/// <param name="Line">Physical line or worksheet row, or zero when no row was given.</param>
 /// <param name="SourceText">Exact line or the two cell values joined by a vertical bar.</param>
 public sealed record ShiftEvidence(string Sheet, ImmutableArray<string> Cells, int Line, string SourceText)
 {
@@ -18,8 +18,9 @@ public sealed record ShiftEvidence(string Sheet, ImmutableArray<string> Cells, i
             return false;
         }
 
-        if (Line != 0 || !sheets.TryGetValue(Sheet, out var sheet) || Cells.Length != COORDINATES
+        if (!sheets.TryGetValue(Sheet, out var sheet) || Cells.Length != COORDINATES
             || !TryCell(Cells[0], out int r, out int employee) || !TryCell(Cells[1], out int other, out int c)
+            || (Line != 0 && Line != r + 1)
             || employee != 0 || r != other || r < ScheduleCoverage.FIRST_DATA_ROW || r >= sheet.Rows.Length
             || c <= 0 || c >= sheet.Rows[r].Length || c >= sheet.Rows[1].Length || sheet.Rows[0].IsEmpty
             || sheet.Rows[r][0] != row.EmployeeId)

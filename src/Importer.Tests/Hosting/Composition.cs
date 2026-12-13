@@ -7,6 +7,7 @@ internal static class Composition
         null or "" or "first" => "first",
         "repeat" => "repeat",
         "holdout" => "holdout",
+        "validation" => "validation",
         _ => throw new InvalidOperationException("Unknown benchmark sample.")
     };
 

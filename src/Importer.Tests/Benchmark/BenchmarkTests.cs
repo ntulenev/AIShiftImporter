@@ -138,6 +138,8 @@ public sealed class BenchmarkTests
                 published,
                 resolvedCitations = job.GetProperty("trace").EnumerateArray()
                     .Count(item => item.GetProperty("action").GetString() == "Source reference resolved"),
+                normalizedTimes = job.GetProperty("trace").EnumerateArray()
+                    .Count(item => item.GetProperty("action").GetString() == "Local times verified"),
                 elapsedMs = Math.Round(timer.Elapsed.TotalMilliseconds, 1),
                 calls = turns.Length,
                 input = turns.Sum(t => t.Input),
