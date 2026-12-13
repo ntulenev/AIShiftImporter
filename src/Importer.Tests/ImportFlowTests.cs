@@ -16,6 +16,37 @@ namespace Importer.Tests;
 public sealed class ImportFlowTests
 {
     [PostgresFact]
+    public async Task TransientLedgerFailureRetriesOnlyTheOriginalTurnAsync()
+    {
+        await using var host = new TestHost();
+        await host.InitializeSchemaAsync();
+        using var client = host.CreateClient();
+        var db = host.Services.GetRequiredService<IPostgresPool>();
+        await using var setup = db.CreateCommand("""
+            CREATE SEQUENCE usage_attempts;
+            CREATE FUNCTION interrupt_usage() RETURNS trigger LANGUAGE plpgsql AS $$
+            BEGIN
+                IF nextval('usage_attempts') = 1 THEN
+                    RAISE EXCEPTION 'retry this write' USING ERRCODE = '40001';
+                END IF;
+                RETURN NEW;
+            END $$;
+            CREATE TRIGGER interrupt_usage BEFORE INSERT ON token_usage
+                FOR EACH ROW EXECUTE FUNCTION interrupt_usage();
+            """);
+        await setup.ExecuteNonQueryAsync();
+        var ledger = host.Services.GetRequiredService<ITokenLedger>();
+        var usage = new TokenUsage(Guid.NewGuid(), new(1), new(1), "test", new(4, 2, 6));
+
+        await ledger.RecordAsync(usage, CancellationToken.None);
+        await ledger.RecordAsync(usage, CancellationToken.None);
+
+        await using var check = db.CreateCommand("SELECT sum(total_tokens) FROM token_usage WHERE import_id=$1");
+        check.Parameters.AddWithValue(usage.ImportId);
+        (await check.ExecuteScalarAsync()).Should().Be(6L);
+    }
+
+    [PostgresFact]
     public async Task FailedHistoryUpdateRollsBackTheEntireScheduleAsync()
     {
         await using var host = new TestHost();
