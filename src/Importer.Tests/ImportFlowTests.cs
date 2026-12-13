@@ -7,6 +7,7 @@ using AIShiftImporter.Persistence;
 using FluentAssertions;
 using Importer.Tests.Hosting;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 using Xunit;
 
 namespace Importer.Tests;
@@ -14,6 +15,43 @@ namespace Importer.Tests;
 [Trait("Category", "Integration")]
 public sealed class ImportFlowTests
 {
+    [PostgresFact]
+    public async Task FailedHistoryUpdateRollsBackTheEntireScheduleAsync()
+    {
+        await using var host = new TestHost();
+        await host.InitializeSchemaAsync();
+        using var client = host.CreateClient();
+        var db = host.Services.GetRequiredService<IPostgresPool>();
+        var publisher = host.Services.GetRequiredService<IImportPublisher>();
+        var details = host.Services.GetRequiredService<IImportDetails>();
+        var ct = CancellationToken.None;
+        var id = Guid.NewGuid();
+        await using var seed = db.CreateCommand("""
+            INSERT INTO imports(id, name, content, stage) VALUES ($1, 'manual.txt', 'note', 'Pending')
+            """);
+        seed.Parameters.AddWithValue(id);
+        await seed.ExecuteNonQueryAsync(ct);
+        await using var block = db.CreateCommand("""
+            ALTER TABLE imports ADD CONSTRAINT block_publication CHECK (stage <> 'Imported')
+            """);
+        await block.ExecuteNonQueryAsync(ct);
+        var decision = ImportDecision.Approve(id, [new("E104", "2026-12-07", "08:00", "16:00")]).Decision!;
+
+        var publish = () => publisher.FinishAsync(decision, ct);
+
+        var error = await publish.Should().ThrowExactlyAsync<PostgresException>();
+        error.Which.ConstraintName.Should().Be("block_publication");
+        (await CountShiftsAsync(client)).Should().Be(0);
+        var unchanged = await details.GetAsync(id, ct);
+        unchanged!.Stage.Should().Be(Stage.Pending);
+        unchanged.Trace.Should().BeEmpty();
+        unchanged.Rows.Should().BeEmpty();
+        await using var unblock = db.CreateCommand("ALTER TABLE imports DROP CONSTRAINT block_publication");
+        await unblock.ExecuteNonQueryAsync(ct);
+        (await publisher.FinishAsync(decision, ct)).Succeeded.Should().BeTrue();
+        (await CountShiftsAsync(client)).Should().Be(1);
+    }
+
     [PostgresFact]
     public async Task MalformedUploadsDoNotCreateJobsAndUnknownImportsCannotBeReviewedAsync()
     {
