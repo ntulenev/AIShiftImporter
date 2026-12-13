@@ -1,15 +1,31 @@
 /** @import { Schedule, Shift } from '../api/contracts.js' */
 /** @param {Date} date */
-export const dateKey = (date) =>
-  [date.getFullYear(), date.getMonth() + 1, date.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
+export function dateKey(date) {
+  const year = String(date.getFullYear()).padStart(4, '0');
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return [year, month, day].join('-');
+}
 /** @param {Date} date @param {number} n */
-export const addDays = (date, n) => new Date(date.getFullYear(), date.getMonth(), date.getDate() + n, 12);
+export function addDays(date, n) {
+  const result = new Date(date);
+  result.setHours(12, 0, 0, 0);
+  result.setDate(result.getDate() + n);
+  return result;
+}
 /** @param {Date} date */
 export const monday = (date) => addDays(date, -((date.getDay() + 6) % 7));
 
 const millisecondsPerHour = 3600000;
 /** @param {number} milliseconds */
 const toHours = (milliseconds) => Number((milliseconds / millisecondsPerHour).toFixed(1));
+
+/** Local wall-clock hours use a fixed offset so browser DST changes have no effect.
+ * @param {Shift} shift
+ */
+function nominalDuration(shift) {
+  return Date.parse(shift.end + 'Z') - Date.parse(shift.start + 'Z');
+}
 
 /** @param {Shift} shift */
 function describeShift(shift) {
@@ -51,8 +67,7 @@ export function createWeeklySchedule(data, week, filters) {
     hasStarts = true;
     const employee = byId.get(shift.employeeId);
     if (!employee) continue;
-    // These are local wall-clock values. Use a fixed offset to ignore browser DST changes.
-    const duration = Date.parse(shift.end + 'Z') - Date.parse(shift.start + 'Z');
+    const duration = nominalDuration(shift);
     employee.cells[index].push(describeShift(shift));
     employee.milliseconds += duration;
     days[index].count++;
