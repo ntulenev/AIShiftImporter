@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { stamp } from '../../src/AIShiftImporter/wwwroot/shared/format.js';
-import { addDays, createWeeklySchedule, dateKey } from '../../src/AIShiftImporter/wwwroot/schedule/schedule-model.js';
-import { lastDays } from '../../src/AIShiftImporter/wwwroot/billing/billing-period.js';
+import { stamp } from '../../../src/AIShiftImporter/wwwroot/shared/format.js';
+import { addDays, createWeeklySchedule, dateKey } from '../../../src/AIShiftImporter/wwwroot/schedule/schedule-model.js';
+import { lastDays } from '../../../src/AIShiftImporter/wwwroot/billing/billing-period.js';
 
 test('local calendar arithmetic retains four-digit years through the first century', () => {
   const start = new Date('0099-12-31T12:00:00');

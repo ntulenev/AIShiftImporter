@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { setImmediate } from 'node:timers/promises';
 import test from 'node:test';
-import { createReviewController } from '../../src/AIShiftImporter/wwwroot/imports/review-controller.js';
-import { showSource } from '../../src/AIShiftImporter/wwwroot/imports/source-preview.js';
-import { readDraft } from '../../src/AIShiftImporter/wwwroot/imports/review-editor.js';
+import { createReviewController } from '../../../src/AIShiftImporter/wwwroot/imports/review-controller.js';
+import { showSource } from '../../../src/AIShiftImporter/wwwroot/imports/source-preview.js';
+import { readDraft } from '../../../src/AIShiftImporter/wwwroot/imports/review-editor.js';
 
-import { createHttpClient } from '../../src/AIShiftImporter/wwwroot/api/http-client.js';
-import { createImportsApi } from '../../src/AIShiftImporter/wwwroot/api/imports-api.js';
+import { createHttpClient } from '../../../src/AIShiftImporter/wwwroot/api/http-client.js';
+import { createImportsApi } from '../../../src/AIShiftImporter/wwwroot/api/imports-api.js';
 
 function openReview(overrides = {}) {
   const preview = {};

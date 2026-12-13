@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { badge, esc, method } from '../../src/AIShiftImporter/wwwroot/shared/format.js';
+import { badge, esc, method } from '../../../src/AIShiftImporter/wwwroot/shared/format.js';
 
 test('file names and employee labels are escaped in text and quoted attributes', () => {
   assert.equal(esc(`<a title="O'Neil & team">`), '&lt;a title=&quot;O&#39;Neil &amp; team&quot;&gt;');

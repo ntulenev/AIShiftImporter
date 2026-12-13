@@ -137,7 +137,7 @@ The [CSV parser](src/Documents/Csv/CsvRosterParser.cs) owns the partner header, 
 
 The [reader](src/Logic/RosterReader.cs) delegates unfamiliar files to [RosterAgent](src/Agent/RosterAgent.cs). Each step arrives through [IRosterSession](src/Abstractions/IRosterSession.cs) as a typed request to read a worksheet, look up employees, submit a roster or ask for review. The agent runs the requested operation locally and records each response's token usage.
 
-The [OpenAI adapter](src/OpenAI/ResponsesSession.cs) manages HTTP and conversation replay. Its [response decoder](src/OpenAI/ResponseDecoder.cs) validates tool arguments and keeps the reported token counts even when a tool request is malformed. The agent can run against a [typed test double](src/Importer.Tests/TypedModel.cs) without an API key.
+The [OpenAI adapter](src/OpenAI/ResponsesSession.cs) manages HTTP and conversation replay. Its [response decoder](src/OpenAI/ResponseDecoder.cs) validates tool arguments and keeps the reported token counts even when a tool request is malformed. The agent can run against a [typed test double](src/Importer.Tests/Fixtures/TypedModel.cs) without an API key.
 
 In [schedule.xlsx](samples/schedule.xlsx), the Schedule sheet marks two shifts with `N`. The Legend sheet explains when they start and end. Here is one way the agent can resolve both shifts.
 
@@ -252,7 +252,7 @@ dotnet test src/Importer.Tests -c Release --collect:"XPlat Code Coverage" --resu
 
 Coverlet writes `coverage.cobertura.xml` to a new subdirectory of `artifacts/coverage` for each run. To measure offline coverage, add `--filter "Category!=Integration"` to the last command.
 
-The [build rules](src/build/AgentRules) check XML documentation, configuration access, logging dependencies, named limits and member order. `SAG008` enforces one type declaration per handwritten file. `SAG009` flags concrete service registrations and lookups. The [DI tests](src/Importer.Tests/DependencyTests.cs) check constructor dependencies and service lifetimes with both agent settings.
+The [build rules](src/build/AgentRules) check XML documentation, configuration access, logging dependencies, named limits and member order. `SAG008` enforces one type declaration per handwritten file. `SAG009` flags concrete service registrations and lookups. The [DI tests](src/Importer.Tests/Architecture/DependencyTests.cs) check constructor dependencies and service lifetimes with both agent settings.
 
 ### Portal tests
 
