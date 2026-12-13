@@ -24,6 +24,7 @@ public sealed class RosterAgent : IRosterAgent
         _documents = documents;
         _sessions = sessions;
         _maxTurns = options.Value.MaxTurns;
+        _description = options.Value.RunDescription ?? options.Value.Model;
         _tools = tools;
         _usage = usage;
     }
@@ -33,6 +34,7 @@ public sealed class RosterAgent : IRosterAgent
     {
         ArgumentNullException.ThrowIfNull(job);
         ct.ThrowIfCancellationRequested();
+        job.Trace.Append(new("Agent configuration", _description));
         var document = _documents.Open(job.File, job.Trace, ct);
         var session = _sessions.Start(document);
         var context = new RosterToolContext(document, job.Trace);
@@ -61,6 +63,7 @@ public sealed class RosterAgent : IRosterAgent
     private readonly IRosterDocumentReader _documents;
     private readonly IRosterSessionFactory _sessions;
     private readonly int _maxTurns;
+    private readonly string _description;
     private readonly IRosterToolDispatcher _tools;
     private readonly IModelUsageRecorder _usage;
 }

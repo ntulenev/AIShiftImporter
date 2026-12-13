@@ -1,4 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup><EmbeddedResource Include="Instructions/*.md" /></ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../Models/Models.csproj" />
     <ProjectReference Include="../Abstractions/Abstractions.csproj" />

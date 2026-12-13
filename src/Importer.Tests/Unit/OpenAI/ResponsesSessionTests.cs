@@ -31,6 +31,8 @@ public sealed class ResponsesSessionTests
                 request.Method.Should().Be(HttpMethod.Post);
                 request.Headers.Authorization!.Parameter.Should().Be("offline-key");
                 var body = await request.Content!.ReadFromJsonAsync<JsonElement>(ct);
+                body.GetProperty("instructions").GetString().Should().Contain("lookup_employees")
+                    .And.Contain("sourceText").And.Contain("submit_roster");
                 var part = body.GetProperty("input")[0].GetProperty("content")[0];
                 part.GetProperty("type").GetString().Should().Be("input_image");
                 part.GetProperty("image_url").GetString().Should().Be("data:image/png;base64,AQID");
