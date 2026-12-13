@@ -12,3 +12,6 @@ app.UseStaticFiles();
 app.MapGet("/health", () => Results.Ok());
 app.MapImports();
 await app.RunAsync();
+
+/// <summary>Exposes the application entry point to the HTTP test host.</summary>
+public partial class Program;
