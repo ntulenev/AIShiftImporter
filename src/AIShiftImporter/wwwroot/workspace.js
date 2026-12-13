@@ -1,7 +1,6 @@
 import { esc, badge, method, stamp } from './format.js';
 import { icon } from './icons.js';
 import { renderDetail } from './review.js';
-
 import { createBilling } from './billing.js';
 
 const labels = {
@@ -40,7 +39,7 @@ export function createWorkspace({ document, window, fetch }) {
     offset = 0,
     generation = 0,
     data,
-    detailId,
+    detailGeneration = 0,
     toastTimer;
   const billing = createBilling(document, refresh);
   const detail = $('#detail');
@@ -190,14 +189,18 @@ export function createWorkspace({ document, window, fetch }) {
   }
 
   async function open(id) {
-    detailId = id;
+    const current = ++detailGeneration;
+    const isCurrent = () => current === detailGeneration;
     try {
       const job = await request(api + '/' + id);
-      if (id !== detailId) return;
+      if (!isCurrent()) return;
       renderDetail({
         detail,
         job,
         employees: data?.employees || [],
+        fetch,
+        confirm: (message) => window.confirm(message),
+        isCurrent,
         request,
         toast,
         refresh,
@@ -212,19 +215,19 @@ export function createWorkspace({ document, window, fetch }) {
       if (!detail.open) detail.showModal();
       if (job.status === 'in_progress')
         setTimeout(() => {
-          if (detailId === id) {
+          if (isCurrent() && detail.open) {
             open(id);
             refresh();
           }
         }, 1500);
     } catch (e) {
-      toast(e.message);
+      if (isCurrent()) toast(e.message);
     }
   }
 
   window.addEventListener('hashchange', navigate);
   detail.onclose = () => {
-    detailId = null;
+    detailGeneration++;
   };
   document.addEventListener('click', (event) => {
     const row = event.target.closest('[data-id]');

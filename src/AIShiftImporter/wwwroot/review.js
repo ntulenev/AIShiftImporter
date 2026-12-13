@@ -20,7 +20,20 @@ const rowMarkup = (row, staff) => {
   </div>`;
 };
 
-export function renderDetail({ detail, job, employees, request, toast, refresh, jump }) {
+const previewLimit = 8000;
+
+async function loadPreview(pre, source, fetch) {
+  try {
+    const response = await fetch(source);
+    if (!response.ok) throw new Error('Preview unavailable');
+    const text = await response.text();
+    pre.textContent = text.slice(0, previewLimit) + (text.length > previewLimit ? '…' : '');
+  } catch {
+    pre.textContent = 'Preview unavailable';
+  }
+}
+
+export function renderDetail({ detail, job, employees, request, fetch, confirm, isCurrent, toast, refresh, jump }) {
   const $ = (sel) => detail.querySelector(sel);
   const url = '/api/imports/' + job.id;
   const source = url + '/source';
@@ -87,10 +100,7 @@ export function renderDetail({ detail, job, employees, request, toast, refresh, 
   if (/\.(txt|csv)$/i.test(job.name)) {
     const pre = detail.ownerDocument.createElement('pre');
     preview.append(pre);
-    fetch(source)
-      .then((r) => r.text())
-      .then((text) => (pre.textContent = text.slice(0, 8000) + (text.length > 8000 ? '…' : '')))
-      .catch(() => (pre.textContent = 'Preview unavailable'));
+    void loadPreview(pre, source, fetch);
   } else if (/\.(png|jpe?g)$/i.test(job.name)) {
     preview.innerHTML = `<img alt="Original schedule" src="${source}">`;
   }
@@ -104,7 +114,7 @@ export function renderDetail({ detail, job, employees, request, toast, refresh, 
       const [employeeId, date, start, end] = [...div.querySelectorAll('input,select')].map((el) => el.value);
       return { employeeId, date, start, end };
     });
-    if (reject && !window.confirm('Reject this file without publishing any shifts?')) return;
+    if (reject && !confirm('Reject this file without publishing any shifts?')) return;
     const buttons = [...detail.querySelectorAll('.actions button')];
     buttons.forEach((b) => (b.disabled = true));
     try {
@@ -113,10 +123,13 @@ export function renderDetail({ detail, job, employees, request, toast, refresh, 
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ reject, rows }),
       });
-      detail.close();
-      toast(reject ? 'File rejected' : 'Schedule published');
+      if (isCurrent()) {
+        detail.close();
+        toast(reject ? 'File rejected' : 'Schedule published');
+      }
       refresh();
     } catch (e) {
+      if (!isCurrent()) return;
       $('.problem').textContent = e.message;
       buttons.forEach((b) => (b.disabled = false));
     }
