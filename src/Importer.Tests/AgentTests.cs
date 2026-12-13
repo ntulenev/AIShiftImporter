@@ -19,7 +19,7 @@ public sealed class AgentTests
     {
         var model = new TypedModel();
         var ledger = new Ledger();
-        var agent = new RosterAgent(Documents(), model, Options.Create(new AgentLoopOptions("fake", 2)),
+        var agent = AgentFixture.Create(Documents(), model, Options.Create(new AgentLoopOptions("fake", 2)),
             new DirectoryStub(), ledger);
         var job = new Job(Guid.NewGuid(), new(1), new("note.txt", "E104 night shift"u8));
 
@@ -201,7 +201,7 @@ public sealed class AgentTests
     {
         var model = new ResponsesModel(http, options, new ResponseDecoder());
         var loop = Options.Create(new AgentLoopOptions(options.Value.Model, options.Value.MaxTurns));
-        return new RosterAgent(Documents(), model, loop, directory, ledger);
+        return AgentFixture.Create(Documents(), model, loop, directory, ledger);
     }
 
     private static readonly Draft _row = new("E104", "2026-12-19", "20:00", "08:00");
