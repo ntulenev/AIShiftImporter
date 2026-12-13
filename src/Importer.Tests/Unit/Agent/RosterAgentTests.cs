@@ -48,8 +48,9 @@ public sealed class RosterAgentTests
         var row = new Draft("E104", "2026-12-19", "20:00", "08:00");
         var sequence = new MockSequence();
         var lookup = new ModelStep(new LookupEmployees([employee.Id]), "Check employee", new(4, 2, null));
-        var submit = new ModelStep(new SubmitRoster([row], "Original note", ""), "Submit", new(null, null, 8));
-        var agent = ForText("E104 night shift");
+        var submit = new ModelStep(new SubmitRoster([row], "Original note", "",
+            [new("", [], 1, "E104 2026-12-19 20:00 to 08:00")]), "Submit", new(null, null, 8));
+        var agent = ForText("E104 2026-12-19 20:00 to 08:00");
         _session.InSequence(sequence).Setup(s => s.NextAsync(CancellationToken.None)).ReturnsAsync(lookup);
         ExpectUsage(sequence, 1, lookup.Tokens);
         _directory.InSequence(sequence).Setup(d => d.LookupAsync(

@@ -42,7 +42,8 @@ internal sealed class TypedModel : IRosterModel, IRosterSession
 
     private readonly Queue<ModelStep> _steps = new([
         new(new LookupEmployees([new("E104")]), "Check employee", new(4, 2, null)),
-        new(new SubmitRoster([new("E104", "2026-12-19", "20:00", "08:00")], "Original note", ""),
+        new(new SubmitRoster([new("E104", "2026-12-19", "20:00", "08:00")], "Original note", "",
+            [new("", [], 1, "E104 2026-12-19 20:00 to 08:00")]),
             "Propose shift", new(null, null, 8))
     ]);
 }

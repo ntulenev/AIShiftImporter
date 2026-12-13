@@ -66,6 +66,21 @@ public sealed class RosterDocument
         return sheet;
     }
 
+    /// <summary>Verifies the cited source locations before publication.</summary>
+    /// <param name="command">Draft rows and their corresponding source excerpts.</param>
+    public bool Supports(SubmitRoster command)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        if (Image is not null || command.Proofs.IsDefault || command.Proofs.Length != command.Rows.Length)
+        {
+            return false;
+        }
+
+        var lines = Text?.Split(ScheduleCoverage.LINE_BREAK) ?? [];
+        return command.Proofs.Select((proof, i) => proof?.Supports(command.Rows[i], lines, _sheets) == true)
+            .All(valid => valid);
+    }
+
     /// <summary>Checks independently countable shift occurrences against the submitted rows.</summary>
     /// <param name="rows">Proposed shifts including repeated personnel numbers.</param>
     public bool CoversSchedule(IReadOnlyList<Draft> rows)

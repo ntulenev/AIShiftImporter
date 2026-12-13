@@ -9,6 +9,18 @@ public sealed class SubmitRosterTool : ISubmitRosterTool
     public Proposal Execute(SubmitRoster command, RosterToolContext context)
     {
         context.History.Append(new("Source evidence", command.Evidence));
+        if (!command.Proofs.IsDefault)
+        {
+            for (int i = 0; i < command.Proofs.Length; i++)
+            {
+                if (command.Proofs[i] is { Cells.IsDefault: false } proof)
+                {
+                    var location = proof.Line > 0 ? $"Line {proof.Line}" : $"{proof.Sheet} {string.Join(", ", proof.Cells)}";
+                    context.History.Append(new($"Row {i + 1}", $"{location} · {proof.SourceText}"));
+                }
+            }
+        }
+
         return context.Evidence.Verify(command, context.Source);
     }
 }

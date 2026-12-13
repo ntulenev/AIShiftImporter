@@ -22,12 +22,12 @@ public sealed class AgentTests
         var ledger = new Ledger();
         var agent = AgentFixture.Create(Documents(), model, Options.Create(new AgentLoopOptions("fake", 2)),
             new DirectoryStub(), ledger);
-        var job = new Job(Guid.NewGuid(), new(1), new("note.txt", "E104 night shift"u8));
+        var job = new Job(Guid.NewGuid(), new(1), new("note.txt", "E104 2026-12-19 20:00 to 08:00"u8));
 
         var result = await agent.ExtractAsync(job, CancellationToken.None);
 
         result.Issue.Should().BeNull();
-        model.Source.Should().Be("E104 night shift");
+        model.Source.Should().Be("E104 2026-12-19 20:00 to 08:00");
         model.Confirmed.Should().Be(new EmployeeNumber("E104"));
         result.Rows.Should().ContainSingle().Which.Should().Be(_row);
         ledger.Rows.Sum(row => row.Tokens.Total).Should().Be(14);
@@ -74,7 +74,19 @@ public sealed class AgentTests
             {
                 issue = "",
                 evidence = "N indicates the start of a night shift.",
-                rows = new[] { _row, _row with { EmployeeId = "E207", Date = "2026-12-20" } }
+                rows = new[]
+                {
+                    new
+                    {
+                        employeeId = "E104", date = "2026-12-19", start = "20:00", end = "08:00",
+                        evidence = new ShiftEvidence("Schedule", ["A3", "B3"], 0, "E104 | N")
+                    },
+                    new
+                    {
+                        employeeId = "E207", date = "2026-12-20", start = "20:00", end = "08:00",
+                        evidence = new ShiftEvidence("Schedule", ["A4", "C4"], 0, "E207 | N")
+                    }
+                }
             }));
         result.Issue.Should().BeNull();
         result.Rows.Length.Should().Be(2);

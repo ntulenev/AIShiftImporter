@@ -29,7 +29,17 @@ public sealed class RosterEvidence
         ArgumentNullException.ThrowIfNull(command);
         ArgumentNullException.ThrowIfNull(source);
         var proposal = Submit(command.Rows, source.PersonnelNumbers(), source.Complete, command.Evidence, command.Issue);
-        return proposal.Outcome == ProposalOutcome.Candidate && !source.CoversSchedule(command.Rows)
+        if (proposal.Outcome != ProposalOutcome.Candidate)
+        {
+            return proposal;
+        }
+
+        if (!source.Supports(command))
+        {
+            return Proposal.ForReview(ImportMethod.Agent, command.Rows, "Confirm the source for each proposed shift.");
+        }
+
+        return !source.CoversSchedule(command.Rows)
             ? Proposal.ForReview(ImportMethod.Agent, command.Rows, "Check missing or inconsistent shifts.")
             : proposal;
     }

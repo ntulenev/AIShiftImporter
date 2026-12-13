@@ -20,7 +20,20 @@ internal static class Toolbox
                 rows = new
                 {
                     type = "array",
-                    items = Schema(new { employeeId = _text, date = _text, start = _text, end = _text })
+                    items = Schema(new
+                    {
+                        employeeId = _text,
+                        date = _text,
+                        start = _text,
+                        end = _text,
+                        evidence = Schema(new
+                        {
+                            sheet = _text,
+                            cells = new { type = "array", items = _text },
+                            line = new { type = "integer" },
+                            sourceText = _text
+                        })
+                    })
                 }
             });
     }
