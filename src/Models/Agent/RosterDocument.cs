@@ -66,6 +66,15 @@ public sealed class RosterDocument
         return sheet;
     }
 
+    /// <summary>Checks independently countable shift occurrences against the submitted rows.</summary>
+    /// <param name="rows">Proposed shifts including repeated personnel numbers.</param>
+    public bool CoversSchedule(IReadOnlyList<Draft> rows)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        return Text is not null ? ScheduleCoverage.TextMatches(Text, rows)
+            : ScheduleCoverage.SheetsMatch(_sheets.Values, rows);
+    }
+
     /// <summary>Gets the complete text for a plain-text input.</summary>
     public string? Text { get; }
 
