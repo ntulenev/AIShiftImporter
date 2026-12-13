@@ -1,3 +1,4 @@
+using System.Net.Mime;
 using AIShiftImporter.Agent;
 using AIShiftImporter.Models;
 using AIShiftImporter.Persistence;
@@ -15,7 +16,7 @@ internal static class Endpoints
             aiEnabled = options.Value.IsAvailable
         });
         app.MapGet("/api/billing", BillingAsync);
-        var imports = app.MapGroup("/api/imports");
+        var imports = app.MapGroup(IMPORTS);
         imports.MapPost("/", UploadAsync);
         imports.MapGet("/", (bool? pending, int? offset, ImportStore store, CancellationToken ct) =>
             store.ListAsync(pending ?? false, Math.Max(offset ?? 0, 0), ct));
@@ -23,7 +24,8 @@ internal static class Endpoints
             await store.GetAsync(id, ct) is { } job ? Results.Ok(job) : Results.NotFound());
         imports.MapGet("/{id:guid}/source", async (Guid id, ImportStore store, CancellationToken ct) =>
             await store.SourceAsync(id, ct) is { } file
-                ? Results.File(file.Content, "application/octet-stream", file.Name) : Results.NotFound());
+                ? Results.File(file.Content, MediaTypeNames.Application.Octet, file.Name)
+                : Results.NotFound());
         imports.MapPost("/{id:guid}/review", ReviewAsync);
         app.MapGet("/api/schedule", async (DateOnly from, ImportStore store, CancellationToken ct) =>
         {
@@ -75,7 +77,7 @@ internal static class Endpoints
         using var stream = new MemoryStream();
         await file.CopyToAsync(stream, ct);
         var id = await store.EnqueueAsync(new(name, stream.ToArray()), ct);
-        return Results.Accepted($"/api/imports/{id}", new { id, status = "in_progress" });
+        return Results.Accepted($"{IMPORTS}/{id}", new { id, status = Import.IN_PROGRESS });
     }
 
     private static async Task<IResult> ReviewAsync(Guid id, Decision decision, ImportStore store, CancellationToken ct)
@@ -90,11 +92,12 @@ internal static class Endpoints
             return Results.BadRequest("Invalid employee number.");
         }
 
-        var result = decision.Reject ? null : new Proposal("manual", decision.Rows!);
+        var result = decision.Reject ? null : new Proposal(ImportMethod.MANUAL, decision.Rows!);
         var issue = await store.FinishAsync(id, null, result, [new("Operator", "Manual review")], ct);
         return issue is null ? Results.NoContent() : Results.Conflict(issue);
     }
 
+    private const string IMPORTS = "/api/imports";
     private const int MAX_BYTES = 4 * 1024 * 1024;
     private const int MAX_NAME = 200;
     private static readonly HashSet<string> _extensions = new(StringComparer.OrdinalIgnoreCase)

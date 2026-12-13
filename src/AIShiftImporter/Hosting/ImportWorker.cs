@@ -58,18 +58,18 @@ internal sealed class ImportWorker : BackgroundService
         {
             await using var scope = _scopes.CreateAsyncScope();
             result = job.Attempt > MAX_ATTEMPTS
-                ? new("worker", [], "Too many interrupted attempts.", true)
+                ? new(ImportMethod.WORKER, [], "Too many interrupted attempts.", Failed: true)
                 : await scope.ServiceProvider.GetRequiredService<RosterReader>().ReadAsync(job, trace, deadline.Token);
         }
         catch (Exception ex) when (ex is InvalidDataException or DecoderFallbackException)
         {
-            result = new("file", [], "Check the file format, encoding and reader limits.");
+            result = new(ImportMethod.FILE, [], "Check the file format, encoding and reader limits.");
         }
         catch (Exception ex) when (!ct.IsCancellationRequested)
         {
             _logger.LogWarning("Import {Id} failed with {Error}", job.Id, ex.GetType().Name);
-            result = new("agent", [], ex is OperationCanceledException
-                ? "Processing timed out." : "Processing or model request failed.", true);
+            result = new(ImportMethod.AGENT, [], ex is OperationCanceledException
+                ? "Processing timed out." : "Processing or model request failed.", Failed: true);
         }
 
         await _store.FinishAsync(job.Id, job.Attempt, result, trace, ct);

@@ -48,13 +48,16 @@ public sealed record Import(Guid Id, string Name, DateTime CreatedAt, DateTime U
     /// <summary>Gets the three-state external polling contract.</summary>
     public string Status => Stage switch
     {
-        Stage.Processing => "in_progress",
+        Stage.Processing => IN_PROGRESS,
         Stage.Imported => "ok",
         _ => "failed"
     };
 
     /// <summary>Gets whether the operator can still resolve the job.</summary>
     public bool Pending => Stage == Stage.Pending;
+
+    /// <summary>Polling status for both newly accepted and leased imports.</summary>
+    public const string IN_PROGRESS = "in_progress";
 }
 
 /// <summary>Reader proposal awaiting transactional verification.</summary>

@@ -54,23 +54,22 @@ public sealed class RosterReader
 
             if (rows.Count == Roster.MAX_ROWS)
             {
-                return new(METHOD, [], $"Split the file into batches of up to {Roster.MAX_ROWS} shifts.");
+                return new(ImportMethod.CSV, [], $"Split the file into batches of up to {Roster.MAX_ROWS} shifts.");
             }
 
             var cells = line.Split(DELIMITER, FIELD_COUNT + 1, StringSplitOptions.TrimEntries);
             if (line.Contains(char.MinValue) || cells.Length != FIELD_COUNT)
             {
                 // A prefix would look like a complete proposal in the approval form.
-                return new(METHOD, [], $"Check CSV structure at line {lineNumber}. Enter the full schedule.");
+                return new(ImportMethod.CSV, [], $"Check CSV structure at line {lineNumber}. Enter the full schedule.");
             }
 
             rows.Add(new(cells[0], cells[1], cells[START], cells[END]));
         }
 
-        return new(METHOD, [.. rows]);
+        return new(ImportMethod.CSV, [.. rows]);
     }
 
-    private const string METHOD = "csv";
     private const string HEADER = "employee_id,shift_date,start_time,end_time";
     private const char DELIMITER = ',';
     private const int FIELD_COUNT = 4;
