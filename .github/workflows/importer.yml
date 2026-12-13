@@ -23,6 +23,7 @@ jobs:
     env:
       Agent__Enabled: 'false'
       OPENAI_API_KEY: ''
+      AI_EVAL_LIVE: '0'
       RUN_POSTGRES_TESTS: '1'
       DOTNET_CLI_TELEMETRY_OPTOUT: '1'
     steps:
@@ -55,6 +56,8 @@ jobs:
           dotnet test src/Importer.Tests -c Release --no-build
           --collect:"XPlat Code Coverage" --results-directory artifacts/coverage
           --logger "trx;LogFileName=importer.trx"
+      - name: Summarize offline evaluation results
+        run: node evals/report.mjs
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Run browser scenarios
@@ -65,6 +68,7 @@ jobs:
         with:
           name: importer-checks
           path: |
+            artifacts/evals/offline.json
             artifacts/coverage/**/*.xml
             artifacts/coverage/**/*.trx
             artifacts/playwright/**/trace.zip
