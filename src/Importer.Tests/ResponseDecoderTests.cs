@@ -93,7 +93,7 @@ public sealed class ResponseDecoderTests
         new TokenCounts(0, 0, null).Total.Should().Be(0);
         FluentActions.Invoking(() => new TokenCounts(0, -1, null))
             .Should().ThrowExactly<ArgumentOutOfRangeException>();
-        FluentActions.Invoking(() => new TokenUsage(Guid.NewGuid(), 1, 0, "test", new(1, 1, 2)))
+        FluentActions.Invoking(() => new TokenUsage(Guid.NewGuid(), new(1), new(0), "test", new(1, 1, 2)))
             .Should().ThrowExactly<ArgumentOutOfRangeException>();
     }
 

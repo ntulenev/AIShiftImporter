@@ -40,7 +40,7 @@ public sealed class RosterAgent : IRosterAgent
         for (int turn = 1; turn <= _options.MaxTurns; turn++)
         {
             var step = await session.NextAsync(ct);
-            var usage = new TokenUsage(job.Id, job.Attempt, turn, _options.Model, step.Tokens);
+            var usage = new TokenUsage(job.Id, job.Attempt, new(turn), _options.Model, step.Tokens);
             await RecordUsageAsync(usage);
             string tokens = step.Tokens.Total?.ToString() ?? "Unreported";
             trace.Append(new($"Step {turn} · {_options.Model}", $"{step.Label} · {tokens} tokens"));

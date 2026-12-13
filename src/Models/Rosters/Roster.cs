@@ -14,16 +14,14 @@ public sealed class Roster
     /// <param name="id">Originating job.</param>
     /// <param name="rows">Candidate rows in source order.</param>
     /// <param name="employees">Current directory snapshot.</param>
-    /// <param name="issue">Reason for blocking the entire batch, if any.</param>
-    public static Roster? Create(Guid id, IReadOnlyList<Draft> rows, IEnumerable<Employee> employees,
-        out string? issue)
+    public static RosterValidationResult Create(Guid id, IReadOnlyList<Draft> rows,
+        IEnumerable<Employee> employees)
     {
         ArgumentNullException.ThrowIfNull(rows);
         ArgumentNullException.ThrowIfNull(employees);
         if (rows.Count is 0 or > MAX_ROWS)
         {
-            issue = $"Provide between 1 and {MAX_ROWS} shifts.";
-            return null;
+            return new($"Provide between 1 and {MAX_ROWS} shifts.");
         }
 
         var known = employees.Select(e => e.Id).ToDictionary(number => number.Value, StringComparer.Ordinal);
@@ -33,14 +31,12 @@ public sealed class Roster
             int line = shifts.Count + 1;
             if (row?.EmployeeId is not { } number || !known.TryGetValue(number, out var employee))
             {
-                issue = $"Row {line}. Employee {row?.EmployeeId} is missing from the directory.";
-                return null;
+                return new($"Row {line}. Employee {row?.EmployeeId} is missing from the directory.");
             }
 
             if (Shift.FromDraft(id, employee, row) is not { } shift)
             {
-                issue = $"Row {line}. Check the date and start and end times.";
-                return null;
+                return new($"Row {line}. Check the date and start and end times.");
             }
 
             shifts.Add(shift);
@@ -51,15 +47,13 @@ public sealed class Roster
         {
             if (previous is not null && previous.Overlaps(shift))
             {
-                issue = $"Overlapping shifts for {shift.EmployeeId} in this file.";
-                return null;
+                return new($"Overlapping shifts for {shift.EmployeeId} in this file.");
             }
 
             previous = shift;
         }
 
-        issue = null;
-        return new(shifts.MoveToImmutable());
+        return new(new Roster(shifts.MoveToImmutable()));
     }
 
     /// <summary>Gets the verified assignments in their original order.</summary>

@@ -86,7 +86,8 @@ public sealed class ImportQueries : IImportHistory, IImportDetails, IImportSourc
 
     private static Import ReadImport(NpgsqlDataReader reader, bool full) =>
         new((Guid)reader["id"], (string)reader["name"], (DateTime)reader["created_at"],
-            (DateTime)reader["updated_at"], Enum.Parse<Stage>((string)reader["stage"]), (string)reader["method"],
+            (DateTime)reader["updated_at"], Enum.Parse<Stage>((string)reader["stage"]),
+            ImportMethod.FromStorage((string)reader["method"]),
             (int)reader["shift_count"], reader["issue"] as string,
             full ? JsonSerializer.Deserialize<ImmutableArray<Draft>>((string)reader["drafts"]) : [],
             full ? JsonSerializer.Deserialize<ImmutableArray<Evidence>>((string)reader["trace"]) : []);

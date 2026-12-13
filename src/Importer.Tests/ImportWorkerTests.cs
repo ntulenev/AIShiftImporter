@@ -15,7 +15,7 @@ public sealed class ImportWorkerTests
     [Fact]
     public async Task QueueFailureWaitsBeforeRetryAndTheNextLeaseGetsItsOwnScopeAsync()
     {
-        var job = new Job(Guid.NewGuid(), 1, new("note.txt", "E104"u8));
+        var job = new Job(Guid.NewGuid(), new(1), new("note.txt", "E104"u8));
         var queue = new Mock<IJobClaimer>(MockBehavior.Strict);
         var clock = new Mock<IPollDelay>(MockBehavior.Strict);
         var scopes = new Mock<IServiceScopeFactory>(MockBehavior.Strict);

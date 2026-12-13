@@ -39,8 +39,9 @@ public sealed class ImportQueue : IImportInbox, IJobClaimer
         await using var cmd = _pool.CreateCommand(SQL);
         await using var reader = await cmd.ExecuteReaderAsync(ct);
         return await reader.ReadAsync(ct)
-            ? new(reader.GetGuid(0), reader.GetInt32(1), new(reader.GetString(reader.GetOrdinal("name")),
-                reader.GetFieldValue<byte[]>(reader.GetOrdinal("content"))))
+            ? new(reader.GetGuid(0), new AttemptNumber(reader.GetInt32(1)),
+                new(reader.GetString(reader.GetOrdinal("name")),
+                    reader.GetFieldValue<byte[]>(reader.GetOrdinal("content"))))
             : null;
     }
 

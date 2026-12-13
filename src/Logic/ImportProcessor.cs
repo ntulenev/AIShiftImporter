@@ -36,7 +36,7 @@ public sealed class ImportProcessor : IImportProcessor
         Proposal result;
         try
         {
-            result = job.Attempt > MAX_ATTEMPTS
+            result = job.Attempt.Value > MAX_ATTEMPTS
                 ? Proposal.Failure(ImportMethod.Worker, "Too many interrupted attempts.")
                 : await _reader.ReadAsync(job, deadline.Token);
         }
@@ -51,7 +51,11 @@ public sealed class ImportProcessor : IImportProcessor
                 ? "Processing timed out." : "Processing or model request failed.");
         }
 
-        await _publisher.FinishAsync(job.Complete(result), ct);
+        var publication = await _publisher.FinishAsync(job.Complete(result), ct);
+        if (!publication.Succeeded)
+        {
+            _logger.LogInformation("Import {Id} attempt {Attempt} was superseded", job.Id, job.Attempt.Value);
+        }
     }
 
     private const int MAX_ATTEMPTS = 3;

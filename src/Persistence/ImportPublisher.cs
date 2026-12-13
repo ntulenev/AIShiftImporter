@@ -20,7 +20,7 @@ public sealed class ImportPublisher : IImportPublisher
     }
 
     /// <inheritdoc />
-    public async Task<string?> FinishAsync(ImportDecision decision, CancellationToken ct)
+    public async Task<PublicationResult> FinishAsync(ImportDecision decision, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(decision);
         await using var db = await _pool.OpenConnectionAsync(ct);
@@ -34,7 +34,7 @@ public sealed class ImportPublisher : IImportPublisher
         {
             if (!await reader.ReadAsync(ct))
             {
-                return CONFLICT;
+                return PublicationResult.Conflict(CONFLICT);
             }
 
             stage = Enum.Parse<Stage>(reader.GetString(0));
@@ -43,11 +43,13 @@ public sealed class ImportPublisher : IImportPublisher
 
         var ids = decision.RequestedEmployees;
         var staff = ids.IsEmpty ? [] : await _directory.LockMatchesAsync(db, ids, ct);
-        var change = ImportTransition.Plan(decision, stage, attempt, staff);
-        if (change is null)
+        var plan = ImportTransition.Plan(decision, stage, attempt == 0 ? null : new(attempt), staff);
+        if (!plan.CanApply)
         {
-            return CONFLICT;
+            return PublicationResult.Conflict(plan.Issue);
         }
+
+        var change = plan.Change;
 
         if (change.Schedule is { } roster && await PublishAsync(db, roster, ct) is { } employee)
         {
@@ -56,7 +58,7 @@ public sealed class ImportPublisher : IImportPublisher
 
         if (change.IsConflict)
         {
-            return change.Issue;
+            return PublicationResult.Conflict(change.Issue!);
         }
 
         cmd.CommandText = """
@@ -72,7 +74,7 @@ public sealed class ImportPublisher : IImportPublisher
         cmd.Parameters.AddWithValue(JsonSerializer.Serialize(change.Audit()));
         await cmd.ExecuteNonQueryAsync(ct);
         await tx.CommitAsync(ct);
-        return null;
+        return PublicationResult.Committed;
     }
 
     private static async Task<EmployeeNumber?> PublishAsync(NpgsqlConnection db, Roster roster,

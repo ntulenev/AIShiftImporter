@@ -13,15 +13,23 @@ internal static class ReviewEndpoint
     private static async Task<IResult> ReviewAsync(Guid id, ReviewRequest decision, IImportPublisher store,
         CancellationToken ct)
     {
-        string? error = null;
-        var action = decision.Reject ? ImportDecision.Reject(id)
-            : ImportDecision.Approve(id, decision.Rows?.Select(row => row?.ToDraft()!).ToArray(), out error);
-        if (action is null)
+        ImportDecision action;
+        if (decision.Reject)
         {
-            return Results.BadRequest(error);
+            action = ImportDecision.Reject(id);
+        }
+        else
+        {
+            var review = ImportDecision.Approve(id, decision.ToDrafts());
+            if (!review.IsValid)
+            {
+                return Results.BadRequest(review.Issue);
+            }
+
+            action = review.Decision;
         }
 
-        var issue = await store.FinishAsync(action, ct);
-        return issue is null ? Results.NoContent() : Results.Conflict(issue);
+        var publication = await store.FinishAsync(action, ct);
+        return publication.Succeeded ? Results.NoContent() : Results.Conflict(publication.Issue);
     }
 }

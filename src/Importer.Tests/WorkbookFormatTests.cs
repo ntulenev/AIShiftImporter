@@ -50,7 +50,7 @@ public sealed class WorkbookFormatTests
 
     private static RosterDocument Open(Upload file)
     {
-        var job = new Job(Guid.NewGuid(), 1, file);
+        var job = new Job(Guid.NewGuid(), new(1), file);
         return new WorkbookFormat().TryOpen(file, job.Trace, CancellationToken.None)!;
     }
 

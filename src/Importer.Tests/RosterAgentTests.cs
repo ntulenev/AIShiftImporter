@@ -64,7 +64,7 @@ public sealed class RosterAgentTests
         var agent = ForText("Unclear note", deadline.Token);
         var step = new ModelStep(new RequestReview("No employee number."), "Review", new(null, null, null));
         _session.Setup(s => s.NextAsync(deadline.Token)).Callback(deadline.Cancel).ReturnsAsync(step);
-        var expected = new TokenUsage(_job.Id, _job.Attempt, 1, MODEL, step.Tokens);
+        var expected = new TokenUsage(_job.Id, _job.Attempt, new(1), MODEL, step.Tokens);
         _ledger.Setup(l => l.RecordAsync(expected, It.Is<CancellationToken>(ct =>
             ct.CanBeCanceled && !ct.IsCancellationRequested && ct != deadline.Token))).Returns(Task.CompletedTask);
 
@@ -79,14 +79,14 @@ public sealed class RosterAgentTests
     public async Task ImageUsesDetectedMediaTypeAndNeverInventsDirectoryMatchesAsync()
     {
         var file = new Upload("night.png", [1]);
-        var job = new Job(Guid.NewGuid(), 1, file);
+        var job = new Job(Guid.NewGuid(), new(1), file);
         _documents.Setup(d => d.Open(file, job.Trace, CancellationToken.None))
             .Returns(new RosterDocument(file, "image/png"));
         _model.Setup(m => m.FromImage(file, "image/png")).Returns(_session.Object);
         var row = new Draft("E104", "2026-12-19", "20:00", "08:00");
         var step = new ModelStep(new SubmitRoster([row], "Photo", ""), "Submit", new(3, 1, 4));
         _session.Setup(s => s.NextAsync(CancellationToken.None)).ReturnsAsync(step);
-        _ledger.Setup(l => l.RecordAsync(new TokenUsage(job.Id, 1, 1, MODEL, step.Tokens),
+        _ledger.Setup(l => l.RecordAsync(new TokenUsage(job.Id, new(1), new(1), MODEL, step.Tokens),
             It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
 
         var result = await CreateAgent().ExtractAsync(job, CancellationToken.None);
@@ -98,7 +98,7 @@ public sealed class RosterAgentTests
 
     private void ExpectUsage(MockSequence sequence, int turn, TokenCounts tokens)
     {
-        var expected = new TokenUsage(_job.Id, _job.Attempt, turn, MODEL, tokens);
+        var expected = new TokenUsage(_job.Id, _job.Attempt, new(turn), MODEL, tokens);
         _ledger.InSequence(sequence).Setup(l => l.RecordAsync(expected, It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
     }
@@ -114,7 +114,7 @@ public sealed class RosterAgentTests
         Options.Create(new AgentLoopOptions(MODEL, 2)), _directory.Object, _ledger.Object);
 
     private const string MODEL = "test-model";
-    private readonly Job _job = new(Guid.NewGuid(), 2, new("note.txt", "E104"u8));
+    private readonly Job _job = new(Guid.NewGuid(), new(2), new("note.txt", "E104"u8));
     private readonly Mock<IRosterDocumentReader> _documents = new(MockBehavior.Strict);
     private readonly Mock<IRosterModel> _model = new(MockBehavior.Strict);
     private readonly Mock<IRosterSession> _session = new(MockBehavior.Strict);

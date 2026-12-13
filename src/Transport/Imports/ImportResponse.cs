@@ -32,6 +32,6 @@ public record ImportResponse(Guid Id, string Name, DateTime CreatedAt, DateTime 
             _ => "failed"
         };
         return new(import.Id, import.Name, import.CreatedAt, import.UpdatedAt, import.Stage.ToString(),
-            import.Method, import.Count, import.Issue, [], [], status, import.Stage == Models.Stage.Pending);
+            import.Method.Code, import.Count, import.Issue, [], [], status, import.Stage == Models.Stage.Pending);
     }
 }

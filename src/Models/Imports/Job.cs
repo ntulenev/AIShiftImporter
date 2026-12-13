@@ -7,14 +7,14 @@ public sealed class Job : IProcessingAttempt
     /// <param name="id">Original import identifier.</param>
     /// <param name="attempt">Positive lease number assigned by the queue.</param>
     /// <param name="file">Original schedule.</param>
-    public Job(Guid id, int attempt, Upload file)
+    public Job(Guid id, AttemptNumber attempt, Upload file)
     {
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(attempt);
+        ArgumentNullException.ThrowIfNull(attempt);
         ArgumentNullException.ThrowIfNull(file);
         Id = id;
         Attempt = attempt;
         File = file;
-        Trace.Append(new("Upload received", $"{file.Content.Length} bytes · attempt {attempt}"));
+        Trace.Append(new("Upload received", $"{file.Content.Length} bytes · attempt {attempt.Value}"));
     }
 
     /// <summary>Closes this attempt and captures its evidence for the publication transaction.</summary>
@@ -29,7 +29,7 @@ public sealed class Job : IProcessingAttempt
     public Guid Id { get; }
 
     /// <summary>Gets the current lease number.</summary>
-    public int Attempt { get; }
+    public AttemptNumber Attempt { get; }
 
     /// <summary>Gets the original upload.</summary>
     public Upload File { get; }

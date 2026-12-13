@@ -21,7 +21,7 @@ public sealed class AgentTests
         var ledger = new Ledger();
         var agent = new RosterAgent(Documents(), model, Options.Create(new AgentLoopOptions("fake", 2)),
             new DirectoryStub(), ledger);
-        var job = new Job(Guid.NewGuid(), 1, new("note.txt", "E104 night shift"u8));
+        var job = new Job(Guid.NewGuid(), new(1), new("note.txt", "E104 night shift"u8));
 
         var result = await agent.ExtractAsync(job, CancellationToken.None);
 
@@ -46,7 +46,7 @@ public sealed class AgentTests
         using var http = new Script([]);
         var agent = CreateAgent(http, Options.Create(new AgentOptions()), new DirectoryStub(), new Ledger());
         var bytes = "employee_id,shift_date,start_time,end_time\nE104,2026-12-05,20:00,08:00"u8.ToArray();
-        var job = new Job(Guid.NewGuid(), 1, new("shifts.csv", bytes));
+        var job = new Job(Guid.NewGuid(), new(1), new("shifts.csv", bytes));
 
         var reader = new RosterReader(new CsvRosterParser(), agent);
         await FluentActions.Awaiting(() => reader.ReadAsync(job, new CancellationToken(canceled: true)))
@@ -99,7 +99,7 @@ public sealed class AgentTests
         ]);
         var agent = CreateAgent(http, Options.Create(new AgentOptions { ApiKey = "test" }),
             new DirectoryStub(), new Ledger());
-        var job = new Job(Guid.NewGuid(), 1, new("note.txt", "E104 and E999"u8.ToArray()));
+        var job = new Job(Guid.NewGuid(), new(1), new("note.txt", "E104 and E999"u8.ToArray()));
 
         var result = await agent.ExtractAsync(job, CancellationToken.None);
 
@@ -136,7 +136,7 @@ public sealed class AgentTests
         var agent = CreateAgent(http, Options.Create(new AgentOptions()), new DirectoryStub(), new Ledger());
         var bytes = "employee_id,shift_date,start_time,end_time\nE104,2026-12-05,20:00,08:00\n\nE207,?"u8.ToArray();
         var result = await new RosterReader(new CsvRosterParser(), agent).ReadAsync(
-            new Job(Guid.NewGuid(), 1, new("broken.csv", bytes)), CancellationToken.None);
+            new Job(Guid.NewGuid(), new(1), new("broken.csv", bytes)), CancellationToken.None);
         result.Issue.Should().Contain("line 4");
         result.Rows.Should().BeEmpty();
     }
@@ -173,12 +173,12 @@ public sealed class AgentTests
         var ledger = new Ledger();
         var agent = CreateAgent(http, Options.Create(new AgentOptions { ApiKey = "test" }),
             new DirectoryStub(), ledger);
-        var job = new Job(Guid.NewGuid(), 2, new("test.txt", "E104"u8.ToArray()));
+        var job = new Job(Guid.NewGuid(), new(2), new("test.txt", "E104"u8.ToArray()));
         var result = await agent.ExtractAsync(job, CancellationToken.None);
         result.Issue.Should().NotBeNull();
         ledger.Rows.Sum(row => row.Tokens.Total).Should().Be(246);
-        ledger.Rows[0].Should().Be(new TokenUsage(job.Id, 2, 1, "gpt-5.4-mini", new(100, 23, 123)));
-        ledger.Rows[1].Turn.Should().Be(2);
+        ledger.Rows[0].Should().Be(new TokenUsage(job.Id, new(2), new(1), "gpt-5.4-mini", new(100, 23, 123)));
+        ledger.Rows[1].Turn.Should().Be(new TurnNumber(2));
     }
 
     private static async Task<(Proposal, ImmutableArray<Evidence>)> RunAsync(string name,
@@ -188,7 +188,7 @@ public sealed class AgentTests
         var agent = CreateAgent(http, Options.Create(new AgentOptions { MaxTurns = calls.Length, ApiKey = "test" }),
             new DirectoryStub(), new Ledger());
         var bytes = await File.ReadAllBytesAsync(Path.Combine(AppContext.BaseDirectory, name));
-        var job = new Job(Guid.NewGuid(), 1, new(name, bytes));
+        var job = new Job(Guid.NewGuid(), new(1), new(name, bytes));
         var result = await new RosterReader(new CsvRosterParser(), agent).ReadAsync(job, CancellationToken.None);
         return (result, job.Trace.Snapshot());
     }

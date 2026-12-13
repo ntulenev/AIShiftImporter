@@ -14,4 +14,4 @@ namespace AIShiftImporter.Models;
 /// <param name="Rows">Proposed or accepted data in the detail view.</param>
 /// <param name="Trace">Decision history in the detail view.</param>
 public sealed record Import(Guid Id, string Name, DateTime CreatedAt, DateTime UpdatedAt, Stage Stage,
-    string Method, int Count, string? Issue, ImmutableArray<Draft> Rows, ImmutableArray<Evidence> Trace);
+    ImportMethod Method, int Count, string? Issue, ImmutableArray<Draft> Rows, ImmutableArray<Evidence> Trace);

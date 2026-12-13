@@ -183,6 +183,8 @@ The history records the original file, method, timestamps, decision and publishe
 
 Open a pending file to inspect the source, fill in missing values or remove a mistaken row. **Approve & publish** submits the full corrected batch to the same validator. A stale approval or conflicting interval returns HTTP 409. **Reject file** closes the case without adding shifts.
 
+The worker and operator use the same [publication result](src/Models/Imports/PublicationResult.cs) to distinguish a committed transaction from a conflict. The [transition plan](src/Models/Imports/TransitionPlan.cs) rejects stale leases before any calendar write. Attempt and turn numbers have separate types so billing cannot accidentally swap them.
+
 ![Manual review of a personnel number missing from the directory](docs/images/review.png)
 
 For example, after a partner confirms the correct second employee in `unknown.csv`, send the full replacement to `POST /api/imports/{id}/review`.

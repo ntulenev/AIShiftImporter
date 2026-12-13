@@ -23,8 +23,8 @@ public sealed class ProcessingTraceTests
     [Fact]
     public void SnapshotsRetainTheirOrderAndNeverMixAttempts()
     {
-        var first = new Job(Guid.NewGuid(), 1, new("note.txt", [1]));
-        var retry = new Job(first.Id, 2, first.File);
+        var first = new Job(Guid.NewGuid(), new(1), new("note.txt", [1]));
+        var retry = new Job(first.Id, new(2), first.File);
         var original = first.Trace.Snapshot();
 
         first.Trace.Append(new("Read", "File opened"));

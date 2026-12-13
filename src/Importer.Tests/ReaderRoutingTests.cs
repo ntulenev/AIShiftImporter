@@ -13,7 +13,7 @@ public sealed class ReaderRoutingTests
     [Fact]
     public async Task ParserOwnsRecognitionEvenForAnUnfamiliarExtensionAsync()
     {
-        var job = new Job(Guid.NewGuid(), 1, new("partner.dat", [1]));
+        var job = new Job(Guid.NewGuid(), new(1), new("partner.dat", [1]));
         var parser = new Mock<IStructuredRosterParser>(MockBehavior.Strict);
         var agent = new Mock<IRosterAgent>(MockBehavior.Strict);
         var review = Proposal.Review(ImportMethod.Csv, "Check column three.");
@@ -29,7 +29,7 @@ public sealed class ReaderRoutingTests
     [Fact]
     public async Task UnrecognizedFormatFallsBackExactlyOnceAsync()
     {
-        var job = new Job(Guid.NewGuid(), 1, new("partner.csv", [1]));
+        var job = new Job(Guid.NewGuid(), new(1), new("partner.csv", [1]));
         var parser = new Mock<IStructuredRosterParser>(MockBehavior.Strict);
         var agent = new Mock<IRosterAgent>(MockBehavior.Strict);
         var sequence = new MockSequence();
@@ -51,7 +51,7 @@ public sealed class ReaderRoutingTests
         var parser = new CsvRosterParser();
         var unknown = new Upload("matrix.csv", "employee,mon,tue"u8);
         var invalid = new Upload("shifts.CSV", "employee_id,shift_date,start_time,end_time\nE104,?"u8);
-        var job = new Job(Guid.NewGuid(), 1, invalid);
+        var job = new Job(Guid.NewGuid(), new(1), invalid);
         parser.TryParse(unknown, job.Trace, CancellationToken.None).Should().BeNull();
         job.Trace.Snapshot().Should().ContainSingle();
         var proposal = parser.TryParse(invalid, job.Trace, CancellationToken.None);
@@ -64,7 +64,7 @@ public sealed class ReaderRoutingTests
     public void InvalidImagesCannotFallThroughToText()
     {
         var reader = new RosterDocumentReader([new ImageFormat(), new TextFormat()]);
-        var job = new Job(Guid.NewGuid(), 1, new("photo.jpg", "plain text"u8));
+        var job = new Job(Guid.NewGuid(), new(1), new("photo.jpg", "plain text"u8));
         FluentActions.Invoking(() => reader.Open(job.File, job.Trace, CancellationToken.None))
             .Should().ThrowExactly<InvalidDataException>();
         job.Trace.Snapshot().Should().ContainSingle();

@@ -43,7 +43,9 @@ public sealed class RosterEvidence
                 : VerifyEmployees(captured, source);
         }
 
-        return new(ImportMethod.Agent, captured, issue);
+        return string.IsNullOrWhiteSpace(issue)
+            ? Proposal.Candidate(ImportMethod.Agent, captured)
+            : Proposal.ForReview(ImportMethod.Agent, captured, issue);
     }
 
     private string? VerifyEmployees(IReadOnlyList<Draft> rows, IReadOnlySet<EmployeeNumber>? source)
