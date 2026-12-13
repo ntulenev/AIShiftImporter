@@ -1,0 +1,80 @@
+dialog {
+  color: inherit;
+  border: 0;
+  padding: 26px;
+  width: min(470px, 95vw);
+  max-height: 95dvh;
+  overflow: auto;
+  box-shadow: 0 16px 75px #16253722;
+}
+dialog[open] {
+  animation: appear 0.18s ease-out;
+}
+dialog::backdrop {
+  background: #18283957;
+}
+.dialogtitle .icon,
+.remove {
+  border: none;
+}
+.dialogtitle {
+  margin-bottom: 20px;
+}
+#notice,
+#help p {
+  margin-top: 14px;
+  font-size: 13px;
+}
+.actions {
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 20px;
+}
+.problem:not(:empty),
+#error {
+  color: #aa3e37;
+  margin-top: 15px;
+}
+.drawer {
+  margin: 0 0 0 auto;
+  height: 100dvh;
+  max-height: 100dvh;
+  border-radius: 0;
+  width: min(680px, 100%);
+  max-width: 100%;
+  padding: 0;
+}
+.drawer[open] {
+  display: flex;
+  flex-direction: column;
+  animation: slide 0.22s ease-out;
+}
+.drawer .dialogtitle {
+  padding: 18px 26px;
+  margin: 0;
+  border-bottom: 1px solid var(--line);
+}
+.drawer .body {
+  padding: 25px 28px;
+  overflow: auto;
+  flex: 1;
+}
+@keyframes slide {
+  from {
+    transform: translateX(50px);
+    opacity: 0.3;
+  }
+}
+@keyframes appear {
+  from {
+    transform: translateY(8px);
+    opacity: 0.3;
+  }
+}
+
+@media (max-width: 840px) {
+  .drawer .body,
+  .drawer .dialogtitle {
+    padding: 16px;
+  }
+}

@@ -1,0 +1,134 @@
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+  min-width: 0;
+}
+button,
+a,
+.select,
+select {
+  cursor: pointer;
+}
+button,
+.select,
+.search {
+  border: 1px solid #d8e0e7;
+  background: white;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 13px;
+  height: 38px;
+  white-space: nowrap;
+  font-weight: 500;
+  transition:
+    background 0.15s,
+    box-shadow 0.15s;
+}
+button:hover,
+.select:hover {
+  background: #f3f6f7;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.primary {
+  background: var(--teal);
+  color: white;
+  border-color: transparent;
+  height: 42px;
+  font-weight: 600;
+  padding: 0 17px;
+  box-shadow: 0 1px 3px #162b3c18;
+}
+.primary:hover {
+  background: #05665e;
+}
+.icon {
+  width: 36px;
+  height: 36px;
+  color: var(--sub);
+  padding: 0;
+}
+.group {
+  display: flex;
+}
+.group button {
+  height: 38px;
+}
+.group button:first-child {
+  border-radius: 8px 0 0 8px;
+}
+.group button:last-child {
+  border-radius: 0 8px 8px 0;
+  border-left: none;
+}
+#period svg,
+.select svg:last-child {
+  width: 15px;
+  color: var(--sub);
+}
+#period:focus-within,
+.search:focus-within,
+.select:focus-within {
+  box-shadow: 0 0 0 3px #11877826;
+  border-radius: 6px;
+}
+.search,
+.select {
+  color: var(--sub);
+  font-weight: 400;
+}
+.search input,
+.select select {
+  outline: none;
+  border: none;
+  background: transparent;
+  color: var(--ink);
+}
+.search input {
+  width: 141px;
+}
+.search input::placeholder {
+  color: #738399;
+}
+.select {
+  position: relative;
+  padding: 0;
+}
+.select select {
+  appearance: none;
+  height: 100%;
+  padding: 0 32px 0 38px;
+  min-width: 126px;
+}
+.select svg {
+  position: absolute;
+  left: 12px;
+  pointer-events: none;
+}
+.select svg:last-child {
+  left: auto;
+  right: 11px;
+}
+
+@media (max-width: 840px) {
+  .search {
+    flex: 1;
+    min-width: 0;
+  }
+  .search input {
+    width: 100%;
+  }
+}
+
+@media (max-width: 490px) {
+  .group button {
+    width: 29px;
+  }
+}

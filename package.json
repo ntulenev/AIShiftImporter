@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "typecheck": "tsc -p jsconfig.json",
+    "test:visual": "node tests/visual/compare.mjs",
     "test:client": "node --test tests/client/*.test.mjs",
     "pretest:e2e": "dotnet build src/AIShiftImporter -c Release",
     "test:e2e": "playwright test",
