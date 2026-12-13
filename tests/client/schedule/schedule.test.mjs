@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createWeeklySchedule } from '../../src/AIShiftImporter/wwwroot/schedule/schedule-model.js';
+import { createWeeklySchedule } from '../../../src/AIShiftImporter/wwwroot/schedule/schedule-model.js';
 
 const employees = [
   { id: 'A', name: 'Anna Walker', team: 'Support' },

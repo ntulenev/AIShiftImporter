@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createHttpClient } from '../../src/AIShiftImporter/wwwroot/api/http-client.js';
-import { createImportsApi } from '../../src/AIShiftImporter/wwwroot/api/imports-api.js';
-import { createScheduleApi } from '../../src/AIShiftImporter/wwwroot/api/schedule-api.js';
-import { createBillingApi } from '../../src/AIShiftImporter/wwwroot/api/billing-api.js';
-import examples from '../contracts/portal.json' with { type: 'json' };
+import { createHttpClient } from '../../../src/AIShiftImporter/wwwroot/api/http-client.js';
+import { createImportsApi } from '../../../src/AIShiftImporter/wwwroot/api/imports-api.js';
+import { createScheduleApi } from '../../../src/AIShiftImporter/wwwroot/api/schedule-api.js';
+import { createBillingApi } from '../../../src/AIShiftImporter/wwwroot/api/billing-api.js';
+import examples from '../../contracts/portal.json' with { type: 'json' };
 
 test('submission sends the original file as the only form field and preserves the receipt', async () => {
   const file = new File(['Night shift'], 'shift.txt');

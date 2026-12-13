@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { chartScale } from '../../src/AIShiftImporter/wwwroot/billing/billing-chart.js';
-import { summarize } from '../../src/AIShiftImporter/wwwroot/billing/billing-summary.js';
-import { lastDays, validPeriod } from '../../src/AIShiftImporter/wwwroot/billing/billing-period.js';
+import { chartScale } from '../../../src/AIShiftImporter/wwwroot/billing/billing-chart.js';
+import { summarize } from '../../../src/AIShiftImporter/wwwroot/billing/billing-summary.js';
+import { lastDays, validPeriod } from '../../../src/AIShiftImporter/wwwroot/billing/billing-period.js';
 
 test('partial reports keep known totals separate from missing model calls', () => {
   const rows = [
