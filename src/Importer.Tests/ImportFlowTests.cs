@@ -93,12 +93,17 @@ public sealed class ImportFlowTests
         Assert.Equal(job.GetProperty("id").GetGuid(), first.GetProperty("importId").GetGuid());
 
         var duplicate = await UploadAsync(client, "unknown.csv");
-        await PollAsync(client, duplicate);
+        var original = await PollAsync(client, duplicate);
         using var overlap = await client.PostAsJsonAsync(duplicate + "/review", new { rows });
         Assert.Equal(HttpStatusCode.Conflict, overlap.StatusCode);
+        var unchanged = await PollAsync(client, duplicate);
+        Assert.True(JsonElement.DeepEquals(original, unchanged));
         using var reject = await client.PostAsJsonAsync(duplicate + "/review", new { reject = true });
         Assert.Equal(HttpStatusCode.NoContent, reject.StatusCode);
-        Assert.Equal("Rejected", (await PollAsync(client, duplicate)).GetProperty("stage").GetString());
+        var rejected = await PollAsync(client, duplicate);
+        Assert.Equal("Rejected", rejected.GetProperty("stage").GetString());
+        Assert.Equal("csv", rejected.GetProperty("method").GetString());
+        Assert.True(JsonElement.DeepEquals(original.GetProperty("rows"), rejected.GetProperty("rows")));
         Assert.Equal(2, await CountShiftsAsync(client));
 
         var direct = await PollAsync(client, await UploadAsync(client, "shifts.csv"));
@@ -137,7 +142,9 @@ public sealed class ImportFlowTests
         var id = (Guid)(await seed.ExecuteScalarAsync())!;
         var completed = await PollAsync(client, new Uri($"/api/imports/{id}", UriKind.Relative));
         Assert.Equal("ok", completed.GetProperty("status").GetString());
-        Assert.NotNull(await store.FinishAsync(id, 1, new("agent", [], "Stale result"), [], ct));
+        var stale = new Job(id, 1, new("shifts.csv", [1]));
+        var decision = ImportDecision.Complete(stale, new(ImportMethod.Agent, [], "Stale result"), []);
+        Assert.NotNull(await store.FinishAsync(decision, ct));
         Assert.Equal(Stage.Imported, (await store.GetAsync(id, ct))!.Stage);
     }
 

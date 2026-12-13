@@ -59,10 +59,3 @@ public sealed record Import(Guid Id, string Name, DateTime CreatedAt, DateTime U
     /// <summary>Polling status for both newly accepted and leased imports.</summary>
     public const string IN_PROGRESS = "in_progress";
 }
-
-/// <summary>Reader proposal awaiting transactional verification.</summary>
-/// <param name="Method">Source of the proposal.</param>
-/// <param name="Rows">All detected shifts including incomplete ones.</param>
-/// <param name="Issue">A blocking ambiguity, if any.</param>
-/// <param name="Failed">Indicates technical failure.</param>
-public sealed record Proposal(string Method, Draft[] Rows, string? Issue = null, bool Failed = false);

@@ -30,7 +30,7 @@ public sealed class AgentTests
     public async Task KnownCsvDoesNotCallModelAsync()
     {
         var proposal = await RunAsync("shifts.csv", []);
-        Assert.Equal("csv", proposal.Method);
+        Assert.Equal(ImportMethod.Csv, proposal.Method);
         Assert.Equal(2, proposal.Rows.Length);
     }
 
