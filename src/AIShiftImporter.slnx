@@ -2,5 +2,10 @@
   <Folder Name="/build/">
     <Project Path="build/AgentRules/AgentRules.csproj" />
   </Folder>
+  <Project Path="Abstractions/Abstractions.csproj" />
   <Project Path="AIShiftImporter/AIShiftImporter.csproj" />
+  <Project Path="Importer.Tests/Importer.Tests.csproj" />
+  <Project Path="Logic/Logic.csproj" />
+  <Project Path="Models/Models.csproj" />
+  <Project Path="Persistence/Persistence.csproj" />
 </Solution>

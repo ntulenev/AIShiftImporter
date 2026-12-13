@@ -1,0 +1,77 @@
+using AIShiftImporter.Models;
+using AIShiftImporter.Persistence;
+
+namespace AIShiftImporter.Routing;
+
+/// <summary>HTTP boundary for submission, polling and the operator workspace.</summary>
+internal static class Endpoints
+{
+    internal static void MapImports(this WebApplication app)
+    {
+        var imports = app.MapGroup("/api/imports");
+        imports.MapPost("/", UploadAsync);
+        imports.MapGet("/", (bool? pending, int? offset, ImportStore store, CancellationToken ct) =>
+            store.ListAsync(pending ?? false, Math.Max(offset ?? 0, 0), ct));
+        imports.MapGet("/{id:guid}", async (Guid id, ImportStore store, CancellationToken ct) =>
+            await store.GetAsync(id, ct) is { } job ? Results.Ok(job) : Results.NotFound());
+        imports.MapGet("/{id:guid}/source", async (Guid id, ImportStore store, CancellationToken ct) =>
+            await store.SourceAsync(id, ct) is { } file
+                ? Results.File(file.Content, "application/octet-stream", file.Name) : Results.NotFound());
+        imports.MapPost("/{id:guid}/review", ReviewAsync);
+        app.MapGet("/api/schedule", async (DateOnly from, ImportStore store, CancellationToken ct) =>
+        {
+            var (employees, shifts, pending) = await store.WeekAsync(from, ct);
+            return Results.Ok(new { employees, shifts, pending });
+        });
+    }
+
+    private static async Task<IResult> UploadAsync(HttpRequest request, ImportStore store, CancellationToken ct)
+    {
+        if (!request.HasFormContentType || request.Headers["Sec-Fetch-Site"] == "cross-site")
+        {
+            return Results.BadRequest("Ожидается multipart/form-data с полем file.");
+        }
+
+        var form = await request.ReadFormAsync(ct);
+        var file = form.Files.GetFile("file");
+        if (file is null || form.Files.Count != 1 || file.Length is 0 or > MAX_BYTES)
+        {
+            return Results.BadRequest("Выберите один непустой файл размером до 4 МиБ.");
+        }
+
+        string name = Path.GetFileName(file.FileName);
+        if (name.Length > MAX_NAME || name.Any(char.IsControl) || !_extensions.Contains(Path.GetExtension(name)))
+        {
+            return Results.BadRequest("Допустимы CSV, TXT, XLSX, JPEG и PNG.");
+        }
+
+        using var stream = new MemoryStream();
+        await file.CopyToAsync(stream, ct);
+        var id = await store.EnqueueAsync(new(name, stream.ToArray()), ct);
+        return Results.Accepted($"/api/imports/{id}", new { id, status = "in_progress" });
+    }
+
+    private static async Task<IResult> ReviewAsync(Guid id, Decision decision, ImportStore store, CancellationToken ct)
+    {
+        if (!decision.Reject && decision.Rows is not { Length: > 0 and <= Roster.MAX_ROWS })
+        {
+            return Results.BadRequest("Добавьте смены для публикации.");
+        }
+
+        var result = decision.Reject ? null : new Proposal("manual", decision.Rows!);
+        var issue = await store.FinishAsync(id, null, result, [new("Оператор", "Ручная проверка")], ct);
+        return issue is null ? Results.NoContent() : Results.Conflict(issue);
+    }
+
+    private const int MAX_BYTES = 4 * 1024 * 1024;
+    private const int MAX_NAME = 200;
+    private static readonly HashSet<string> _extensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".csv", ".txt", ".xlsx", ".png", ".jpg", ".jpeg"
+    };
+}
+
+/// <summary>Manual resolution of a pending submission.</summary>
+/// <param name="Reject">Dismiss without publishing.</param>
+/// <param name="Rows">Complete replacement schedule for the file.</param>
+internal sealed record Decision(bool Reject, Draft[]? Rows);
