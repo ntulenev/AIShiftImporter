@@ -1,60 +1,19 @@
 import { icon } from '../shared/icons.js';
 import { esc, badge, method, stamp } from '../shared/format.js';
 
-import { bindSelectors, message } from '../shared/dom.js';
-
-/** @import { Draft, Employee, ImportResponse } from '../api/contracts.js' */
-/**
- * @param {Partial<Draft>} row
- * @param {Employee[]} staff
- */
-const rowMarkup = (row, staff) => {
-  const unknown = row.employeeId && !staff.some((e) => e.id === row.employeeId);
-  const options = staff
-    .map(
-      (e) => `<option value="${esc(e.id)}" ${row.employeeId === e.id ? 'selected' : ''}>
-    ${esc(e.id)} · ${esc(e.name)}</option>`,
-    )
-    .join('');
-  return `<div class="editrow">
-    <select required aria-label="Employee" class="${unknown ? 'invalid' : ''}">
-      <option value="">${unknown ? esc(row.employeeId) + ' · Unknown' : 'Select employee'}</option>${options}
-    </select>
-    <input required type="date" aria-label="Shift date" value="${esc(row.date)}">
-    <input required type="time" aria-label="Start time" value="${esc(row.start)}">
-    <input required type="time" aria-label="End time" value="${esc(row.end)}">
-    <button class="icon remove" type="button" aria-label="Remove shift">${icon('close')}</button>
-  </div>`;
-};
-
-const previewLimit = 8000;
+import { bindSelectors } from '../shared/dom.js';
+import { processingTimeline } from './processing-timeline.js';
 
 /**
- * @param {HTMLPreElement} pre
- * @param {() => Promise<string>} read
+ * @param {HTMLDialogElement} detail
+ * @param {import('../api/contracts.js').ImportResponse} job
+ * @param {string} source
+ * @param {(day:string)=>void} jump
  */
-async function loadPreview(pre, read) {
-  try {
-    const text = await read();
-    pre.textContent = text.slice(0, previewLimit) + (text.length > previewLimit ? '…' : '');
-  } catch {
-    pre.textContent = 'Preview unavailable';
-  }
-}
-
-/**
- * @param {{detail:HTMLDialogElement, job:ImportResponse, employees:Employee[],
- *   imports:import('../api/imports-api.js').ImportsApi, confirm:(message:string)=>boolean,
- *   signal?:AbortSignal, isCurrent:()=>boolean, toast:(message:string)=>void, refresh:()=>void, jump:(day:string)=>void}} options
- */
-export function renderDetail({ detail, job, employees, imports, signal, confirm, isCurrent, toast, refresh, jump }) {
+export function renderDetail(detail, job, source, jump) {
   const { one: $ } = bindSelectors(detail);
-  const source = imports.sourceUrl(job.id);
   const review = job.pending;
-  const published = job.status === 'ok';
-  const steps = job.trace
-    .map((item) => `<li><strong>${esc(item.action)}</strong><p>${esc(item.detail)}</p></li>`)
-    .join('');
+  const published = job.status === 'ok' && job.rows.length > 0;
   detail.innerHTML = `
     <div class="dialogtitle"><h2>${review ? 'Review import' : 'Import details'}</h2>
       <button class="icon close" aria-label="Close">${icon('close')}</button>
@@ -62,25 +21,13 @@ export function renderDetail({ detail, job, employees, imports, signal, confirm,
     <div class="body">
       <div class="filetitle"><strong>${icon('file')}${esc(job.name)}</strong>${badge(job.stage)}</div>
       <p class="meta">${stamp(job.createdAt)} · ${method(job.method)} · ${job.count} published</p>
-      <code class="id">${job.id}</code>
+      <code class="id">${esc(job.id)}</code>
       ${job.issue ? '<div class="issue">' + esc(job.issue) + '</div>' : ''}
       ${job.status === 'in_progress' ? '<p class="loader">Processing file…</p>' : ''}
       <div class="source"><a href="${source}" download>${icon('download')}Download original</a>
         ${published ? '<button id="jump">View schedule ' + icon('next') + '</button>' : ''}</div>
-      ${
-        review
-          ? `<div id="preview"></div>
-        <form id="fix"><h3>Shift corrections</h3>
-          <div class="scroll"><div class="editor">
-            <div class="editrow labels"><b>Employee</b><b>Start date</b><b>Start</b><b>End</b></div>
-            <div id="rows">${(job.rows.length ? job.rows : [{}]).map((row) => rowMarkup(row, employees)).join('')}</div>
-          </div></div>
-          <button type="button" id="add">${icon('plus')}Add shift</button>
-          <p>Submit the full schedule. An earlier end time means the shift ends the next day.</p>
-        </form>`
-          : ''
-      }
-      ${steps ? '<h3>Processing timeline</h3><ol>' + steps + '</ol>' : ''}
+      ${review ? '<div id="preview"></div><form id="fix"></form>' : ''}
+      ${processingTimeline(job.trace)}
       ${
         published
           ? `<h3>Published shifts</h3><div class="scroll"><table class="published">
@@ -108,48 +55,4 @@ export function renderDetail({ detail, job, employees, imports, signal, confirm,
       detail.close();
       jump(job.rows[0].date);
     };
-  if (!review) return;
-  const preview = $('#preview');
-  if (/\.(txt|csv)$/i.test(job.name)) {
-    const pre = detail.ownerDocument.createElement('pre');
-    preview.append(pre);
-    void loadPreview(pre, () => imports.preview(job.id, signal));
-  } else if (/\.(png|jpe?g)$/i.test(job.name)) {
-    preview.innerHTML = `<img alt="Original schedule" src="${source}">`;
-  }
-  $('#add').onclick = () => $('#rows').insertAdjacentHTML('beforeend', rowMarkup({}, employees));
-  $('#rows').onchange = (e) => {
-    if (e.target instanceof Element) e.target.classList.remove('invalid');
-  };
-  $('#rows').onclick = (e) => {
-    if (e.target instanceof Element && e.target.closest('.remove')) e.target.closest('.editrow')?.remove();
-  };
-  /** @param {boolean} reject */
-  async function submit(reject) {
-    const rows = [...detail.querySelectorAll('#rows .editrow')].map((div) => {
-      const [employeeId, date, start, end] = [...div.querySelectorAll('input,select')].map((el) => /** @type {HTMLInputElement|HTMLSelectElement} */ (el).value);
-      return { employeeId, date, start, end };
-    });
-    if (reject && !confirm('Reject this file without publishing any shifts?')) return;
-    const buttons = /** @type {HTMLButtonElement[]} */ ( [...detail.querySelectorAll('.actions button')]);
-    buttons.forEach((b) => (b.disabled = true));
-    try {
-      if (reject) await imports.reject(job.id);
-      else await imports.approve(job.id, rows);
-      if (isCurrent()) {
-        detail.close();
-        toast(reject ? 'File rejected' : 'Schedule published');
-      }
-      refresh();
-    } catch (e) {
-      if (!isCurrent()) return;
-      $('.problem').textContent = message(e);
-      buttons.forEach((b) => (b.disabled = false));
-    }
-  }
-  $('#fix').onsubmit = (e) => {
-    e.preventDefault();
-    submit(false);
-  };
-  $('#reject').onclick = () => submit(true);
 }

@@ -85,6 +85,8 @@ test('a coordinator fixes an unknown ID, resolves an overlap and publishes only 
   const employee = details.getByLabel('Employee', { exact: true });
   await expect(employee).toHaveValue('');
   await employee.selectOption('E104');
+  // Simulate a layout change without changing the meaning of the correction.
+  await details.locator('#rows .editrow').evaluate(row => row.prepend(row.querySelector('[name="end"]')));
   await details.getByRole('button', { name: 'Add shift' }).click();
   await employee.last().selectOption('E104');
   await details.getByLabel('Shift date').last().fill('2026-12-16');
