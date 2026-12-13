@@ -18,7 +18,7 @@ public sealed class ImportHistory : IImportHistory, IImportDetails, IImportSourc
     /// <inheritdoc />
     public async Task<Import?> GetAsync(Guid id, CancellationToken ct)
     {
-        await using var cmd = _pool.CreateCommand($"SELECT {COLUMNS},drafts,trace FROM imports WHERE id=$1");
+        await using var cmd = _pool.CreateCommand($"SELECT {COLUMNS},drafts,trace,content IS NULL AS expired FROM imports WHERE id=$1");
         cmd.Parameters.AddWithValue(id);
         await using var reader = await cmd.ExecuteReaderAsync(ct);
         return await reader.ReadAsync(ct) ? ImportStorageMapper.ReadImport(reader, true) : null;
@@ -46,7 +46,7 @@ public sealed class ImportHistory : IImportHistory, IImportDetails, IImportSourc
     /// <inheritdoc />
     public async Task<Upload?> SourceAsync(Guid id, CancellationToken ct)
     {
-        await using var cmd = _pool.CreateCommand("SELECT name,content FROM imports WHERE id=$1");
+        await using var cmd = _pool.CreateCommand("SELECT name,content FROM imports WHERE id=$1 AND content IS NOT NULL");
         cmd.Parameters.AddWithValue(id);
         await using var reader = await cmd.ExecuteReaderAsync(ct);
         return await reader.ReadAsync(ct) ? ImportStorageMapper.ReadSource(reader) : null;

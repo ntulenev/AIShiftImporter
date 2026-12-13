@@ -1,6 +1,18 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test, upload } from './portal.mjs';
 
+test('expired originals retain history without a broken download link', async ({ page, seed }) => {
+  seed.execute(`
+    INSERT INTO imports (id, name, content, stage, method)
+    VALUES (gen_random_uuid(), 'expired.txt', NULL, 'Rejected', 'agent');
+  `);
+  await page.goto('/#history');
+  await page.getByRole('button', { name: 'expired.txt' }).click();
+  const details = page.getByRole('dialog');
+  await expect(details).toContainText('Original file expired');
+  await expect(details.getByRole('link', { name: 'Download original' })).toHaveCount(0);
+});
+
 const header = 'employee_id,shift_date,start_time,end_time\n';
 
 test('an open import updates from processing to the agent timeline without a reload', async ({ page, seed }) => {

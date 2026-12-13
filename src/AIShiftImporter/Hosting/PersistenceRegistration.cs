@@ -14,6 +14,8 @@ internal static class PersistenceRegistration
         services.AddSingleton<IImportInbox, ImportQueue>();
         services.AddSingleton<IJobClaimer>(sp =>
             (IJobClaimer)sp.GetRequiredService<IImportInbox>());
+        services.AddSingleton<ISourceRetention, SourceRetention>();
+        services.AddHostedService<RetentionWorker>();
         services.AddSingleton<IImportHistory, ImportHistory>();
         services.AddSingleton<IImportDetails>(sp =>
             (IImportDetails)sp.GetRequiredService<IImportHistory>());

@@ -239,9 +239,17 @@ The seeded history and token counts are synthetic. They appear in the same table
 | `Agent__MaxInputTokens` | `30000` | Cumulative input allowance per session. |
 | `Agent__MaxOutputTokens` | `5000` | Cumulative output allowance per session. |
 | `Agent__MaxTotalTokens` | `35000` | Combined allowance. A conservative request estimate or overrun sends the job to review. |
+| `Retention__Days` | `0` | Original file lifetime in days after a final decision. Zero keeps files indefinitely. |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | unset | Optional OTLP collector URL for [traces and metrics](docs/debugging.md). |
 | `AllowedHosts` | Loopback hosts | Set the allowed host name for an isolated staging deployment. |
 
-The initial directory contains eight fictional employees. Replace the sample directory with the appropriate staff records before evaluating other IDs. The host needs schema creation privileges for migrations. The demo retains original uploads and traces indefinitely. Establish access control and retention rules before handling real personnel records.
+The initial directory contains eight fictional employees. Replace the sample directory with the appropriate staff records before evaluating other IDs. The host needs schema creation privileges for migrations.
+
+### Original file retention
+
+Set `Retention__Days` to a positive number up to 36,500 to remove old attachments. For example, `30` enables cleanup at startup and hourly for files closed more than 30 full days ago. This permanently clears the original bytes for Imported, Rejected and Failed jobs. Processing and Pending jobs keep their files. An expired detail response includes `sourceExpired: true`, the download returns 404 and the portal displays **Original file expired**.
+
+The schedule, receipt, file hash, billing, drafts and timeline remain available. A replay of the same keyed request returns the old ID without restoring the attachment. Timeline excerpts may include the full text of short notes. Configure separate policies for these records and backups before handling real personnel data.
 
 ## Tests
 

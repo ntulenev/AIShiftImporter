@@ -34,6 +34,9 @@ internal static class Composition
     private static void AddImporterOptions(WebApplicationBuilder builder)
     {
         var services = builder.Services;
+        services.AddOptions<RetentionOptions>().BindConfiguration(RETENTION)
+            .Validate(o => o.Days is >= 0 and <= MAX_RETENTION_DAYS, "Invalid source retention period.")
+            .ValidateOnStart();
         services.AddOptions<DatabaseOptions>().BindConfiguration(DATABASE)
             .Validate(o => !string.IsNullOrWhiteSpace(o.ConnectionString), "Configure Database connection.")
             .ValidateOnStart();
@@ -54,6 +57,8 @@ internal static class Composition
     }
 
     private const string OTLP_ENDPOINT = "OTEL_EXPORTER_OTLP_ENDPOINT";
+    private const string RETENTION = "Retention";
+    private const int MAX_RETENTION_DAYS = 36500;
     private const int MAX_TURNS = 8;
     private const string AGENT = "Agent";
     private const string API_KEY = "OPENAI_API_KEY";

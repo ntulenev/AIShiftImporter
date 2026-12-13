@@ -13,5 +13,7 @@ namespace AIShiftImporter.Models;
 /// <param name="Issue">Actionable review or failure reason.</param>
 /// <param name="Rows">Proposed or accepted data in the detail view.</param>
 /// <param name="Trace">Decision history in the detail view.</param>
+/// <param name="SourceExpired">Whether cleanup has removed the original attachment.</param>
 public sealed record Import(Guid Id, string Name, DateTime CreatedAt, DateTime UpdatedAt, Stage Stage,
-    ImportMethod Method, int Count, string? Issue, ImmutableArray<Draft> Rows, ImmutableArray<Evidence> Trace);
+    ImportMethod Method, int Count, string? Issue, ImmutableArray<Draft> Rows, ImmutableArray<Evidence> Trace,
+    bool SourceExpired = false);
