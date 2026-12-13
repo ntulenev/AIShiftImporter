@@ -14,4 +14,7 @@ public sealed class AgentOptions
 
     /// <summary>Gets the maximum number of model requests per attempt.</summary>
     public int MaxTurns { get; init; } = 5;
+
+    /// <summary>Gets whether document processing can use the configured model.</summary>
+    public bool IsAvailable => Enabled && !string.IsNullOrWhiteSpace(ApiKey);
 }

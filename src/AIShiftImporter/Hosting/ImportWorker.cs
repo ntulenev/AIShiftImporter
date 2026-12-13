@@ -10,15 +10,19 @@ internal sealed class ImportWorker : BackgroundService
 {
     /// <summary>Creates a worker with a bounded per-file execution time.</summary>
     /// <param name="store">Durable queue and publisher.</param>
-    /// <param name="reader">Reader selection policy.</param>
+    /// <param name="scopes">Creates a reader and its HTTP client for each attempt.</param>
+    /// <param name="clock">Clock for idle polling and processing deadlines.</param>
     /// <param name="logger">Host diagnostic log.</param>
-    public ImportWorker(ImportStore store, RosterReader reader, ILogger<ImportWorker> logger)
+    public ImportWorker(ImportStore store, IServiceScopeFactory scopes, TimeProvider clock,
+        ILogger<ImportWorker> logger)
     {
         ArgumentNullException.ThrowIfNull(logger);
         ArgumentNullException.ThrowIfNull(store);
-        ArgumentNullException.ThrowIfNull(reader);
+        ArgumentNullException.ThrowIfNull(scopes);
+        ArgumentNullException.ThrowIfNull(clock);
         _logger = logger;
-        _reader = reader;
+        _scopes = scopes;
+        _clock = clock;
         _store = store;
     }
 
@@ -40,21 +44,22 @@ internal sealed class ImportWorker : BackgroundService
                 _logger.LogError(ex, "Queue access failed");
             }
 
-            await Task.Delay(_pollInterval, stoppingToken);
+            await Task.Delay(_pollInterval, _clock, stoppingToken);
         }
     }
 
     private async Task ProcessAsync(Job job, CancellationToken ct)
     {
-        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        deadline.CancelAfter(_deadline);
+        using var timeout = new CancellationTokenSource(_deadline, _clock);
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct, timeout.Token);
         List<Evidence> trace = [new("Upload received", $"{job.File.Content.Length} bytes · attempt {job.Attempt}")];
         Proposal result;
         try
         {
+            await using var scope = _scopes.CreateAsyncScope();
             result = job.Attempt > MAX_ATTEMPTS
                 ? new("worker", [], "Too many interrupted attempts.", true)
-                : await _reader.ReadAsync(job, trace, deadline.Token);
+                : await scope.ServiceProvider.GetRequiredService<RosterReader>().ReadAsync(job, trace, deadline.Token);
         }
         catch (Exception ex) when (ex is InvalidDataException or DecoderFallbackException)
         {
@@ -74,6 +79,7 @@ internal sealed class ImportWorker : BackgroundService
     private static readonly TimeSpan _deadline = TimeSpan.FromMinutes(3);
     private static readonly TimeSpan _pollInterval = TimeSpan.FromSeconds(1);
     private readonly ImportStore _store;
-    private readonly RosterReader _reader;
+    private readonly IServiceScopeFactory _scopes;
+    private readonly TimeProvider _clock;
     private readonly ILogger<ImportWorker> _logger;
 }

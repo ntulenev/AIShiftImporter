@@ -32,6 +32,8 @@ public sealed class ImportFlowTests
         Assert.Equal(240, days[2].Total);
         using var badRange = await client.GetAsync("/api/billing?from=2026-03-30&to=2026-03-28");
         Assert.Equal(HttpStatusCode.BadRequest, badRange.StatusCode);
+        using var tooLong = await client.GetAsync("/api/billing?from=2024-01-01&to=2025-01-01");
+        Assert.Equal(HttpStatusCode.BadRequest, tooLong.StatusCode);
 
         var ledger = host.Services.GetRequiredService<TokenLedger>();
         var usage = new TokenUsage(Guid.NewGuid(), 1, 1, "test", 90, 10, 100);
@@ -47,7 +49,7 @@ public sealed class ImportFlowTests
         await using var reader = await query.ExecuteReaderAsync(ct);
         Assert.True(await reader.ReadAsync(ct));
         var day = reader.GetFieldValue<DateOnly>(0);
-        var actual = Assert.Single(await ledger.ReadAsync(day, day, ct));
+        var actual = Assert.Single(await ledger.ReadAsync(BillingPeriod.Create(day, day)!, ct));
         Assert.Equal(new DailyUsage(day, 1, 3, 180, 20, 200, 1), actual);
     }
 
@@ -97,6 +99,16 @@ public sealed class ImportFlowTests
         Assert.Equal(2, direct.GetProperty("count").GetInt32());
         var fallback = await PollAsync(client, await UploadAsync(client, "duty.txt"));
         Assert.True(fallback.GetProperty("pending").GetBoolean());
+    }
+
+    [PostgresFact]
+    public async Task DirectoryLookupCannotReadAllStaffWithANullFilterAsync()
+    {
+        await using var host = new TestHost();
+        await host.InitializeSchemaAsync();
+        var store = host.Services.GetRequiredService<ImportStore>();
+        await Assert.ThrowsAsync<ArgumentNullException>(() => store.LookupAsync(null!, CancellationToken.None));
+        Assert.Empty(await store.LookupAsync([], CancellationToken.None));
     }
 
     [PostgresFact]

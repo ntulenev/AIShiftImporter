@@ -16,6 +16,7 @@ public sealed partial class ImportStore
     public async Task<string?> FinishAsync(Guid id, int? attempt, Proposal? proposal, List<Evidence> trace,
         CancellationToken ct)
     {
+        ArgumentNullException.ThrowIfNull(trace);
         await using var db = await _pool.OpenConnectionAsync(ct);
         await using var tx = await db.BeginTransactionAsync(ct);
         await using var cmd = db.CreateCommand();

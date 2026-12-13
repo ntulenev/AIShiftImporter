@@ -12,7 +12,7 @@ internal static class Endpoints
     {
         app.MapGet("/api/settings", (IOptions<AgentOptions> options) => new
         {
-            aiEnabled = options.Value.Enabled && !string.IsNullOrWhiteSpace(options.Value.ApiKey)
+            aiEnabled = options.Value.IsAvailable
         });
         app.MapGet("/api/billing", BillingAsync);
         var imports = app.MapGroup("/api/imports");
@@ -35,13 +35,12 @@ internal static class Endpoints
     private static async Task<IResult> BillingAsync(DateOnly from, DateOnly to, TokenLedger ledger,
         CancellationToken ct)
     {
-        if (from > to || to.DayNumber - from.DayNumber >= MAX_DAYS
-            || from == DateOnly.MinValue || to == DateOnly.MaxValue)
+        if (BillingPeriod.Create(from, to) is not { } period)
         {
-            return Results.BadRequest($"Select a period of 1 to {MAX_DAYS} days.");
+            return Results.BadRequest($"Select a period of 1 to {BillingPeriod.MAX_DAYS} days.");
         }
 
-        return Results.Ok(await ledger.ReadAsync(from, to, ct));
+        return Results.Ok(await ledger.ReadAsync(period, ct));
     }
 
     private static async Task<IResult> UploadAsync(HttpRequest request, ImportStore store, CancellationToken ct)
@@ -96,7 +95,6 @@ internal static class Endpoints
         return issue is null ? Results.NoContent() : Results.Conflict(issue);
     }
 
-    private const int MAX_DAYS = 366;
     private const int MAX_BYTES = 4 * 1024 * 1024;
     private const int MAX_NAME = 200;
     private static readonly HashSet<string> _extensions = new(StringComparer.OrdinalIgnoreCase)

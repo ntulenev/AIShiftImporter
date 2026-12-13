@@ -33,13 +33,13 @@ internal static class Composition
                 $"Configure Agent model and a turn limit between 1 and {MAX_TURNS}.")
             .ValidateOnStart();
         services.AddHttpClient<RosterAgent>();
-        services.AddSingleton<IRosterAgent>(sp =>
+        services.AddScoped<IRosterAgent>(sp =>
         {
             var options = sp.GetRequiredService<IOptions<AgentOptions>>().Value;
-            return options.Enabled && !string.IsNullOrWhiteSpace(options.ApiKey)
-                ? sp.GetRequiredService<RosterAgent>() : new ManualFallback();
+            return options.IsAvailable ? sp.GetRequiredService<RosterAgent>() : new ManualFallback();
         });
-        services.AddSingleton<RosterReader>();
+        services.AddScoped<RosterReader>();
+        services.AddSingleton(TimeProvider.System);
         services.AddHostedService<ImportWorker>();
     }
 

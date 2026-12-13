@@ -51,6 +51,7 @@ public sealed partial class ImportStore : IEmployeeDirectory
     /// <param name="ct">Request cancellation.</param>
     public async Task<Guid> EnqueueAsync(Upload file, CancellationToken ct)
     {
+        ArgumentNullException.ThrowIfNull(file);
         var id = Guid.CreateVersion7();
         await using var cmd = _pool.CreateCommand("INSERT INTO imports(id,name,content) VALUES ($1,$2,$3)");
         cmd.Parameters.AddWithValue(id);
@@ -125,6 +126,7 @@ public sealed partial class ImportStore : IEmployeeDirectory
     /// <inheritdoc />
     public async Task<Employee[]> LookupAsync(string[] ids, CancellationToken ct)
     {
+        ArgumentNullException.ThrowIfNull(ids);
         await using var db = await _pool.OpenConnectionAsync(ct);
         return await ReadEmployeesAsync(db, ids, ct);
     }

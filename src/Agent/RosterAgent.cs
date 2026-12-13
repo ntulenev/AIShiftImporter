@@ -31,6 +31,9 @@ public sealed class RosterAgent : IRosterAgent
     /// <inheritdoc />
     public async Task<Proposal> ExtractAsync(Job job, List<Evidence> trace, CancellationToken ct)
     {
+        ArgumentNullException.ThrowIfNull(job);
+        ArgumentNullException.ThrowIfNull(trace);
+        ct.ThrowIfCancellationRequested();
         var document = Document.Open(job.File, trace, ct);
         List<object> input = [new { role = "user", content = document.Content }];
         HashSet<string> confirmed = new(StringComparer.Ordinal);
