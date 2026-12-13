@@ -4,7 +4,7 @@ using AIShiftImporter.Models;
 namespace AIShiftImporter.Routing;
 
 /// <summary>Maps operator decisions on pending imports to HTTP responses.</summary>
-internal static class ReviewEndpoints
+internal static class ReviewEndpoint
 {
     internal static void MapReview(this RouteGroupBuilder imports) =>
         imports.MapPost("/{id:guid}/review", ReviewAsync);
