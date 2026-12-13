@@ -1,0 +1,18 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: shifts
+      POSTGRES_USER: importer
+      POSTGRES_PASSWORD: local-demo
+    ports:
+      - "127.0.0.1:55436:5432"
+    volumes:
+      - shifts:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U importer -d shifts"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+volumes:
+  shifts:

@@ -1,0 +1,9 @@
+{
+  "profiles": {
+    "AIShiftImporter": {
+      "commandName": "Project",
+      "applicationUrl": "http://localhost:5176",
+      "environmentVariables": { "ASPNETCORE_ENVIRONMENT": "Development" }
+    }
+  }
+}
