@@ -8,7 +8,7 @@ public interface IEmployeeDirectory
     /// <summary>Looks up matching staff by exact personnel numbers.</summary>
     /// <param name="ids">Numbers found in this report.</param>
     /// <param name="ct">Cancellation signal.</param>
-    Task<Employee[]> LookupAsync(string[] ids, CancellationToken ct);
+    Task<Employee[]> LookupAsync(EmployeeNumber[] ids, CancellationToken ct);
 }
 
 /// <summary>Resolves unfamiliar partner documents into candidate rows.</summary>

@@ -86,6 +86,11 @@ public sealed class ImportFlowTests
         Assert.Equal("ok", resolved.GetProperty("status").GetString());
         Assert.Equal("manual", resolved.GetProperty("method").GetString());
         Assert.Equal(2, await CountShiftsAsync(client));
+        var week = await client.GetFromJsonAsync<JsonElement>("/api/schedule?from=2026-12-07");
+        Assert.Equal("E104", week.GetProperty("employees")[0].GetProperty("id").GetString());
+        var first = week.GetProperty("shifts")[0];
+        Assert.Equal("E104", first.GetProperty("employeeId").GetString());
+        Assert.Equal(job.GetProperty("id").GetGuid(), first.GetProperty("importId").GetGuid());
 
         var duplicate = await UploadAsync(client, "unknown.csv");
         await PollAsync(client, duplicate);

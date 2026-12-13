@@ -179,8 +179,9 @@ public sealed class AgentTests
 
     private sealed class DirectoryStub : IEmployeeDirectory
     {
-        public Task<Employee[]> LookupAsync(string[] ids, CancellationToken ct) =>
-            Task.FromResult(ids.Where(id => id != "E999").Select(id => new Employee(id, "Name", "Team")).ToArray());
+        public Task<Employee[]> LookupAsync(EmployeeNumber[] ids, CancellationToken ct) =>
+            Task.FromResult(ids.Where(id => id.Value != "E999")
+                .Select(id => new Employee(id, "Name", "Team")).ToArray());
     }
 
     private sealed class Script : HttpMessageHandler

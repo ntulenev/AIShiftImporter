@@ -30,7 +30,12 @@ internal static class Endpoints
         app.MapGet("/api/schedule", async (DateOnly from, ImportStore store, CancellationToken ct) =>
         {
             var (employees, shifts, pending) = await store.WeekAsync(from, ct);
-            return Results.Ok(new { employees, shifts, pending });
+            return Results.Ok(new
+            {
+                employees = employees.Select(e => new { id = e.Id.Value, e.Name, e.Team }),
+                shifts = shifts.Select(s => new { employeeId = s.EmployeeId.Value, s.Start, s.End, s.ImportId }),
+                pending
+            });
         });
     }
 

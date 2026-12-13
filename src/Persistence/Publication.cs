@@ -35,11 +35,14 @@ public sealed partial class ImportStore
         string? issue = proposal?.Issue;
         if (proposal is { Failed: false } && issue is null)
         {
-            var ids = rows.Select(r => r?.EmployeeId).OfType<string>().Distinct().ToArray();
+            var ids = rows.Select(r => r?.EmployeeId).Where(EmployeeNumber.IsValid)
+                .Select(number => new EmployeeNumber(number!)).Distinct().ToArray();
             var staff = await ReadEmployeesAsync(db, ids, ct);
-            var check = Roster.Check(id, rows, staff);
             trace.Add(new("PostgreSQL directory", $"Matched {staff.Length} of {ids.Length} employees."));
-            issue = check.Issue ?? await PublishAsync(db, id, check.Shifts, ct);
+            if (Roster.Create(id, rows, staff, out issue) is { } roster)
+            {
+                issue = await PublishAsync(db, roster, ct);
+            }
             if (issue is not null && attempt is null)
             {
                 return issue;
@@ -74,8 +77,7 @@ public sealed partial class ImportStore
         return null;
     }
 
-    private static async Task<string?> PublishAsync(NpgsqlConnection db, Guid id, List<Shift> shifts,
-        CancellationToken ct)
+    private static async Task<string?> PublishAsync(NpgsqlConnection db, Roster roster, CancellationToken ct)
     {
         // Serialize only the overlap check and insert, never agent calls.
         await using var command = db.CreateCommand();
@@ -92,10 +94,11 @@ public sealed partial class ImportStore
             )
             SELECT employee_id FROM conflict
             """;
-        command.Parameters.AddWithValue(shifts.Select(s => s.EmployeeId).ToArray());
+        var shifts = roster.Shifts;
+        command.Parameters.AddWithValue(shifts.Select(s => s.EmployeeId.Value).ToArray());
         command.Parameters.AddWithValue(shifts.Select(s => s.Start).ToArray());
         command.Parameters.AddWithValue(shifts.Select(s => s.End).ToArray());
-        command.Parameters.AddWithValue(id);
+        command.Parameters.AddWithValue(roster.ImportId);
         return await command.ExecuteScalarAsync(ct) is string employee
             ? $"{employee} already has a shift at this time." : null;
     }
