@@ -11,4 +11,7 @@ app.UseDefaultFiles();
 app.UseStaticFiles();
 app.MapGet("/health", () => Results.Ok());
 app.MapImports();
+app.MapSchedule();
+app.MapBilling();
+app.MapSettings();
 await app.RunAsync();
