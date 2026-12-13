@@ -2,7 +2,7 @@ using System.Net.Mime;
 using AIShiftImporter.Abstractions;
 using AIShiftImporter.Models;
 
-namespace AIShiftImporter.Logic;
+namespace AIShiftImporter.Documents;
 
 /// <summary>Checks image signatures before allowing model inspection.</summary>
 public sealed class ImageFormat : IDocumentFormat

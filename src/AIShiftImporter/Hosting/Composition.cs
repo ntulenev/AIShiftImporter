@@ -1,5 +1,6 @@
 using AIShiftImporter.Abstractions;
 using AIShiftImporter.Agent;
+using AIShiftImporter.Documents;
 using AIShiftImporter.Logic;
 using AIShiftImporter.OpenAI;
 using AIShiftImporter.Persistence;

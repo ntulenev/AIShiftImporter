@@ -1,4 +1,3 @@
-using System.Text;
 using AIShiftImporter.Abstractions;
 using AIShiftImporter.Logic;
 using AIShiftImporter.Models;
@@ -43,13 +42,11 @@ public sealed class ImportProcessorTests
         _reader.VerifyNoOtherCalls();
     }
 
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task InvalidInputGoesToReviewWithoutPublishingAsync(bool encodingError)
+    [Fact]
+    public async Task InvalidInputGoesToReviewWithoutPublishingAsync()
     {
         var job = CreateJob(1);
-        Exception error = encodingError ? new DecoderFallbackException() : new InvalidDataException();
+        var error = new InvalidDataException();
         _reader.Setup(r => r.ReadAsync(job, It.IsAny<CancellationToken>())).ThrowsAsync(error);
 
         var result = await ProcessAsync(job, []);

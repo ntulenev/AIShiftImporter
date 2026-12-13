@@ -1,4 +1,5 @@
 using System.Text;
+using AIShiftImporter.Documents;
 using AIShiftImporter.Logic;
 using AIShiftImporter.Models;
 using FluentAssertions;
@@ -9,6 +10,20 @@ namespace Importer.Tests;
 [Trait("Category", "Unit")]
 public sealed class DocumentLimitTests
 {
+    [Theory]
+    [InlineData("invalid.csv")]
+    [InlineData("invalid.txt")]
+    public void InvalidEncodingIsReportedAsAnInvalidDocument(string name)
+    {
+        var job = new Job(Guid.NewGuid(), new(1), new Upload(name, [0xC3, 0x28]));
+        Action read = name.EndsWith(".csv", StringComparison.Ordinal)
+            ? () => new CsvRosterParser().TryParse(job.File, job.Trace, CancellationToken.None)
+            : () => new TextFormat().TryOpen(job.File, job.Trace, CancellationToken.None);
+
+        read.Should().ThrowExactly<InvalidDataException>().WithInnerException<DecoderFallbackException>();
+        job.Trace.Snapshot().Should().ContainSingle();
+    }
+
     [Fact]
     public void CsvAtCapacityIsAcceptedButOneMoreRowBlocksTheEntireFile()
     {

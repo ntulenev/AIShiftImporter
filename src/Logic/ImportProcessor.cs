@@ -1,4 +1,3 @@
-using System.Text;
 using AIShiftImporter.Abstractions;
 using AIShiftImporter.Models;
 using Microsoft.Extensions.Logging;
@@ -40,7 +39,7 @@ public sealed class ImportProcessor : IImportProcessor
                 ? Proposal.Failure(ImportMethod.Worker, "Too many interrupted attempts.")
                 : await _reader.ReadAsync(job, deadline.Token);
         }
-        catch (Exception ex) when (ex is InvalidDataException or DecoderFallbackException)
+        catch (InvalidDataException)
         {
             result = Proposal.Review(ImportMethod.File, "Check the file format, encoding and reader limits.");
         }

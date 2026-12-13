@@ -2,7 +2,7 @@ using System.Text;
 using AIShiftImporter.Abstractions;
 using AIShiftImporter.Models;
 
-namespace AIShiftImporter.Logic;
+namespace AIShiftImporter.Documents;
 
 /// <summary>Recognizes and parses the four-column partner CSV contract.</summary>
 public sealed class CsvRosterParser : IStructuredRosterParser
@@ -18,14 +18,21 @@ public sealed class CsvRosterParser : IStructuredRosterParser
             return null;
         }
 
-        using var input = new StreamReader(file.OpenRead(), _utf8);
-        if (input.ReadLine()?.Trim() != HEADER)
+        try
         {
-            return null;
-        }
+            using var input = new StreamReader(file.OpenRead(), _utf8);
+            if (input.ReadLine()?.Trim() != HEADER)
+            {
+                return null;
+            }
 
-        trace.Append(new("CSV · C#", "Recognized the CSV header. Each date marks the start of a shift."));
-        return Parse(input, ct);
+            trace.Append(new("CSV · C#", "Recognized the CSV header. Each date marks the start of a shift."));
+            return Parse(input, ct);
+        }
+        catch (DecoderFallbackException error)
+        {
+            throw new InvalidDataException("Invalid CSV encoding.", error);
+        }
     }
 
     private static Proposal Parse(TextReader input, CancellationToken ct)

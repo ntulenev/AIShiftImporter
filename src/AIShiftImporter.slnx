@@ -5,6 +5,7 @@
   <Project Path="Abstractions/Abstractions.csproj" />
   <Project Path="Agent/Agent.csproj" />
   <Project Path="AIShiftImporter/AIShiftImporter.csproj" />
+  <Project Path="Documents/Documents.csproj" />
   <Project Path="Importer.Tests/Importer.Tests.csproj" />
   <Project Path="Logic/Logic.csproj" />
   <Project Path="Models/Models.csproj" />

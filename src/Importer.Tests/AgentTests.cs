@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using System.Text.Json;
 using AIShiftImporter.Abstractions;
 using AIShiftImporter.Agent;
+using AIShiftImporter.Documents;
 using AIShiftImporter.Logic;
 using AIShiftImporter.Models;
 using AIShiftImporter.OpenAI;
