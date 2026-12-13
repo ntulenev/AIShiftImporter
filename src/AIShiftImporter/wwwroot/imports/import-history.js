@@ -8,7 +8,28 @@ const pageSize = 50;
 /** @param {Document} document @param {()=>void} refresh */
 export function createImportHistory(document, refresh) {
   const { one: $ } = bindSelectors(document);
+  const previous = /** @type {HTMLButtonElement} */ ($('#prev'));
+  const next = /** @type {HTMLButtonElement} */ ($('#next'));
   let offset = 0;
+  let displayed = 0;
+  let hasNext = false;
+
+  function restore() {
+    offset = displayed;
+    previous.disabled = !offset;
+    next.disabled = !hasNext;
+  }
+
+  /** @param {number} delta */
+  function move(delta) {
+    if (offset !== displayed) return;
+    offset += delta;
+    previous.disabled = next.disabled = true;
+    refresh();
+  }
+  previous.onclick = () => move(-pageSize);
+  next.onclick = () => move(pageSize);
+
   /** @param {ImportResponse[]} jobs @param {boolean} pending */
   function showImports(jobs, pending) {
     $('.files tbody').innerHTML =
@@ -24,18 +45,18 @@ export function createImportHistory(document, refresh) {
       `<tr><td colspan="6" class="empty">${offset ? 'No more imports' : pending ? 'All caught up. No files need review.' : 'No imports yet. Import a file to get started.'}</td></tr>`;
     $('.pagination').hidden = !offset && jobs.length < pageSize;
     $('.pagination span').textContent = 'Page ' + (offset / pageSize + 1);
-    (/** @type {HTMLButtonElement} */ ($('#prev'))).disabled = !offset;
-    (/** @type {HTMLButtonElement} */ ($('#next'))).disabled = jobs.length < pageSize;
+    displayed = offset;
+    hasNext = jobs.length === pageSize;
+    restore();
   }
 
-  (/** @type {HTMLButtonElement} */ ($('#prev'))).onclick = () => {
-    offset -= pageSize;
-    refresh();
-  };
-  (/** @type {HTMLButtonElement} */ ($('#next'))).onclick = () => {
-    offset += pageSize;
-    refresh();
-  };
+  function reset() {
+    displayed = 0;
+    hasNext = false;
+    restore();
+    $('.files tbody').replaceChildren();
+    $('.pagination').hidden = true;
+  }
 
-  return { offset: () => offset, reset: () => { offset = 0; }, render: showImports };
+  return { offset: () => offset, reset, restore, render: showImports };
 }

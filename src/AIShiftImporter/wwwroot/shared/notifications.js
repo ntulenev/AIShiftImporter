@@ -1,17 +1,15 @@
 import { bindSelectors } from '../shared/dom.js';
+import { createTimer } from './polling.js';
 
-/** @param {Document} document */
-export function createNotifications(document) {
-  const { one: $ } = bindSelectors(document);
-  /** @type {number|undefined} */
-  let toastTimer;
+/** @param {Document} document @param {AbortSignal} lifetime */
+export function createNotifications(document, lifetime) {
+  const toast = bindSelectors(document).one('#toast');
+  const timer = createTimer(4000);
+  lifetime.addEventListener('abort', timer.cancel, { once: true });
   /** @param {string} message */
-  function toast(message) {
-    clearTimeout(toastTimer);
-    $('#toast').textContent = message;
-    $('#toast').hidden = false;
-    toastTimer = setTimeout(() => ($('#toast').hidden = true), 4000);
-  }
-
-  return toast;
+  return function notify(message) {
+    toast.textContent = message;
+    toast.hidden = false;
+    timer.schedule(() => (toast.hidden = true));
+  };
 }
