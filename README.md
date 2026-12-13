@@ -232,19 +232,21 @@ The initial directory contains eight fictional employees. Replace the sample dir
 
 ## Tests
 
-Filter the C# tests by the xUnit `Category` trait. Both offline suites run without PostgreSQL or an OpenAI key.
+Filter the C# tests by the xUnit `Category` trait. The offline suites run without PostgreSQL or an OpenAI key.
 
 - **Unit** tests use FluentAssertions and strict Moq mocks to check domain rules, routing, worker retries, cancellation and agent decisions.
 - **Component** tests exercise the dependency registrations and run the importer against scripted model responses over an in-memory HTTP handler.
+- **Architecture** tests check project references, compiled dependencies and allowed packages. The [browser dependency test](tests/architecture/modules.test.mjs) checks page boundaries and module cycles.
 - **Integration** tests start ASP.NET Core with AI disabled and isolate each test in a temporary PostgreSQL schema. They cover upload validation, HTTP polling, competing approvals, stale workers, overlap prevention and UTC billing.
 
 ```powershell
 dotnet build src/AIShiftImporter.slnx -c Release
 dotnet test src/Importer.Tests -c Release --filter "Category=Unit"
 dotnet test src/Importer.Tests -c Release --filter "Category=Component"
+dotnet test src/Importer.Tests -c Release --filter "Category=Architecture"
 pwsh src/build/verify-rules.ps1
 
-# Run all three categories and collect line and branch coverage.
+# Run all categories and collect line and branch coverage.
 docker compose up -d --wait
 $env:RUN_POSTGRES_TESTS = '1'
 dotnet test src/Importer.Tests -c Release --collect:"XPlat Code Coverage" --results-directory artifacts/coverage
@@ -253,6 +255,10 @@ dotnet test src/Importer.Tests -c Release --collect:"XPlat Code Coverage" --resu
 Coverlet writes `coverage.cobertura.xml` to a new subdirectory of `artifacts/coverage` for each run. To measure offline coverage, add `--filter "Category!=Integration"` to the last command.
 
 The [build rules](src/build/AgentRules) check XML documentation, configuration access, logging dependencies, named limits and member order. `SAG008` enforces one type declaration per handwritten file. `SAG009` flags concrete service registrations and lookups. The [DI tests](src/Importer.Tests/Architecture/DependencyTests.cs) check constructor dependencies and service lifetimes with both agent settings.
+
+### Continuous integration
+
+The [Importer checks workflow](.github/workflows/importer.yml) runs on pushes to `main` and `feature/**`, pull requests to `main` and manual dispatch. It builds the solution, checks formatting and analyzer diagnostics, checks browser types and dependencies, and runs all test suites against an isolated Compose database. Model access stays disabled. The workflow retains Cobertura coverage, TRX results and failed browser traces for seven days.
 
 ### Portal tests
 
@@ -296,10 +302,10 @@ The reference and current screenshots stay under `artifacts/visual`. A mismatch 
 | [Billing](src/AIShiftImporter/wwwroot/billing) | UTC periods, daily token totals, chart and table |
 | [Models](src/Models) | Import decisions, roster validation and usage records |
 | [Abstractions](src/Abstractions) | Queue, reader, agent, directory, publication, queries and billing contracts |
-| [Logic](src/Logic) | Import processing and reader selection |
+| [Logic](src/Logic) | Import processing, reader selection and manual review decisions |
 | [Documents](src/Documents) | CSV parsing, workbook limits, image signatures and text decoding |
 | [Agent](src/Agent) | Bounded agent loop, [session selection](src/Agent/Sessions), [tool dispatch and execution](src/Agent/Tools) and [per-turn accounting](src/Agent/Accounting) |
 | [Transport](src/Transport) | HTTP request and response types, polling status and JSON projections |
 | [OpenAI](src/OpenAI) | Responses API transport, tool definitions, message decoding and replay |
 | [Persistence](src/Persistence) | PostgreSQL [imports](src/Persistence/Imports), [schedule](src/Persistence/Schedule), [employees](src/Persistence/Employees), [billing](src/Persistence/Billing), migrations and connection management |
-| [Importer.Tests](src/Importer.Tests) | Offline and database-backed scenarios |
+| [Importer.Tests](src/Importer.Tests) | [Unit](src/Importer.Tests/Unit), [component](src/Importer.Tests/Component), [architecture](src/Importer.Tests/Architecture) and [database-backed](src/Importer.Tests/Integration) scenarios |

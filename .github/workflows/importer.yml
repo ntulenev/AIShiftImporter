@@ -1,0 +1,75 @@
+name: Importer checks
+
+on:
+  push:
+    branches:
+      - main
+      - 'feature/**'
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: importer-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      Agent__Enabled: 'false'
+      OPENAI_API_KEY: ''
+      RUN_POSTGRES_TESTS: '1'
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Build solution with analyzers
+        run: dotnet build src/AIShiftImporter.slnx -c Release
+      - name: Check C# formatting
+        run: dotnet format src/AIShiftImporter.slnx --no-restore --verify-no-changes
+      - name: Verify analyzer diagnostics
+        run: pwsh -NoProfile -File src/build/verify-rules.ps1
+      - name: Check browser contracts, dependencies and unit tests
+        run: |
+          npm ci
+          npm run typecheck
+          npm run test:architecture
+          npm run test:client
+      - name: Start isolated PostgreSQL
+        run: docker compose up -d --wait db
+      - name: Run unit, component, architecture and PostgreSQL tests with coverage
+        run: >-
+          dotnet test src/Importer.Tests -c Release --no-build
+          --collect:"XPlat Code Coverage" --results-directory artifacts/coverage
+          --logger "trx;LogFileName=importer.trx"
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run browser scenarios
+        run: npx playwright test
+      - name: Upload coverage, test results and failure traces
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: importer-checks
+          path: |
+            artifacts/coverage/**/*.xml
+            artifacts/coverage/**/*.trx
+            artifacts/playwright/**/trace.zip
+          retention-days: 7
+          if-no-files-found: warn
+      - name: Stop PostgreSQL
+        if: always()
+        run: docker compose down
