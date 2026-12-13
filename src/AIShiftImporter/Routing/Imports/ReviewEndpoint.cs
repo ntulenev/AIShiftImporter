@@ -10,26 +10,16 @@ internal static class ReviewEndpoint
     internal static void MapReview(this RouteGroupBuilder imports) =>
         imports.MapPost("/{id:guid}/review", ReviewAsync);
 
-    private static async Task<IResult> ReviewAsync(Guid id, ReviewRequest decision, IImportPublisher store,
+    private static async Task<IResult> ReviewAsync(Guid id, ReviewRequest request, IImportReviewService service,
         CancellationToken ct)
     {
-        ImportDecision action;
-        if (decision.Reject)
+        var result = await service.ReviewAsync(request.ToCommand(id), ct);
+        return result.Outcome switch
         {
-            action = ImportDecision.Reject(id);
-        }
-        else
-        {
-            var review = ImportDecision.Approve(id, decision.ToDrafts());
-            if (!review.IsValid)
-            {
-                return Results.BadRequest(review.Issue);
-            }
-
-            action = review.Decision;
-        }
-
-        var publication = await store.FinishAsync(action, ct);
-        return publication.Succeeded ? Results.NoContent() : Results.Conflict(publication.Issue);
+            ReviewOutcome.Invalid => Results.BadRequest(result.Issue),
+            ReviewOutcome.Conflict => Results.Conflict(result.Issue),
+            ReviewOutcome.Committed => Results.NoContent(),
+            _ => throw new InvalidOperationException("Unknown review outcome.")
+        };
     }
 }
