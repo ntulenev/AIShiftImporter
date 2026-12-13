@@ -107,6 +107,14 @@ Both readers produce draft shifts. The service publishes the whole file only whe
 
 [Publication](src/Persistence/ImportPublisher.cs) locks the import row, verifies every employee against PostgreSQL and checks for overlapping shifts. A short table lock serializes the final overlap check and insert. The database transaction commits the whole batch and status together. Model calls happen outside that transaction.
 
+### How the domain protects an import
+
+Each worker lease creates a [Job](src/Models/Imports/Job.cs) with a read-only upload and a fresh [processing history](src/Models/Imports/ProcessingTrace.cs). The reader and agent receive an [IProcessingAttempt](src/Models/Imports/IProcessingAttempt.cs). They can inspect the file and append observations. Completing the job seals its history, so a retry has its own record of what happened.
+
+The [agent evidence](src/Models/Rosters/RosterEvidence.cs) tracks which employee numbers the directory confirmed across all tool calls. A missing number still requires review if a later call omits it. Drafts retain incomplete values so an operator can see what needs correcting.
+
+An [import decision](src/Models/Imports/ImportDecision.cs) represents a worker result, a correction or a rejection. The [transition](src/Models/Imports/ImportTransition.cs) checks the current stage and lease before creating a [verified roster](src/Models/Rosters/Roster.cs). Each shift has an exact employee number and a valid local interval. The whole batch must pass before publication. If a correction conflicts with the calendar, the original draft and history stay intact.
+
 </details>
 
 ### Time and format rules

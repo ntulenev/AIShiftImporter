@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Text.Json;
 using AIShiftImporter.Abstractions;
 using AIShiftImporter.Models;
@@ -56,7 +57,7 @@ public sealed class ImportStore : IImportQueue, IImportQueries, IDatabaseInitial
         await using var cmd = _pool.CreateCommand("INSERT INTO imports(id,name,content) VALUES ($1,$2,$3)");
         cmd.Parameters.AddWithValue(id);
         cmd.Parameters.AddWithValue(file.Name);
-        cmd.Parameters.AddWithValue(file.Content);
+        cmd.Parameters.AddWithValue(file.Content.ToArray());
         await cmd.ExecuteNonQueryAsync(ct);
         return id;
     }
@@ -88,7 +89,7 @@ public sealed class ImportStore : IImportQueue, IImportQueries, IDatabaseInitial
     }
 
     /// <inheritdoc />
-    public async Task<List<Import>> ListAsync(bool pending, int offset, CancellationToken ct)
+    public async Task<ImmutableArray<Import>> ListAsync(bool pending, int offset, CancellationToken ct)
     {
         await using var cmd = _pool.CreateCommand($"""
             SELECT {COLUMNS} FROM imports WHERE NOT $1 OR stage='Pending'
@@ -103,7 +104,7 @@ public sealed class ImportStore : IImportQueue, IImportQueries, IDatabaseInitial
             jobs.Add(ReadImport(reader, false));
         }
 
-        return jobs;
+        return [.. jobs];
     }
 
     /// <inheritdoc />
@@ -116,7 +117,7 @@ public sealed class ImportStore : IImportQueue, IImportQueries, IDatabaseInitial
     }
 
     /// <inheritdoc />
-    public async Task<(Employee[] Employees, List<Shift> Shifts, long Pending)> WeekAsync(
+    public async Task<(ImmutableArray<Employee> Employees, ImmutableArray<Shift> Shifts, long Pending)> WeekAsync(
         DateOnly from, CancellationToken ct)
     {
         await using var db = await _pool.OpenConnectionAsync(ct);
@@ -139,15 +140,15 @@ public sealed class ImportStore : IImportQueue, IImportQueries, IDatabaseInitial
 
         cmd.Parameters.Clear();
         cmd.CommandText = "SELECT count(*) FROM imports WHERE stage='Pending'";
-        return (employees, shifts, (long)(await cmd.ExecuteScalarAsync(ct))!);
+        return (employees, [.. shifts], (long)(await cmd.ExecuteScalarAsync(ct))!);
     }
 
     private static Import ReadImport(NpgsqlDataReader reader, bool full) =>
         new((Guid)reader["id"], (string)reader["name"], (DateTime)reader["created_at"],
             (DateTime)reader["updated_at"], Enum.Parse<Stage>((string)reader["stage"]), (string)reader["method"],
             (int)reader["shift_count"], reader["issue"] as string,
-            full ? JsonSerializer.Deserialize<Draft[]>((string)reader["drafts"])! : [],
-            full ? JsonSerializer.Deserialize<Evidence[]>((string)reader["trace"])! : []);
+            full ? JsonSerializer.Deserialize<ImmutableArray<Draft>>((string)reader["drafts"]) : [],
+            full ? JsonSerializer.Deserialize<ImmutableArray<Evidence>>((string)reader["trace"]) : []);
 
     private const string COLUMNS = "id,name,created_at,updated_at,stage,method,shift_count,issue";
     private readonly IPostgresDirectory _directory;

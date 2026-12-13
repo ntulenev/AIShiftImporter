@@ -20,7 +20,8 @@ public sealed class ImportTransition
     /// <param name="current">Locked import stage.</param>
     /// <param name="attempt">Most recent lease number.</param>
     /// <param name="staff">Directory entries matched to this proposal.</param>
-    public static ImportTransition? Plan(ImportDecision decision, Stage current, int attempt, Employee[] staff)
+    public static ImportTransition? Plan(ImportDecision decision, Stage current, int attempt,
+        IReadOnlyCollection<Employee> staff)
     {
         ArgumentNullException.ThrowIfNull(decision);
         ArgumentNullException.ThrowIfNull(staff);
@@ -41,8 +42,8 @@ public sealed class ImportTransition
 
         var roster = Roster.Create(decision.Id, proposal.Rows, staff, out var error);
         return roster is null
-            ? new(decision, Stage.Pending, error, matches: staff.Length)
-            : new(decision, Stage.Imported, roster: roster, matches: staff.Length);
+            ? new(decision, Stage.Pending, error, matches: staff.Count)
+            : new(decision, Stage.Imported, roster: roster, matches: staff.Count);
     }
 
     /// <summary>Blocks a verified batch when the calendar already contains an overlapping assignment.</summary>

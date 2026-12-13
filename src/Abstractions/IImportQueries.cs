@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using AIShiftImporter.Models;
 
 namespace AIShiftImporter.Abstractions;
@@ -9,7 +10,7 @@ public interface IImportQueries
     /// <param name="pending">Restrict to pending jobs.</param>
     /// <param name="offset">Number of jobs to skip.</param>
     /// <param name="ct">Request cancellation.</param>
-    Task<List<Import>> ListAsync(bool pending, int offset, CancellationToken ct);
+    Task<ImmutableArray<Import>> ListAsync(bool pending, int offset, CancellationToken ct);
 
     /// <summary>Reads one import without loading its binary payload.</summary>
     /// <param name="id">Polling identifier.</param>
@@ -24,6 +25,6 @@ public interface IImportQueries
     /// <summary>Loads all staff and the shifts overlapping the calendar window.</summary>
     /// <param name="from">First visible day.</param>
     /// <param name="ct">Request cancellation.</param>
-    Task<(Employee[] Employees, List<Shift> Shifts, long Pending)> WeekAsync(
+    Task<(ImmutableArray<Employee> Employees, ImmutableArray<Shift> Shifts, long Pending)> WeekAsync(
         DateOnly from, CancellationToken ct);
 }

@@ -18,29 +18,29 @@ internal sealed class Document
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
     }
 
-    internal static Document Open(Upload file, List<Evidence> trace, CancellationToken ct)
+    internal static Document Open(Upload file, ProcessingTrace trace, CancellationToken ct)
     {
         var document = new Document();
         switch (Path.GetExtension(file.Name).ToLowerInvariant())
         {
             case ".xlsx":
-                document.LoadSheets(file.Content, ct);
+                document.LoadSheets(file, ct);
                 var names = document._sheets.Keys.ToArray();
-                trace.Add(new("table_list", string.Join(", ", names)));
+                trace.Append(new("table_list", string.Join(", ", names)));
                 var index = JsonSerializer.Serialize(new { sheets = names });
                 document.Content = [new { type = TEXT_INPUT, text = index }];
                 break;
             case ".jpg":
             case ".jpeg":
             case ".png":
-                bool png = file.Content.AsSpan().StartsWith(_png);
-                if (!png && !file.Content.AsSpan().StartsWith(_jpeg))
+                bool png = file.Content.StartsWith(_png);
+                if (!png && !file.Content.StartsWith(_jpeg))
                 {
                     throw new InvalidDataException();
                 }
 
                 var mime = png ? MediaTypeNames.Image.Png : MediaTypeNames.Image.Jpeg;
-                trace.Add(new("inspect_image", $"Roster image · {mime}"));
+                trace.Append(new("inspect_image", $"Roster image · {mime}"));
                 document.Content = [new
                 {
                     type = "input_image", image_url = $"data:{mime};base64,{Convert.ToBase64String(file.Content)}"
@@ -53,7 +53,7 @@ internal sealed class Document
                     throw new InvalidDataException();
                 }
 
-                trace.Add(new("read_file", $"Read the full text · {text.Length} characters"));
+                trace.Append(new("read_file", $"Read the full text · {text.Length} characters"));
                 document.Source = text;
                 document.Content = [new { type = TEXT_INPUT, text }];
                 break;
@@ -67,7 +67,7 @@ internal sealed class Document
     internal bool IsWorkbook => _sheets.Count > 0;
     internal bool Complete => _read.Count == _sheets.Count;
 
-    internal HashSet<string>? PersonnelNumbers()
+    internal IReadOnlySet<EmployeeNumber>? PersonnelNumbers()
     {
         if (!IsWorkbook && Source is null)
         {
@@ -75,7 +75,8 @@ internal sealed class Document
         }
 
         string source = Source ?? string.Join(Environment.NewLine, _sheets.Values);
-        return Regex.Matches(source, @"\bE[0-9]+\b").Select(m => m.Value).ToHashSet(StringComparer.Ordinal);
+        return Regex.Matches(source, @"\bE[0-9]+\b")
+            .Select(m => new EmployeeNumber(m.Value)).ToHashSet();
     }
 
     internal string ReadSheet(string sheet)
@@ -90,9 +91,9 @@ internal sealed class Document
     }
 
     // Adapted from SimpleAgent.Tools.SpreadsheetReader with smaller limits for whole-sheet tools.
-    private void LoadSheets(byte[] bytes, CancellationToken ct)
+    private void LoadSheets(Upload file, CancellationToken ct)
     {
-        using var stream = new MemoryStream(bytes, writable: false);
+        using var stream = file.OpenRead();
         using (var archive = new ZipArchive(stream, ZipArchiveMode.Read, leaveOpen: true))
         {
             if (archive.Entries.Sum(entry => entry.Length) > MAX_EXPANDED_BYTES)

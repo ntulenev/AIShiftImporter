@@ -54,7 +54,6 @@ internal sealed class ImportWorker : BackgroundService
     {
         using var timeout = _clock.StartTimeout();
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct, timeout.Token);
-        List<Evidence> trace = [new("Upload received", $"{job.File.Content.Length} bytes · attempt {job.Attempt}")];
         Proposal result;
         try
         {
@@ -62,11 +61,11 @@ internal sealed class ImportWorker : BackgroundService
             result = job.Attempt > MAX_ATTEMPTS
                 ? Proposal.Failure(ImportMethod.Worker, "Too many interrupted attempts.")
                 : await scope.ServiceProvider.GetRequiredService<IRosterReader>()
-                    .ReadAsync(job, trace, deadline.Token);
+                    .ReadAsync(job, deadline.Token);
         }
         catch (Exception ex) when (ex is InvalidDataException or DecoderFallbackException)
         {
-            result = new(ImportMethod.File, [], "Check the file format, encoding and reader limits.");
+            result = Proposal.Review(ImportMethod.File, "Check the file format, encoding and reader limits.");
         }
         catch (Exception ex) when (!ct.IsCancellationRequested)
         {
@@ -75,7 +74,7 @@ internal sealed class ImportWorker : BackgroundService
                 ? "Processing timed out." : "Processing or model request failed.");
         }
 
-        await _publisher.FinishAsync(ImportDecision.Complete(job, result, trace), ct);
+        await _publisher.FinishAsync(job.Complete(result), ct);
     }
 
     private const int MAX_ATTEMPTS = 3;

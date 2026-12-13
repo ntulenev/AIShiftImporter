@@ -29,15 +29,14 @@ public sealed class RosterAgent : IRosterAgent
     }
 
     /// <inheritdoc />
-    public async Task<Proposal> ExtractAsync(Job job, List<Evidence> trace, CancellationToken ct)
+    public async Task<Proposal> ExtractAsync(IProcessingAttempt job, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(job);
-        ArgumentNullException.ThrowIfNull(trace);
+        var trace = job.Trace;
         ct.ThrowIfCancellationRequested();
         var document = Document.Open(job.File, trace, ct);
         List<object> input = [new { role = "user", content = document.Content }];
-        HashSet<string> confirmed = new(StringComparer.Ordinal);
-        HashSet<string> missing = new(StringComparer.Ordinal);
+        var checks = new RosterEvidence();
         for (int turn = 1; turn <= _options.MaxTurns; turn++)
         {
             var response = await SendAsync(input, document.IsWorkbook, ct);
@@ -50,7 +49,7 @@ public sealed class RosterAgent : IRosterAgent
 
             if (response.GetProperty("status").GetString() != COMPLETED)
             {
-                return new(ImportMethod.Agent, [], "Incomplete response. Check the original file.");
+                return Proposal.Review(ImportMethod.Agent, "Incomplete response. Check the original file.");
             }
 
             var output = response.GetProperty("output").EnumerateArray().ToArray();
@@ -58,56 +57,64 @@ public sealed class RosterAgent : IRosterAgent
             var calls = output.Where(item => item.GetProperty("type").GetString() == FUNCTION_CALL).ToArray();
             if (calls.Length != 1)
             {
-                return new(ImportMethod.Agent, [], "Expected one tool call per step.");
+                return Proposal.Review(ImportMethod.Agent, "Expected one tool call per step.");
             }
 
             var call = calls.Single();
             var name = call.GetProperty("name").GetString();
             var arguments = JsonSerializer.Deserialize<JsonElement>(call.GetProperty("arguments").GetString()!);
             string tokens = usage.Total?.ToString() ?? "Unreported";
-            trace.Add(new($"Step {turn} · {_options.Model}", $"{name} · {tokens} tokens"));
+            trace.Append(new($"Step {turn} · {_options.Model}", $"{name} · {tokens} tokens"));
             string result;
             switch (name)
             {
                 case Toolbox.READ when document.IsWorkbook:
                     var sheet = arguments.GetProperty("sheet").GetString()!;
                     result = document.ReadSheet(sheet);
-                    trace.Add(new(Toolbox.READ, $"{sheet} · {result.Length} characters"));
+                    trace.Append(new(Toolbox.READ, $"{sheet} · {result.Length} characters"));
                     break;
                 case Toolbox.LOOKUP:
-                    result = await LookupEmployeesAsync(arguments, confirmed, missing, trace, ct);
+                    var ids = arguments.GetProperty("ids").Deserialize<string[]>()!;
+                    if (ids.Any(id => !EmployeeNumber.IsValid(id)))
+                    {
+                        return Proposal.Review(ImportMethod.Agent, "Check the employee numbers in the file.");
+                    }
+
+                    var numbers = ids.Select(id => new EmployeeNumber(id)).Distinct().ToArray();
+                    result = await LookupEmployeesAsync(numbers, checks, trace, ct);
                     break;
                 case Toolbox.FINISH:
-                    return Decide(arguments, document, confirmed, missing, trace);
+                    var rows = arguments.GetProperty("rows").Deserialize<Draft[]>(JsonSerializerOptions.Web)!;
+                    var evidence = arguments.GetProperty("evidence").GetString() ?? string.Empty;
+                    trace.Append(new("Source evidence", evidence));
+                    return checks.Submit(rows, document.PersonnelNumbers(), document.Complete, evidence,
+                        arguments.GetProperty("issue").GetString());
                 default:
-                    return new(ImportMethod.Agent, [], "Unknown tool requested.");
+                    return Proposal.Review(ImportMethod.Agent, "Unknown tool requested.");
             }
 
             input.Add(new { type = TOOL_RESULT, call_id = call.GetProperty("call_id"), output = result });
         }
 
-        return new(ImportMethod.Agent, [], "Agent turn limit reached.");
+        return Proposal.Review(ImportMethod.Agent, "Agent turn limit reached.");
     }
 
-    private async Task<string> LookupEmployeesAsync(JsonElement arguments, HashSet<string> confirmed,
-        HashSet<string> missing, List<Evidence> trace, CancellationToken ct)
+    private async Task<string> LookupEmployeesAsync(IReadOnlyCollection<EmployeeNumber> numbers,
+        RosterEvidence checks, ProcessingTrace trace, CancellationToken ct)
     {
-        var ids = arguments.GetProperty("ids").Deserialize<string[]>()!.Distinct(StringComparer.Ordinal).ToArray();
-        var numbers = ids.Where(EmployeeNumber.IsValid).Select(id => new EmployeeNumber(id)).ToArray();
         var matches = await _directory.LookupAsync(numbers, ct);
-        var found = matches.Select(e => e.Id.Value).ToArray();
-        var unknown = ids.Except(found, StringComparer.Ordinal).ToArray();
-        confirmed.UnionWith(found);
-        missing.UnionWith(unknown);
+        var unknown = checks.RecordLookup(numbers, matches);
+        var found = matches.Select(e => e.Id.Value);
+        var missing = unknown.Select(id => id.Value);
 
         // Keep employee names in the local audit trail. The model only needs the ID matches.
         var labels = matches.Select(e => $"{e.Id} — {e.Name}")
             .Concat(unknown.Select(id => $"{id} — not found"));
-        trace.Add(new(Toolbox.LOOKUP, string.Join(", ", labels)));
-        return JsonSerializer.Serialize(new { found, missing = unknown });
+        trace.Append(new(Toolbox.LOOKUP, string.Join(", ", labels)));
+        return JsonSerializer.Serialize(new { found, missing });
     }
 
-    private TokenUsage ReadUsage(Job job, int turn, JsonElement response)
+    private TokenUsage ReadUsage(IProcessingAttempt job, int turn, JsonElement response)
     {
         response.TryGetProperty("usage", out var usage);
         int? input = Count(usage, "input_tokens");
@@ -120,31 +127,8 @@ public sealed class RosterAgent : IRosterAgent
         usage.ValueKind == JsonValueKind.Object && usage.TryGetProperty(name, out var value)
         && value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out int count) ? count : null;
 
-    private static Proposal Decide(JsonElement args, Document document, HashSet<string> confirmed,
-        HashSet<string> missing, List<Evidence> trace)
-    {
-        var rows = args.GetProperty("rows").Deserialize<Draft[]>(JsonSerializerOptions.Web)!;
-        var evidence = args.GetProperty("evidence").GetString()!;
-        trace.Add(new("Source evidence", evidence));
-        string? issue = args.GetProperty("issue").GetString();
-        if (missing.Count > 0)
-        {
-            issue = $"Unknown ID(s) {string.Join(", ", missing)}. Check the employee number.";
-        }
-        else if (string.IsNullOrWhiteSpace(issue))
-        {
-            var proposed = rows.Select(r => r.EmployeeId).ToHashSet(StringComparer.Ordinal);
-            var expected = document.PersonnelNumbers();
-            issue = !document.Complete || string.IsNullOrWhiteSpace(evidence)
-                ? "Missing sheets or evidence."
-                : !confirmed.SetEquals(proposed) || expected is not null && !expected.SetEquals(proposed)
-                    ? "Employee IDs differ across the file, lookup and proposal." : null;
-        }
-
-        return new(ImportMethod.Agent, rows, issue);
-    }
-
-    private async Task<JsonElement> SendAsync(List<object> input, bool workbook, CancellationToken ct)
+    private async Task<JsonElement> SendAsync(IReadOnlyList<object> input, bool workbook,
+        CancellationToken ct)
     {
         // Keep only this file's conversation in memory. Replay tool calls and outputs without server-side state.
         var payload = new

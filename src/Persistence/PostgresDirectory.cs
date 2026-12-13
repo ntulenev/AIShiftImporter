@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using AIShiftImporter.Abstractions;
 using AIShiftImporter.Models;
 using Npgsql;
@@ -16,7 +17,8 @@ public sealed class PostgresDirectory : IPostgresDirectory, IEmployeeDirectory
     }
 
     /// <inheritdoc />
-    public async Task<Employee[]> LookupAsync(EmployeeNumber[] ids, CancellationToken ct)
+    public async Task<ImmutableArray<Employee>> LookupAsync(IReadOnlyCollection<EmployeeNumber> ids,
+        CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(ids);
         await using var db = await _pool.OpenConnectionAsync(ct);
@@ -24,17 +26,18 @@ public sealed class PostgresDirectory : IPostgresDirectory, IEmployeeDirectory
     }
 
     /// <inheritdoc />
-    public Task<Employee[]> AllAsync(NpgsqlConnection db, CancellationToken ct) => ReadEmployeesAsync(db, null, ct);
+    public Task<ImmutableArray<Employee>> AllAsync(NpgsqlConnection db, CancellationToken ct) =>
+        ReadEmployeesAsync(db, null, ct);
 
     /// <inheritdoc />
-    public Task<Employee[]> LockMatchesAsync(NpgsqlConnection db, IReadOnlyCollection<EmployeeNumber> ids,
+    public Task<ImmutableArray<Employee>> LockMatchesAsync(NpgsqlConnection db, IReadOnlyCollection<EmployeeNumber> ids,
         CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(ids);
         return ReadEmployeesAsync(db, ids, ct);
     }
 
-    private static async Task<Employee[]> ReadEmployeesAsync(NpgsqlConnection db,
+    private static async Task<ImmutableArray<Employee>> ReadEmployeesAsync(NpgsqlConnection db,
         IReadOnlyCollection<EmployeeNumber>? ids, CancellationToken ct)
     {
         await using var cmd = db.CreateCommand();

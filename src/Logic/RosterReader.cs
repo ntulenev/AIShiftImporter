@@ -16,24 +16,23 @@ public sealed class RosterReader : IRosterReader
     }
 
     /// <inheritdoc />
-    public Task<Proposal> ReadAsync(Job job, List<Evidence> trace, CancellationToken ct)
+    public Task<Proposal> ReadAsync(IProcessingAttempt job, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(job);
-        ArgumentNullException.ThrowIfNull(trace);
         ct.ThrowIfCancellationRequested();
         var file = job.File;
         if (file.Name.EndsWith(".csv", StringComparison.OrdinalIgnoreCase))
         {
-            using var input = new StreamReader(new MemoryStream(file.Content), _utf8);
+            using var input = new StreamReader(file.OpenRead(), _utf8);
             if (input.ReadLine()?.Trim() == HEADER)
             {
-                trace.Add(new("CSV · C#", "Recognized the CSV header. Each date marks the start of a shift."));
+                job.Trace.Append(new("CSV · C#", "Recognized the CSV header. Each date marks the start of a shift."));
                 return Task.FromResult(Parse(input, ct));
             }
         }
 
-        trace.Add(new("Reader selection", "The file does not match the standard CSV format."));
-        return _agent.ExtractAsync(job, trace, ct);
+        job.Trace.Append(new("Reader selection", "The file does not match the standard CSV format."));
+        return _agent.ExtractAsync(job, ct);
     }
 
     private static Proposal Parse(StreamReader input, CancellationToken ct)
@@ -51,20 +50,22 @@ public sealed class RosterReader : IRosterReader
 
             if (rows.Count == Roster.MAX_ROWS)
             {
-                return new(ImportMethod.Csv, [], $"Split the file into batches of up to {Roster.MAX_ROWS} shifts.");
+                return Proposal.Review(ImportMethod.Csv,
+                    $"Split the file into batches of up to {Roster.MAX_ROWS} shifts.");
             }
 
             var cells = line.Split(DELIMITER, FIELD_COUNT + 1, StringSplitOptions.TrimEntries);
             if (line.Contains(char.MinValue) || cells.Length != FIELD_COUNT)
             {
                 // A prefix would look like a complete proposal in the approval form.
-                return new(ImportMethod.Csv, [], $"Check CSV structure at line {lineNumber}. Enter the full schedule.");
+                return Proposal.Review(ImportMethod.Csv,
+                    $"Check CSV structure at line {lineNumber}. Enter the full schedule.");
             }
 
             rows.Add(new(cells[0], cells[1], cells[START], cells[END]));
         }
 
-        return new(ImportMethod.Csv, rows);
+        return Proposal.FromCsv(rows);
     }
 
     private const string HEADER = "employee_id,shift_date,start_time,end_time";

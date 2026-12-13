@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using AIShiftImporter.Abstractions;
 using AIShiftImporter.Models;
 
@@ -34,7 +35,7 @@ public sealed class TokenLedger : ITokenLedger, IBillingReports
     }
 
     /// <inheritdoc />
-    public async Task<List<DailyUsage>> ReadAsync(BillingPeriod period, CancellationToken ct)
+    public async Task<ImmutableArray<DailyUsage>> ReadAsync(BillingPeriod period, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(period);
         const string QUERY = """
@@ -64,7 +65,7 @@ public sealed class TokenLedger : ITokenLedger, IBillingReports
                 reader.GetInt64(INPUT), reader.GetInt64(OUTPUT), reader.GetInt64(TOTAL), reader.GetInt64(MISSING)));
         }
 
-        return days;
+        return [.. days];
     }
 
     private const int CALLS = 2;

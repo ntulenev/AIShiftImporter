@@ -9,13 +9,26 @@ public sealed class Proposal
     /// <param name="method">Source of the proposal.</param>
     /// <param name="rows">Untrusted candidates, including incomplete rows.</param>
     /// <param name="issue">Reason for manual review.</param>
-    public Proposal(ImportMethod method, IEnumerable<Draft> rows, string? issue = null)
+    internal Proposal(ImportMethod method, IEnumerable<Draft> rows, string? issue = null)
     {
         ArgumentNullException.ThrowIfNull(method);
         ArgumentNullException.ThrowIfNull(rows);
         Method = method;
         Rows = [.. rows];
         Issue = string.IsNullOrWhiteSpace(issue) ? null : issue;
+    }
+
+    /// <summary>Submits all rows from a recognized partner CSV for transactional validation.</summary>
+    /// <param name="rows">Every parsed row in source order.</param>
+    public static Proposal FromCsv(IEnumerable<Draft> rows) => new(ImportMethod.Csv, rows);
+
+    /// <summary>Stops automatic processing and asks an operator to inspect the file.</summary>
+    /// <param name="method">Reader that could not complete the extraction.</param>
+    /// <param name="reason">Explanation for the operator.</param>
+    public static Proposal Review(ImportMethod method, string reason)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(reason);
+        return new(method, [], reason);
     }
 
     /// <summary>Records a technical failure without any publishable rows.</summary>

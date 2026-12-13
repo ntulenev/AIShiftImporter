@@ -1,6 +1,8 @@
+using System.Collections.Immutable;
+
 namespace AIShiftImporter.Models;
 
-/// <summary>Current state and audit trail for an upload.</summary>
+/// <summary>Read-only projection of an import for HTTP polling, history and review.</summary>
 /// <param name="Id">Job identifier.</param>
 /// <param name="Name">File name.</param>
 /// <param name="CreatedAt">Acceptance time.</param>
@@ -12,7 +14,7 @@ namespace AIShiftImporter.Models;
 /// <param name="Rows">Proposed or accepted data in the detail view.</param>
 /// <param name="Trace">Decision history in the detail view.</param>
 public sealed record Import(Guid Id, string Name, DateTime CreatedAt, DateTime UpdatedAt, Stage Stage,
-    string Method, int Count, string? Issue, Draft[] Rows, Evidence[] Trace)
+    string Method, int Count, string? Issue, ImmutableArray<Draft> Rows, ImmutableArray<Evidence> Trace)
 {
     /// <summary>Gets the three-state external polling contract.</summary>
     public string Status => Stage switch

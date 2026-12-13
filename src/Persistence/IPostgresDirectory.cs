@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using AIShiftImporter.Models;
 using Npgsql;
 
@@ -9,12 +10,12 @@ public interface IPostgresDirectory
     /// <summary>Lists all employees for the calendar.</summary>
     /// <param name="db">Open calendar connection.</param>
     /// <param name="ct">Request cancellation.</param>
-    Task<Employee[]> AllAsync(NpgsqlConnection db, CancellationToken ct);
+    Task<ImmutableArray<Employee>> AllAsync(NpgsqlConnection db, CancellationToken ct);
 
     /// <summary>Locks exact directory matches for the duration of the publication transaction.</summary>
     /// <param name="db">Connection holding the import lock.</param>
     /// <param name="ids">Numbers from the proposed shifts.</param>
     /// <param name="ct">Request cancellation.</param>
-    Task<Employee[]> LockMatchesAsync(NpgsqlConnection db, IReadOnlyCollection<EmployeeNumber> ids,
+    Task<ImmutableArray<Employee>> LockMatchesAsync(NpgsqlConnection db, IReadOnlyCollection<EmployeeNumber> ids,
         CancellationToken ct);
 }

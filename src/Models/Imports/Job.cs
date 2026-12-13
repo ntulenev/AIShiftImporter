@@ -1,7 +1,39 @@
 namespace AIShiftImporter.Models;
 
-/// <summary>Work claimed exclusively for one processing attempt.</summary>
-/// <param name="Id">Job identifier.</param>
-/// <param name="Attempt">Fencing number for stale workers.</param>
-/// <param name="File">Original schedule.</param>
-public sealed record Job(Guid Id, int Attempt, Upload File);
+/// <summary>A single attempt to process an upload, with its own append-only history.</summary>
+public sealed class Job : IProcessingAttempt
+{
+    /// <summary>Starts the history for a newly claimed attempt.</summary>
+    /// <param name="id">Original import identifier.</param>
+    /// <param name="attempt">Positive lease number assigned by the queue.</param>
+    /// <param name="file">Original schedule.</param>
+    public Job(Guid id, int attempt, Upload file)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(attempt);
+        ArgumentNullException.ThrowIfNull(file);
+        Id = id;
+        Attempt = attempt;
+        File = file;
+        Trace.Append(new("Upload received", $"{file.Content.Length} bytes · attempt {attempt}"));
+    }
+
+    /// <summary>Closes this attempt and captures its evidence for the publication transaction.</summary>
+    /// <param name="proposal">Final outcome from the selected reader.</param>
+    public ImportDecision Complete(Proposal proposal)
+    {
+        ArgumentNullException.ThrowIfNull(proposal);
+        return ImportDecision.Complete(this, proposal);
+    }
+
+    /// <summary>Gets the import identifier.</summary>
+    public Guid Id { get; }
+
+    /// <summary>Gets the current lease number.</summary>
+    public int Attempt { get; }
+
+    /// <summary>Gets the original upload.</summary>
+    public Upload File { get; }
+
+    /// <summary>Gets the processing history specific to this attempt.</summary>
+    public ProcessingTrace Trace { get; } = new();
+}

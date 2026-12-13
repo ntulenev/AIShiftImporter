@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using AIShiftImporter.Models;
 
 namespace AIShiftImporter.Abstractions;
@@ -8,5 +9,5 @@ public interface IEmployeeDirectory
     /// <summary>Looks up matching staff by exact personnel numbers.</summary>
     /// <param name="ids">Numbers found in this report.</param>
     /// <param name="ct">Cancellation signal.</param>
-    Task<Employee[]> LookupAsync(EmployeeNumber[] ids, CancellationToken ct);
+    Task<ImmutableArray<Employee>> LookupAsync(IReadOnlyCollection<EmployeeNumber> ids, CancellationToken ct);
 }

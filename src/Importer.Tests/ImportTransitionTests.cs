@@ -24,24 +24,27 @@ public sealed class ImportTransitionTests
         Assert.Null(ImportTransition.Plan(Correction(), Stage.Processing, 1, [_employee]));
         Assert.Null(ImportTransition.Plan(ImportDecision.Reject(_job.Id), Stage.Processing, 1, []));
         Assert.Throws<ArgumentOutOfRangeException>(() =>
-            ImportDecision.Complete(_job with { Attempt = 0 }, new(ImportMethod.Csv, [_row]), []));
+            new Job(_job.Id, 0, _job.File));
     }
 
     [Fact]
     public void WorkerSnapshotControlsBothPublicationAndAudit()
     {
         Draft[] rows = [_row];
-        List<Evidence> trace = [new("Read", "1 row")];
-        var decision = ImportDecision.Complete(_job, new(ImportMethod.Csv, rows, " "), trace);
+        var job = NewJob();
+        job.Trace.Append(new("Read", "1 row"));
+        var decision = job.Complete(Proposal.FromCsv(rows));
         rows[0] = _row with { EmployeeId = "Other" };
-        trace.Clear();
+        Assert.Throws<InvalidOperationException>(() => job.Trace.Append(new("Late", "After completion")));
+        Assert.Throws<InvalidOperationException>(() => job.Complete(Proposal.FromCsv(rows)));
 
         Assert.Equal(_employee.Id, Assert.Single(decision.RequestedEmployees));
         var change = ImportTransition.Plan(decision, Stage.Processing, 1, [_employee])!;
         Assert.Equal(Stage.Imported, change.Stage);
         Assert.Equal(1, change.Count);
         Assert.Equal(_job.Id, change.Schedule!.ImportId);
-        Assert.Equal(["Read", "PostgreSQL directory", "Imported"], change.Audit().Select(e => e.Action));
+        Assert.Equal(["Upload received", "Read", "PostgreSQL directory", "Imported"],
+            change.Audit().Select(e => e.Action));
         Assert.Throws<InvalidOperationException>(() => change.BlockOverlap(new("Other")));
     }
 
@@ -78,17 +81,19 @@ public sealed class ImportTransitionTests
     {
         Assert.Throws<ArgumentException>(() => Proposal.Failure(ImportMethod.Agent, " "));
         var failure = Proposal.Failure(ImportMethod.Agent, "Timeout");
-        var decision = ImportDecision.Complete(_job, failure, []);
+        var decision = NewJob().Complete(failure);
         Assert.Empty(decision.RequestedEmployees);
         var change = ImportTransition.Plan(decision, Stage.Processing, 1, [])!;
         Assert.Equal(Stage.Failed, change.Stage);
-        Assert.Equal("Timeout", Assert.Single(change.Audit()).Detail);
+        Assert.Equal("Timeout", change.Audit()[^1].Detail);
         Assert.Null(change.Schedule);
     }
 
     private static ImportDecision Correction() => ImportDecision.Approve(_job.Id, [_row], out _)!;
 
-    private static ImportDecision Completion() => ImportDecision.Complete(_job, new(ImportMethod.Csv, [_row]), []);
+    private static ImportDecision Completion() => NewJob().Complete(Proposal.FromCsv([_row]));
+
+    private static Job NewJob() => new(_job.Id, 1, _job.File);
 
     private static readonly Job _job = new(Guid.NewGuid(), 1, new("source.csv", [1]));
     private static readonly Draft _row = new("E825", "2026-12-16", "20:00", "08:00");
