@@ -1,33 +1,239 @@
 # AIShiftImporter
 
-A .NET 10 example of a [C# service with an embedded LLM agent](https://ntulenev.com/public-notes/csharp-and-llm-ru). The built-in reader handles known CSV files. A bounded agent reads other documents, checks personnel numbers against PostgreSQL and proposes shifts. The application validates every shift before publishing the batch.
+**Turn partner schedules into verified shifts with ASP.NET Core 10, PostgreSQL and a small AI agent.** Upload a file, get an import ID immediately and follow the decision from the original document to the calendar.
+
+This project implements the roster example from [How to embed an LLM in a C# service](https://ntulenev.com/public-notes/csharp-and-llm-ru) (article in Russian). A known CSV costs zero model tokens. For an unfamiliar layout, the agent can read the document and check personnel numbers. C# decides whether the whole file can be published.
+
+![Weekly staff schedule with local shift times and employee totals](docs/images/schedule.png)
+
+[Run the demo](#run-the-demo) · [HTTP API](#http-api) · [Agent loop](#agent-loop) · [Manual review](#manual-review) · [Billing](#billing) · [Staging](#staging) · [Tests](#tests)
+
+## Run the demo
+
+Install the .NET 10 SDK and Docker with Compose. Run these commands from the repository root in PowerShell 7.
 
 ```powershell
 docker compose up -d --wait
+docker compose run --rm demo
+$env:Agent__Enabled = 'false'
 dotnet run --project src/AIShiftImporter
 ```
 
-Set `OPENAI_API_KEY` in the host environment to enable OpenAI. Without a key, unfamiliar files go to manual review.
+Open [localhost:5176](http://localhost:5176). The second command loads 30 days of sample activity into an empty database. Skip it to start with just the employee directory. No model calls are needed for the demo. All screenshots below use the seeded database.
+
+1. Select a shift in **Schedule** to see its source file. Use the date picker to move between weeks.
+2. Open **Review queue**, select an unresolved number and compare the draft with the original. Correct it or reject the file.
+3. In **Import history**, open an AI import to follow its tool calls and verification results.
+4. In **Billing**, select 7, 30 or 90 days or enter a custom range.
+
+**This demo has no authentication.** Anyone with access can download original documents, submit new files, approve shifts and trigger paid model calls when enabled. Keep the host on loopback or behind restricted staging access. Use fictional staff data.
+
+### Try a live import
+
+The host reads the same `OPENAI_API_KEY` environment variable as SimpleAgent. With a key present, restart the host after removing the temporary override.
+
+```powershell
+Remove-Item Env:Agent__Enabled -ErrorAction SilentlyContinue
+dotnet run --project src/AIShiftImporter
+```
+
+Upload [duty.txt](samples/duty.txt) for a small request. When AI is disabled or the key is missing, unfamiliar documents go to manual review. Standard CSV still works. A shift that overlaps seeded data will also require review.
+
+| File | What to look for |
+| --- | --- |
+| [shifts.csv](samples/shifts.csv) | Two overnight shifts. On an empty calendar, the C# reader publishes 24 hours without calling the model. |
+| [operations-week.csv](samples/operations-week.csv) | Thirty shifts for the week of December 7, 2026. |
+| [unknown.csv](samples/unknown.csv) | E999 is absent from the directory. Neither row is published. |
+| [matrix.csv](samples/matrix.csv) | The meaning of `N` is missing. The agent should request clarification. |
+| [schedule.xlsx](samples/schedule.xlsx) | The Schedule and Legend sheets together explain which night to use. |
+| [duty.txt](samples/duty.txt) | One employee, date and time range in plain English. |
+
+## HTTP API
+
+Send exactly one file in a multipart field named `file`. The API returns **202 Accepted** with `id`, `status: "in_progress"` and a relative `Location` header after PostgreSQL stores the file. The worker runs asynchronously.
 
 ```powershell
 $api = 'http://localhost:5176/api/imports'
-$job = Invoke-RestMethod $api -Method Post -Form @{ file = Get-Item samples/shifts.csv }
-Invoke-RestMethod "$api/$($job.id)"
+$job = Invoke-RestMethod $api -Method Post -Form @{ file = Get-Item samples/unknown.csv }
+do {
+    Start-Sleep -Seconds 1
+    $result = Invoke-RestMethod "$api/$($job.id)"
+} while ($result.status -eq 'in_progress')
+$result | Select-Object id, status, stage, pending, method, count, issue
 ```
 
-Run `dotnet test src/AIShiftImporter.slnx` for offline tests and `pwsh src/build/verify-rules.ps1` for build rule probes.
+| Polling status | Stage | Meaning |
+| --- | --- | --- |
+| `in_progress` | `Processing` | Queued or being processed. |
+| `ok` | `Imported` | Every shift was committed. |
+| `failed` | `Pending` | `pending: true`. A person can resolve the file. |
+| `failed` | `Failed` | Technical failure. Inspect the issue before resubmitting. |
+| `failed` | `Rejected` | An operator closed the import without publishing it. |
 
-## Operator workspace
+An approved pending import keeps its original ID and changes to `ok`. Uploading a file again creates another job. The overlap check prevents duplicate shifts.
 
-Open [AIShiftImporter](http://localhost:5176) and import [operations-week.csv](samples/operations-week.csv).
-Select December 7, 2026 in the date picker to see the shifts.
+| Method | Route | Response or action |
+| --- | --- | --- |
+| POST | `/api/imports` | Submit CSV, TXT, XLSX, JPEG or PNG up to 4 MiB. |
+| GET | `/api/imports/{id}` | Status, processing method, issue, rows and evidence timeline. |
+| GET | `/api/imports?pending=true&offset=0` | Up to 50 jobs, newest first. Omit `pending` for full history. |
+| GET | `/api/imports/{id}/source` | Download the original bytes. |
+| POST | `/api/imports/{id}/review` | Send all corrected rows or `{"reject":true}`. Returns 204 or 409 on conflict. |
+| GET | `/api/schedule?from=2026-12-07` | Employee directory, overlapping shifts for seven days and pending count. |
+| GET | `/api/billing?from=2026-12-01&to=2026-12-31` | Daily usage including zero days. Both dates are inclusive. |
+| GET | `/api/settings` | Whether AI processing is enabled. |
+| GET | `/health` | Host liveness. |
 
-![Weekly shift schedule](docs/images/schedule.png)
+## How an import moves through the system
 
-The **Review queue** keeps the original file and incomplete rows together. **Import history** shows the processing method and the evidence behind each decision.
+```mermaid
+flowchart LR
+    Client["Partner or browser"] -->|POST file| API["Minimal API"]
+    API -->|Persist original| DB[("PostgreSQL")]
+    API -->|202 + ID| Client
+    DB -->|Claim one job| Worker["BackgroundService"]
+    Worker -->|Known header| CSV["C# CSV reader"]
+    Worker -->|Other layouts| Agent["Roster agent"]
+    Agent -->|Read-only ID lookup| DB
+    CSV --> Check["C# validation"]
+    Agent --> Check
+    Check -->|Valid batch| Schedule["Published shifts"]
+    Check -->|Unresolved| Review["Review queue"]
+    Review -->|Corrected batch| Check
+    Review -->|Dismiss| Rejected["Rejected"]
+```
 
-To exercise the hosted service and PostgreSQL together, start Compose and set `RUN_POSTGRES_TESTS=1` before running `dotnet test src/AIShiftImporter.slnx`. Each integration test uses its own schema. Model access is disabled during these tests.
+[ImportWorker](src/AIShiftImporter/Hosting/ImportWorker.cs) claims one job with `FOR UPDATE SKIP LOCKED`. A claim lasts four minutes. Parsing has a three-minute deadline. After a restart another worker can reclaim an expired lease. An attempt number prevents an older worker from overwriting the result. Three interrupted attempts exhaust the retry budget. A provider error normally ends the job immediately.
+
+[Publication](src/Persistence/Publication.cs) locks the import row, verifies every employee against PostgreSQL and checks for overlapping shifts. A short table lock serializes the final overlap check and insert. The database transaction commits the whole batch and status together. Model calls happen outside that transaction.
+
+### Time and format rules
+
+The built-in CSV contract uses a literal header, four unquoted comma-separated values per row and up to 5,000 shifts.
+
+```csv
+employee_id,shift_date,start_time,end_time
+E104,2026-12-05,20:00,08:00
+E207,2026-12-06,20:00,08:00
+```
+
+The date marks the start in local wall time. An earlier end time rolls over to the next day. Equal times require clarification. Adjacent shifts can touch. The calendar assigns the entire shift to its start day and does not apply time-zone or daylight-saving conversions.
+
+![Four hours before midnight and eight hours after midnight form a twelve-hour shift](docs/images/overnight.svg)
+
+## Agent loop
+
+The [reader](src/Logic/RosterReader.cs) delegates unfamiliar files to [RosterAgent](src/Agent/RosterAgent.cs). The implementation adapts SimpleAgent's Responses API loop, function-call handling and bounded Excel reader. The repository builds without a SimpleAgent checkout.
+
+```mermaid
+sequenceDiagram
+    participant W as Worker
+    participant A as C# agent
+    participant M as OpenAI Responses
+    participant P as PostgreSQL
+    W->>A: Extract shifts from schedule.xlsx
+    A->>M: Sheet names, instructions and tools
+    loop Until submission or step limit
+        M-->>A: One function call and usage
+        A->>P: Record token usage for this turn
+        alt table_read
+            A->>A: Read Schedule or Legend
+        else lookup_employees
+            A->>P: Select exact personnel numbers
+            P-->>A: Matched IDs
+        else submit_roster
+            A-->>W: Draft rows, evidence and issue
+        end
+        opt More evidence required
+            A->>M: Function result
+        end
+    end
+    W->>P: Validate and commit the decision
+```
+
+The agent receives only the current document. Text is read as UTF-8. Workbooks are limited to six sheets, 32 MiB expanded and a 16,000-character reading budget including cell overhead. Text files outside the standard CSV contract have a 16,000-character cap. Photos use the model's image input. There is no shell, arbitrary SQL, web browsing or write tool.
+
+The [tool definitions](src/Agent/Toolbox.cs) request structured values. An unread sheet, missing evidence, unknown ID, mismatched employee set or stated ambiguity blocks publication. The local text check recognizes IDs in the example format `E` followed by digits. It cannot prove the model interpreted every handwritten time correctly or found every shift for the same employee. Use representative documents to evaluate a new partner format.
+
+### Import history
+
+The history records the original file, method, timestamps, decision and published row count. The detail view shows observable tool results and the model's source evidence. A manual correction appends a decision to the same timeline.
+
+![History showing CSV, AI, manual review and failed jobs](docs/images/history.png)
+
+![An import detail showing employee lookup, source evidence and the final shift](docs/images/timeline.png)
+
+## Manual review
+
+Open a pending file to inspect the source, fill in missing values or remove a mistaken row. **Approve & publish** submits the full corrected batch to the same validator. A stale approval or conflicting interval returns HTTP 409. **Reject file** closes the case without adding shifts.
+
+![Manual review of a personnel number missing from the directory](docs/images/review.png)
+
+For example, after a partner confirms the correct second employee in `unknown.csv`, send the full replacement to `POST /api/imports/{id}/review`.
+
+```json
+{
+  "reject": false,
+  "rows": [
+    { "employeeId": "E104", "date": "2026-12-12", "start": "20:00", "end": "08:00" },
+    { "employeeId": "E207", "date": "2026-12-13", "start": "20:00", "end": "08:00" }
+  ]
+}
+```
 
 ## Billing
 
-Open **Billing** or call `GET /api/billing?from=2026-12-01&to=2026-12-31`. The response includes all UTC days in the range. Each model response contributes usage even when a file needs review. CSV parsing and manual corrections do not call the model.
+The [token ledger](src/Persistence/TokenLedger.cs) records each model response before processing the requested tool. The key combines the job, attempt and turn. Saving a turn twice has no effect. A new processing attempt incurs its own usage. Pending, rejected and failed imports keep the tokens already consumed.
+
+![Daily input and output tokens over the last 30 UTC days](docs/images/billing.png)
+
+The dashboard totals input, output and provider-reported tokens in UTC over 1–366 days. Cached input and reasoning tokens are already part of their respective counts. The page shows missing usage reports and historical totals without a breakdown separately. If a network failure prevents the service from receiving a response, the service cannot recover that usage from the request alone. The ledger reports tokens, not a currency invoice.
+
+## Staging
+
+Run [demo-month.sql](scripts/demo-month.sql) with `psql` from a checkout against a dedicated empty PostgreSQL database. The script includes the same numbered migrations as the host. Supply connection settings through standard PostgreSQL client variables or a configured service.
+
+```sh
+psql -X -d importer_demo -f scripts/demo-month.sql
+```
+
+With the bundled Compose database the equivalent command is `docker compose run --rm demo`. The script creates the schema, directory, source files, shifts, decisions, timelines and token events in one transaction. It uses the current UTC date and the previous 29 days. It does not enqueue work or contact OpenAI. Rerunning the seed returns the existing counts. A database with prior activity and no completed seed is refused.
+
+The seeded history and token counts are synthetic. They appear in the same tables and totals as later imports. Use a separate database for actual cost reporting. To demonstrate a clean import without sample history, point the host at an empty database and let it apply its migrations on startup.
+
+| Environment variable | Default | Purpose |
+| --- | --- | --- |
+| `Database__ConnectionString` | Local PostgreSQL on port 55436, database `importer_demo` | Override the local demo connection on staging. |
+| `OPENAI_API_KEY` | Unset | Server-side bearer credential for OpenAI. |
+| `Agent__Enabled` | `true` | Use `false` for an offline demo even when a key is available. |
+| `Agent__Model` | `gpt-5.4-mini` | Model supporting the configured Responses tools and image input. |
+| `Agent__MaxTurns` | `5` | One to eight requests per attempt, capped at 2,048 output tokens each. |
+| `AllowedHosts` | Loopback hosts | Set the allowed host name for an isolated staging deployment. |
+
+The initial directory contains eight fictional employees. Replace the sample directory with the appropriate staff records before evaluating other IDs. The host needs schema creation privileges for migrations. The demo retains original uploads and traces indefinitely. Establish access control and retention rules before handling real personnel records.
+
+## Tests
+
+```powershell
+dotnet build src/AIShiftImporter.slnx
+dotnet test src/AIShiftImporter.slnx
+pwsh src/build/verify-rules.ps1
+
+docker compose up -d --wait
+$env:RUN_POSTGRES_TESTS = '1'
+dotnet test src/AIShiftImporter.slnx
+```
+
+Unit tests use scripted model responses. Integration tests start the ASP.NET Core application with AI disabled and isolate each run in a temporary PostgreSQL schema. They cover HTTP polling, competing approvals, stale workers, overlap prevention and UTC billing. The [build rules](src/build/AgentRules) check XML documentation, configuration access, logging dependencies and member order.
+
+## Code map
+
+| Location | Responsibility |
+| --- | --- |
+| [AIShiftImporter](src/AIShiftImporter) | Minimal API, DI, hosted worker and browser modules |
+| [Models](src/Models) | Import states, roster validation and usage records |
+| [Abstractions](src/Abstractions) | Document reader, staff lookup and usage contracts |
+| [Logic](src/Logic) | Reader selection and standard CSV parsing |
+| [Agent](src/Agent) | Workbook access, OpenAI transport and tool loop |
+| [Persistence](src/Persistence) | PostgreSQL queue, migrations, publication and billing |
+| [Importer.Tests](src/Importer.Tests) | Offline and database-backed scenarios |

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="226" viewBox="0 0 1000 226" role="img" aria-labelledby="title desc">
+  <title id="title">How the importer handles a night shift</title>
+  <desc id="desc">E104 starts at 20:00 on December 5. Four hours before midnight and eight after add up to twelve hours.</desc>
+  <rect x="1" y="1" width="998" height="224" rx="18" stroke="#dbe4ec" fill="#f7fafb"/>
+  <g font-family="Segoe UI,Arial,sans-serif" fill="#172538">
+    <text x="44" y="44" font-size="21" font-weight="600">E104  ·  Night shift</text>
+    <text x="956" y="44" font-size="20" font-weight="600" text-anchor="end" fill="#08796f">12 hours</text>
+    <g font-size="16" fill="#53687d"><text x="44" y="84">Dec 5, 2026</text><text x="365" y="84">Dec 6, 2026</text></g>
+    <path d="M56 100H348V158H56Q44 158 44 146V112Q44 100 56 100Z" fill="#6253ab"/>
+    <path d="M352 100H944Q956 100 956 112V146Q956 158 944 158H352Z" fill="#08796f"/>
+    <g text-anchor="middle" fill="#fff" font-size="18" font-weight="600">
+      <text x="196" y="135">4 hours</text><text x="654" y="135">8 hours</text>
+    </g>
+    <path d="M350 65V192" stroke="#64788b" stroke-dasharray="4 5"/>
+    <g font-size="16"><text x="44" y="195">20:00 start</text><text x="365" y="195">00:00 midnight</text>
+      <text x="956" y="195" text-anchor="end">08:00 end</text></g>
+  </g>
+</svg>

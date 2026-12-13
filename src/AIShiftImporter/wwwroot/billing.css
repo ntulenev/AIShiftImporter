@@ -75,12 +75,20 @@
   background: #97a9c5;
 }
 .bars {
+  position: relative;
   display: flex;
   justify-content: space-around;
   align-items: end;
   height: 182px;
-  margin: 18px 12px 32px;
+  margin: 18px 20px 32px 64px;
   background: repeating-linear-gradient(to top, #ebf0f3, #ebf0f3 1px, transparent 1px, transparent 25%);
+}
+.tick {
+  position: absolute;
+  right: calc(100% + 10px);
+  color: var(--sub);
+  font-size: 11px;
+  transform: translateY(50%);
 }
 .column {
   height: 100%;
