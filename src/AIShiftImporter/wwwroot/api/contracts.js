@@ -19,6 +19,7 @@
  * @property {string|null} issue
  * @property {Draft[]} rows
  * @property {Evidence[]} trace
+ * @property {boolean} [sourceExpired]
  * @property {'in_progress'|'ok'|'failed'} status
  * @property {boolean} pending
  * @typedef {{aiEnabled:boolean}} Settings

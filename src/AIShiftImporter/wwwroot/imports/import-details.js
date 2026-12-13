@@ -24,7 +24,11 @@ export function renderDetail(detail, job, source, jump) {
       <code class="id">${esc(job.id)}</code>
       ${job.issue ? '<div class="issue">' + esc(job.issue) + '</div>' : ''}
       ${job.status === 'in_progress' ? '<p class="loader">Processing file…</p>' : ''}
-      <div class="source"><a href="${source}" download>${icon('download')}Download original</a>
+      <div class="source">${
+        job.sourceExpired
+          ? '<span>Original file expired</span>'
+          : `<a href="${source}" download>${icon('download')}Download original</a>`
+      }
         ${published ? '<button id="jump">View schedule ' + icon('next') + '</button>' : ''}</div>
       ${review ? '<div id="preview"></div><form id="fix"></form>' : ''}
       ${processingTimeline(job.trace)}

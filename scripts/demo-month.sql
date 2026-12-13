@@ -15,6 +15,27 @@ SELECT NOT EXISTS (SELECT FROM migrations WHERE name='Persistence.Migrations.002
     INSERT INTO migrations VALUES ('Persistence.Migrations.002_token_usage.sql');
 \endif
 
+SELECT NOT EXISTS (SELECT FROM migrations WHERE name='Persistence.Migrations.003_idempotency.sql') AS need_003_idempotency \gset
+\if :need_003_idempotency
+    \ir ../src/Persistence/Migrations/003_idempotency.sql
+    INSERT INTO migrations VALUES ('Persistence.Migrations.003_idempotency.sql');
+\endif
+SELECT NOT EXISTS (SELECT FROM migrations WHERE name='Persistence.Migrations.004_trace_context.sql') AS need_004_trace_context \gset
+\if :need_004_trace_context
+    \ir ../src/Persistence/Migrations/004_trace_context.sql
+    INSERT INTO migrations VALUES ('Persistence.Migrations.004_trace_context.sql');
+\endif
+SELECT NOT EXISTS (SELECT FROM migrations WHERE name='Persistence.Migrations.005_model_guard.sql') AS need_005_model_guard \gset
+\if :need_005_model_guard
+    \ir ../src/Persistence/Migrations/005_model_guard.sql
+    INSERT INTO migrations VALUES ('Persistence.Migrations.005_model_guard.sql');
+\endif
+SELECT NOT EXISTS (SELECT FROM migrations WHERE name='Persistence.Migrations.006_source_retention.sql') AS need_006_source_retention \gset
+\if :need_006_source_retention
+    \ir ../src/Persistence/Migrations/006_source_retention.sql
+    INSERT INTO migrations VALUES ('Persistence.Migrations.006_source_retention.sql');
+\endif
+
 CREATE TABLE IF NOT EXISTS demo_runs (name text PRIMARY KEY, created_at timestamptz NOT NULL DEFAULT now());
 SELECT EXISTS (SELECT FROM demo_runs WHERE name='month-v1') AS already_loaded \gset
 \if :already_loaded

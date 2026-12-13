@@ -14,7 +14,8 @@ internal static class ImportStorageMapper
             ImportMethod.FromStorage((string)reader["method"]),
             (int)reader["shift_count"], reader["issue"] as string,
             full ? JsonSerializer.Deserialize<ImmutableArray<Draft>>((string)reader["drafts"]) : [],
-            full ? JsonSerializer.Deserialize<ImmutableArray<Evidence>>((string)reader["trace"]) : []);
+            full ? JsonSerializer.Deserialize<ImmutableArray<Evidence>>((string)reader["trace"]) : [],
+            full && (bool)reader["expired"]);
 
     internal static Job ReadClaim(NpgsqlDataReader reader) =>
         new((Guid)reader["id"], new((int)reader["attempt"]), ReadSource(reader));

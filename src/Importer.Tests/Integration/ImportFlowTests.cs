@@ -430,6 +430,44 @@ public sealed class ImportFlowTests
         (await guard.TryStartAsync(next, CancellationToken.None)).Should().BeFalse();
     }
 
+    [PostgresFact]
+    public async Task CleanupPreservesActiveSourcesHistoryBillingAndReceiptAsync()
+    {
+        await using var host = new TestHost();
+        await host.InitializeSchemaAsync();
+        using var client = host.CreateClient();
+        client.DefaultRequestHeaders.Add("Idempotency-Key", "case-retention");
+        var receipt = await UploadAsync(client, "shifts.csv");
+        var before = await PollAsync(client, receipt);
+        before.GetProperty("stage").GetString().Should().Be("Imported");
+        var pool = host.Services.GetRequiredService<IPostgresPool>();
+        var store = host.Services.GetRequiredService<ISourceRetention>();
+        await using var seed = pool.CreateCommand("""
+            UPDATE imports SET updated_at=now()-interval '31 days';
+            INSERT INTO token_usage(import_id,attempt,turn,model,total_tokens)
+            SELECT id,1,1,'test',123 FROM imports;
+            INSERT INTO imports(id,name,content,stage,updated_at,lease_until)
+            SELECT gen_random_uuid(),'old.txt','text',state,now()-interval '31 days',now()+interval '1 hour'
+            FROM unnest(ARRAY['Processing','Pending','Rejected','Failed']) AS state;
+            INSERT INTO imports(id,name,content,stage) VALUES (gen_random_uuid(),'new.txt','new','Rejected');
+            """);
+        await seed.ExecuteNonQueryAsync();
+
+        (await store.ExpireAsync(30, CancellationToken.None)).Should().Be(3);
+        (await store.ExpireAsync(30, CancellationToken.None)).Should().Be(0);
+        var after = await client.GetFromJsonAsync<JsonElement>(receipt);
+        after.GetProperty("sourceExpired").GetBoolean().Should().BeTrue();
+        after.GetProperty("trace").GetRawText().Should().Be(before.GetProperty("trace").GetRawText());
+        using var download = await client.GetAsync($"{receipt}/source");
+        download.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await UploadAsync(client, "shifts.csv")).Should().Be(receipt);
+        await using var counts = pool.CreateCommand("""
+            SELECT count(content) FROM imports WHERE (SELECT sum(total_tokens) FROM token_usage)=123
+                AND (SELECT count(*) FROM shifts)=2
+            """);
+        (await counts.ExecuteScalarAsync()).Should().Be(3L);
+    }
+
     private static async Task<int> CountShiftsAsync(HttpClient client)
     {
         var calendar = await client.GetFromJsonAsync<JsonElement>("/api/schedule?from=2026-12-07");
