@@ -16,6 +16,61 @@ namespace Importer.Tests;
 public sealed class ImportFlowTests
 {
     [PostgresFact]
+    public async Task ConcurrentManualAndWorkerPublicationsRespectEmployeeOverlapAsync()
+    {
+        await using var host = new TestHost();
+        await host.InitializeSchemaAsync();
+        using var client = host.CreateClient();
+        var pool = host.Services.GetRequiredService<IPostgresPool>();
+        var publisher = host.Services.GetRequiredService<IImportPublisher>();
+        var details = host.Services.GetRequiredService<IImportDetails>();
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        var ct = deadline.Token;
+        var worker = new Job(Guid.NewGuid(), new(1), new Upload("shift.csv", "test"u8));
+        var manual = Guid.NewGuid();
+        var independent = Guid.NewGuid();
+        await using var seed = pool.CreateCommand("""
+            INSERT INTO imports(id, name, content, stage, attempt, lease_until)
+            VALUES ($1,'shift.csv','test','Processing',1,now() + interval '5 minutes'),
+                   ($2,'review.txt','test','Pending',1,NULL),
+                   ($3,'other.txt','test','Pending',1,NULL)
+            """);
+        seed.Parameters.AddWithValue(worker.Id);
+        seed.Parameters.AddWithValue(manual);
+        seed.Parameters.AddWithValue(independent);
+        await seed.ExecuteNonQueryAsync(ct);
+        var row = new Draft("E104", "2026-12-07", "08:00", "16:00");
+        var first = worker.Complete(Proposal.FromCsv([row]));
+        var second = ImportDecision.Approve(manual, [row with { Start = "09:00" }]).Decision!;
+        var third = ImportDecision.Approve(independent, [row with { EmployeeId = "E825" }]).Decision!;
+
+        // Release all three writers only after each has reached the publication lock.
+        await using var db = await pool.OpenConnectionAsync(ct);
+        await using var gate = await db.BeginTransactionAsync(ct);
+        await using var block = db.CreateCommand();
+        block.CommandText = "LOCK TABLE shifts IN SHARE MODE";
+        await block.ExecuteNonQueryAsync(ct);
+        var runs = new[] { first, second, third }.Select(item => publisher.FinishAsync(item, ct)).ToArray();
+        await using var wait = db.CreateCommand();
+        wait.CommandText = "SELECT count(*) FROM pg_locks WHERE relation='shifts'::regclass AND NOT granted";
+        while ((long)(await wait.ExecuteScalarAsync(ct))! < runs.Length)
+        {
+            await Task.Delay(20, ct);
+        }
+
+        await gate.CommitAsync(ct);
+        var results = await Task.WhenAll(runs);
+
+        results[0].Succeeded.Should().BeTrue();
+        results[2].Succeeded.Should().BeTrue();
+        (await CountShiftsAsync(client)).Should().Be(2);
+        var automatic = await details.GetAsync(worker.Id, ct);
+        var reviewed = await details.GetAsync(manual, ct);
+        new[] { automatic!.Stage, reviewed!.Stage }.Should().BeEquivalentTo(new[] { Stage.Imported, Stage.Pending });
+        results[1].Succeeded.Should().Be(reviewed.Stage == Stage.Imported);
+    }
+
+    [PostgresFact]
     public async Task TransientLedgerFailureRetriesOnlyTheOriginalTurnAsync()
     {
         await using var host = new TestHost();
