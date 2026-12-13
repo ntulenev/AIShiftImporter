@@ -31,28 +31,35 @@ public sealed class RosterReader
             }
         }
 
-        trace.Add(new("Reader selection", "Sent the unfamiliar format to the agent."));
+        trace.Add(new("Reader selection", "The file does not match the standard CSV format."));
         return _agent.ExtractAsync(file, trace, ct);
     }
 
     private static Proposal Parse(StreamReader input)
     {
         List<Draft> rows = [];
+        int lineNumber = 1;
         while (input.ReadLine() is { } line)
         {
+            lineNumber++;
             if (string.IsNullOrWhiteSpace(line))
             {
                 continue;
             }
 
-            var cells = line.Split(DELIMITER, StringSplitOptions.TrimEntries);
-            if (line.Contains(char.MinValue) || cells.Length != FIELD_COUNT || rows.Count == Roster.MAX_ROWS)
+            if (rows.Count == Roster.MAX_ROWS)
             {
-                return new(METHOD, [.. rows], $"Check CSV structure at line {rows.Count + HEADER_OFFSET}.");
+                return new(METHOD, [], $"Split the file into batches of up to {Roster.MAX_ROWS} shifts.");
             }
 
-            var (employee, date, start, end) = (cells[0], cells[1], cells[START], cells[END]);
-            rows.Add(new(employee, date, start, end));
+            var cells = line.Split(DELIMITER, FIELD_COUNT + 1, StringSplitOptions.TrimEntries);
+            if (line.Contains(char.MinValue) || cells.Length != FIELD_COUNT)
+            {
+                // A prefix would look like a complete proposal in the approval form.
+                return new(METHOD, [], $"Check CSV structure at line {lineNumber}. Enter the full schedule.");
+            }
+
+            rows.Add(new(cells[0], cells[1], cells[START], cells[END]));
         }
 
         return new(METHOD, [.. rows]);
@@ -62,7 +69,6 @@ public sealed class RosterReader
     private const string HEADER = "employee_id,shift_date,start_time,end_time";
     private const char DELIMITER = ',';
     private const int FIELD_COUNT = 4;
-    private const int HEADER_OFFSET = 2;
     private const int START = 2;
     private const int END = 3;
     private static readonly UTF8Encoding _utf8 = new(false, true);

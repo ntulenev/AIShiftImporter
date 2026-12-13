@@ -26,7 +26,8 @@ internal sealed class Document
                 document.LoadSheets(file.Content, ct);
                 var names = document._sheets.Keys.ToArray();
                 trace.Add(new("table_list", string.Join(", ", names)));
-                document.Content = [new { type = "input_text", text = JsonSerializer.Serialize(new { sheets = names }) }];
+                var index = JsonSerializer.Serialize(new { sheets = names });
+                document.Content = [new { type = "input_text", text = index }];
                 break;
             case ".jpg":
             case ".jpeg":

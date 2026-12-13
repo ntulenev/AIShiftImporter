@@ -62,8 +62,34 @@ public sealed class AgentTests
     public async Task AmbiguityIsRetainedForOperatorAsync()
     {
         var result = await RunAsync("matrix.csv", [],
-            ("submit_roster", new { issue = "What does N mean?", evidence = "No legend.", rows = Array.Empty<Draft>() }));
+            ("submit_roster", new { issue = "What does N mean?", evidence = "No legend.", rows = new Draft[0] }));
         Assert.Equal("What does N mean?", result.Issue);
+    }
+
+    [Fact]
+    public async Task BrokenCsvDoesNotOfferAPartialScheduleAsync()
+    {
+        using var http = new HttpClient(new Script([]));
+        var agent = new RosterAgent(http, Options.Create(new AgentOptions()), new DirectoryStub());
+        var bytes = "employee_id,shift_date,start_time,end_time\nE104,2026-12-05,20:00,08:00\n\nE207,?"u8.ToArray();
+        var result = await new RosterReader(agent).ReadAsync(new("broken.csv", bytes), [], CancellationToken.None);
+        Assert.Contains("line 4", result.Issue);
+        Assert.Empty(result.Rows);
+    }
+
+    [Fact]
+    public async Task UnreadLegendBlocksPublicationAsync()
+    {
+        var result = await RunAsync("schedule.xlsx", [],
+            ("table_read", new { sheet = "Schedule" }),
+            ("lookup_employees", new { ids = new[] { "E104", "E207" } }),
+            ("submit_roster", new
+            {
+                issue = "",
+                evidence = "Schedule",
+                rows = new[] { _row, _row with { EmployeeId = "E207" } }
+            }));
+        Assert.Contains("Missing sheets", result.Issue);
     }
 
     [Fact]

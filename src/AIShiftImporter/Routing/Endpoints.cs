@@ -38,7 +38,16 @@ internal static class Endpoints
             return Results.BadRequest("Send multipart/form-data with a file field.");
         }
 
-        var form = await request.ReadFormAsync(ct);
+        IFormCollection form;
+        try
+        {
+            form = await request.ReadFormAsync(ct);
+        }
+        catch (InvalidDataException)
+        {
+            return Results.BadRequest("Invalid multipart form.");
+        }
+
         var file = form.Files.GetFile("file");
         if (file is null || form.Files.Count != 1 || file.Length is 0 or > MAX_BYTES)
         {
@@ -62,6 +71,11 @@ internal static class Endpoints
         if (!decision.Reject && decision.Rows is not { Length: > 0 and <= Roster.MAX_ROWS })
         {
             return Results.BadRequest("Provide shifts to publish.");
+        }
+
+        if (!decision.Reject && decision.Rows!.Any(row => row?.EmployeeId?.Contains(char.MinValue) == true))
+        {
+            return Results.BadRequest("Invalid employee number.");
         }
 
         var result = decision.Reject ? null : new Proposal("manual", decision.Rows!);
