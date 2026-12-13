@@ -38,6 +38,48 @@ public sealed record Shift
         return new(employee, date.ToDateTime(start), finish.ToDateTime(end), id);
     }
 
+    internal static Draft NormalizeLocalTimes(Draft row)
+    {
+        if (ReadTime(row.Start, out _) && ReadTime(row.End, out _))
+        {
+            return row;
+        }
+
+        if (!DateOnly.TryParseExact(row.Date, DATE_FORMAT, CultureInfo.InvariantCulture, DateTimeStyles.None,
+                out var date) || !TryLocalTime(row.Start, out var start, out var startDate)
+            || !TryLocalTime(row.End, out var end, out var endDate) || end == start
+            || (startDate.HasValue && startDate != date)
+            || (endDate.HasValue && endDate.Value.DayNumber - date.DayNumber != (end < start ? 1 : 0)))
+        {
+            return row;
+        }
+
+        return row with
+        {
+            Start = start.ToString(TIME_FORMAT, CultureInfo.InvariantCulture),
+            End = end.ToString(TIME_FORMAT, CultureInfo.InvariantCulture)
+        };
+    }
+
+    private static bool TryLocalTime(string value, out TimeOnly time, out DateOnly? date)
+    {
+        date = null;
+        if (ReadTime(value, out time))
+        {
+            return true;
+        }
+
+        if (!DateTime.TryParseExact(value, _timestamps, CultureInfo.InvariantCulture, DateTimeStyles.None,
+                out var local))
+        {
+            return false;
+        }
+
+        time = TimeOnly.FromDateTime(local);
+        date = DateOnly.FromDateTime(local);
+        return true;
+    }
+
     /// <summary>Checks for shared working time. Adjacent shifts are allowed.</summary>
     /// <param name="other">Another assignment, possibly for a different employee.</param>
     public bool Overlaps(Shift other)
@@ -63,4 +105,5 @@ public sealed record Shift
 
     private const string DATE_FORMAT = "yyyy-MM-dd";
     private const string TIME_FORMAT = "HH:mm";
+    private static readonly string[] _timestamps = [DATE_FORMAT + " " + TIME_FORMAT, DATE_FORMAT + "'T'" + TIME_FORMAT];
 }
