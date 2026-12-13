@@ -1,5 +1,6 @@
 /** @import { HttpClient } from './http-client.js' */
 /** @import { Draft, ImportResponse, Review, Receipt, Settings } from './contracts.js' */
+export const pageSize = 50;
 const imports = '/api/imports';
 
 /** @param {string} id */

@@ -24,7 +24,7 @@ function setup(t) {
     querySelectorAll: () => presets,
   };
   const refresh = t.mock.fn();
-  const billing = createBilling({ querySelector: () => panel }, refresh);
+  const billing = createBilling({ querySelector: () => panel }, refresh, {});
   function apply(first, last) {
     from.value = first;
     to.value = last;
