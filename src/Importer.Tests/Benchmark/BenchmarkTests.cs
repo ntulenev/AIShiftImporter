@@ -35,20 +35,26 @@ public sealed class BenchmarkTests
         var output = Directory.CreateDirectory(Path.Combine(Root(), "artifacts", "benchmark-replay")).FullName;
         await RunAsync(output, "replay", Path.Combine(baseline, "responses"));
         var actual = await DecisionsAsync(Path.Combine(output, "replay.json"));
-        var expected = await DecisionsAsync(Path.Combine(baseline, "live.json"));
-        actual.Should().Equal(expected);
+        var expected = await File.ReadAllTextAsync(Path.Combine(Root(), "evals", "benchmark", "expected.json"));
+        var truth = JsonNode.Parse(expected)!.AsArray();
+        actual.Should().HaveCount(truth.Count);
+        foreach (var item in truth)
+        {
+            var name = item!["file"]!.GetValue<string>();
+            var result = actual.Single(r => r!["file"]!.GetValue<string>() == name)!;
+            var stage = item["stage"]!.GetValue<string>();
+            result["stage"]!.GetValue<string>().Should().Be(stage, name);
+            var expectedRows = item["rows"]!.Deserialize<Draft[]>(Json)!;
+            result["draft"]!.Deserialize<Draft[]>(Json).Should().BeEquivalentTo(expectedRows);
+            result["published"]!.Deserialize<Draft[]>(Json).Should()
+                .BeEquivalentTo(stage == "Imported" ? expectedRows : Array.Empty<Draft>());
+        }
     }
 
-    private static async Task<string[]> DecisionsAsync(string path)
+    private static async Task<JsonArray> DecisionsAsync(string path)
     {
         var report = JsonNode.Parse(await File.ReadAllTextAsync(path))!;
-        var documents = report["documents"]!.AsArray();
-        foreach (var row in documents)
-        {
-            row!.AsObject().Remove("elapsedMs");
-        }
-
-        return [.. documents.Select(row => row!.ToJsonString())];
+        return report["documents"]!.AsArray();
     }
 
     [LiveBenchmarkFact]

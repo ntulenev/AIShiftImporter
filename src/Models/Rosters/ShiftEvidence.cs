@@ -11,25 +11,11 @@ namespace AIShiftImporter.Models;
 /// <param name="SourceText">Exact line or the two cell values joined by a vertical bar.</param>
 public sealed record ShiftEvidence(string Sheet, ImmutableArray<string> Cells, int Line, string SourceText)
 {
-    internal bool Supports(Draft row, string[] lines, IReadOnlyDictionary<string, Worksheet> sheets)
+    internal bool Supports(Draft row, IReadOnlyDictionary<string, Worksheet> sheets)
     {
         if (string.IsNullOrWhiteSpace(SourceText) || Cells.IsDefault || Sheet is null)
         {
             return false;
-        }
-
-        if (lines.Length > 0)
-        {
-            return Line > 0 && Line <= lines.Length && Sheet.Length == 0 && Cells.IsEmpty
-                && SourceText == lines[Line - 1].Trim()
-                && ScheduleCoverage.TextMatches(SourceText, [row])
-                && DateOnly.TryParseExact(row.Date, "yyyy-MM-dd", CultureInfo.InvariantCulture,
-                    DateTimeStyles.None, out var date)
-                && (SourceText.Contains(row.Date, StringComparison.Ordinal)
-                    || SourceText.Contains(date.ToString("MMMM d, yyyy", CultureInfo.InvariantCulture),
-                        StringComparison.OrdinalIgnoreCase))
-                && SourceText.Contains(row.Start, StringComparison.Ordinal)
-                && SourceText.Contains(row.End, StringComparison.Ordinal);
         }
 
         if (Line != 0 || !sheets.TryGetValue(Sheet, out var sheet) || Cells.Length != COORDINATES
