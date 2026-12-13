@@ -24,10 +24,12 @@ internal static class Composition
         services.AddSingleton<IDatabaseInitializer, DatabaseInitializer>();
         services.AddSingleton<IImportInbox, ImportQueue>();
         services.AddSingleton<IJobClaimer, ImportQueue>();
-        services.AddSingleton<IImportHistory, ImportQueries>();
-        services.AddSingleton<IImportDetails, ImportQueries>();
-        services.AddSingleton<IImportSource, ImportQueries>();
-        services.AddSingleton<IScheduleReader, ImportQueries>();
+        services.AddSingleton<IImportHistory, ImportHistory>();
+        services.AddSingleton<IImportDetails, ImportHistory>();
+        services.AddSingleton<IImportSource, ImportHistory>();
+        services.AddSingleton<IScheduleReader, ScheduleReader>();
+        services.AddSingleton<IImportChanges, ImportChanges>();
+        services.AddSingleton<IScheduleWriter, ScheduleWriter>();
         services.AddSingleton<IImportPublisher, ImportPublisher>();
         services.AddSingleton<IEmployeeDirectory, PostgresDirectory>();
         services.AddSingleton<ICalendarDirectory, PostgresDirectory>();

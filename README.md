@@ -103,9 +103,9 @@ Both readers produce draft shifts. The service publishes the whole file only whe
 <details>
 <summary>How the worker recovers interrupted imports and prevents duplicates</summary>
 
-[ImportWorker](src/AIShiftImporter/Hosting/ImportWorker.cs) polls the [PostgreSQL queue](src/Persistence/ImportQueue.cs), which claims one job with `FOR UPDATE SKIP LOCKED`. A claim lasts four minutes. The worker creates a scope for each claim and delegates processing to [ImportProcessor](src/Logic/ImportProcessor.cs), which gives the reader three minutes. After a restart another worker can reclaim an expired lease. An attempt number prevents an older worker from overwriting the result. Three interrupted attempts exhaust the retry budget. A provider error normally ends the job immediately.
+[ImportWorker](src/AIShiftImporter/Hosting/ImportWorker.cs) polls the [PostgreSQL queue](src/Persistence/Imports/ImportQueue.cs), which claims one job with `FOR UPDATE SKIP LOCKED`. A claim lasts four minutes. The worker creates a scope for each claim and delegates processing to [ImportProcessor](src/Logic/ImportProcessor.cs), which gives the reader three minutes. After a restart another worker can reclaim an expired lease. An attempt number prevents an older worker from overwriting the result. Three interrupted attempts exhaust the retry budget. A provider error normally ends the job immediately.
 
-[Publication](src/Persistence/ImportPublisher.cs) locks the import row, verifies every employee against PostgreSQL and checks for overlapping shifts. A short table lock serializes the final overlap check and insert. The database transaction commits the whole batch and status together. Model calls happen outside that transaction.
+[Publication](src/Persistence/Imports/ImportPublisher.cs) locks the import row, verifies every employee against PostgreSQL and checks for overlapping shifts. A short table lock serializes the final overlap check and insert. The database transaction commits the whole batch and status together. Model calls happen outside that transaction.
 
 ### How the domain protects an import
 
@@ -201,7 +201,7 @@ For example, after a partner confirms the correct second employee in `unknown.cs
 
 ## Billing
 
-The [token ledger](src/Persistence/TokenLedger.cs) records each model response before processing the requested tool. The key combines the job, attempt and turn. Saving a turn twice has no effect. A new processing attempt incurs its own usage. Pending, rejected and failed imports keep the tokens already consumed. [Billing reports](src/Persistence/BillingReports.cs) group those entries by UTC day.
+The [token ledger](src/Persistence/Billing/TokenLedger.cs) records each model response before processing the requested tool. The key combines the job, attempt and turn. Saving a turn twice has no effect. A new processing attempt incurs its own usage. Pending, rejected and failed imports keep the tokens already consumed. [Billing reports](src/Persistence/Billing/BillingReports.cs) group those entries by UTC day.
 
 ![Daily input and output tokens over the last 30 UTC days](docs/images/billing.png)
 
@@ -281,5 +281,5 @@ Use `npm run test:e2e` to run just the browser suite. It covers CSV uploads, aut
 | [Agent](src/Agent) | Bounded agent loop, [session selection](src/Agent/Sessions), [tool dispatch and execution](src/Agent/Tools) and [per-turn accounting](src/Agent/Accounting) |
 | [Transport](src/Transport) | HTTP request and response types, polling status and JSON projections |
 | [OpenAI](src/OpenAI) | Responses API transport, tool definitions, message decoding and replay |
-| [Persistence](src/Persistence) | PostgreSQL queue, migrations, publication and billing |
+| [Persistence](src/Persistence) | PostgreSQL [imports](src/Persistence/Imports), [schedule](src/Persistence/Schedule), [employees](src/Persistence/Employees), [billing](src/Persistence/Billing), migrations and connection management |
 | [Importer.Tests](src/Importer.Tests) | Offline and database-backed scenarios |
