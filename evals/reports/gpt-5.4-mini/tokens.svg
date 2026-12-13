@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="475" viewBox="0 0 840 475" role="img">
+<title>Token use by document</title>
+<rect x="0" y="0" width="840" height="475" rx="12" fill="#f2f7f8"/>
+<g font-family="Segoe UI, Arial, sans-serif">
+<text x="26" y="40" font-size="23" font-weight="700" fill="#13384b" text-anchor="start">Token use by document</text>
+<rect x="27" y="62" width="16" height="16" rx="4" fill="#007b71"/>
+<text x="50" y="76" font-size="17" font-weight="500" fill="#17364b" text-anchor="start">Input</text>
+<rect x="117" y="62" width="16" height="16" rx="4" fill="#385792"/>
+<text x="141" y="76" font-size="17" font-weight="500" fill="#17364b" text-anchor="start">Output</text>
+<text x="808" y="76" font-size="16" font-weight="500" fill="#476577" text-anchor="end">Total tokens</text>
+<text x="26" y="120" font-size="16" font-weight="500" fill="#476577" text-anchor="start">01</text>
+<text x="61" y="120" font-size="17" font-weight="500" fill="#17364b" text-anchor="start">Standard CSV</text>
+<rect x="218" y="105" width="486" height="18" rx="0" fill="#dee9ed"/>
+<rect x="218" y="105" width="0" height="18" rx="0" fill="#007b71"/>
+<rect x="218" y="105" width="0" height="18" rx="0" fill="#385792"/>
+<text x="808" y="120" font-size="17" font-weight="600" fill="#17364b" text-anchor="end">0</text>
+<text x="26" y="156" font-size="16" font-weight="500" fill="#476577" text-anchor="start">02</text>
+<text x="61" y="156" font-size="17" font-weight="500" fill="#17364b" text-anchor="start">Partner CSV</text>
+<rect x="218" y="141" width="486" height="18" rx="0" fill="#dee9ed"/>
+<rect x="218" y="141" width="201" height="18" rx="0" fill="#007b71"/>
+<rect x="419" y="141" width="37" height="18" rx="0" fill="#385792"/>
+<text x="808" y="156" font-size="17" font-weight="600" fill="#17364b" text-anchor="end">1,222</text>
+<text x="26" y="192" font-size="16" font-weight="500" fill="#476577" text-anchor="start">03</text>
+<text x="61" y="192" font-size="17" font-weight="500" fill="#17364b" text-anchor="start">Night grid</text>
+<rect x="218" y="177" width="486" height="18" rx="0" fill="#dee9ed"/>
+<rect x="218" y="177" width="439" height="18" rx="0" fill="#007b71"/>
+<rect x="657" y="177" width="47" height="18" rx="0" fill="#385792"/>
+<text x="808" y="192" font-size="17" font-weight="600" fill="#17364b" text-anchor="end">2,497</text>
+<text x="26" y="228" font-size="16" font-weight="500" fill="#476577" text-anchor="start">04</text>
+<text x="61" y="228" font-size="17" font-weight="500" fill="#17364b" text-anchor="start">Repeat shifts</text>
+<rect x="218" y="213" width="486" height="18" rx="0" fill="#dee9ed"/>
+<rect x="218" y="213" width="434" height="18" rx="0" fill="#007b71"/>
+<rect x="652" y="213" width="45" height="18" rx="0" fill="#385792"/>
+<text x="808" y="228" font-size="17" font-weight="600" fill="#17364b" text-anchor="end">2,463</text>
+<text x="26" y="264" font-size="16" font-weight="500" fill="#476577" text-anchor="start">05</text>
+<text x="61" y="264" font-size="17" font-weight="500" fill="#17364b" text-anchor="start">Single note</text>
+<rect x="218" y="249" width="486" height="18" rx="0" fill="#dee9ed"/>
+<rect x="218" y="249" width="193" height="18" rx="0" fill="#007b71"/>
+<rect x="411" y="249" width="26" height="18" rx="0" fill="#385792"/>
+<text x="808" y="264" font-size="17" font-weight="600" fill="#17364b" text-anchor="end">1,128</text>
+<text x="26" y="300" font-size="16" font-weight="500" fill="#476577" text-anchor="start">06</text>
+<text x="61" y="300" font-size="17" font-weight="500" fill="#17364b" text-anchor="start">Handover</text>
+<rect x="218" y="285" width="486" height="18" rx="0" fill="#dee9ed"/>
+<rect x="218" y="285" width="212" height="18" rx="0" fill="#007b71"/>
+<rect x="430" y="285" width="51" height="18" rx="0" fill="#385792"/>
+<text x="808" y="300" font-size="17" font-weight="600" fill="#17364b" text-anchor="end">1,352</text>
+<text x="26" y="336" font-size="16" font-weight="500" fill="#476577" text-anchor="start">07</text>
+<text x="61" y="336" font-size="17" font-weight="500" fill="#17364b" text-anchor="start">Unknown ID</text>
+<rect x="218" y="321" width="486" height="18" rx="0" fill="#dee9ed"/>
+<rect x="218" y="321" width="193" height="18" rx="0" fill="#007b71"/>
+<rect x="411" y="321" width="31" height="18" rx="0" fill="#385792"/>
+<text x="808" y="336" font-size="17" font-weight="600" fill="#17364b" text-anchor="end">1,149</text>
+<text x="26" y="372" font-size="16" font-weight="500" fill="#476577" text-anchor="start">08</text>
+<text x="61" y="372" font-size="17" font-weight="500" fill="#17364b" text-anchor="start">Open end</text>
+<rect x="218" y="357" width="486" height="18" rx="0" fill="#dee9ed"/>
+<rect x="218" y="357" width="193" height="18" rx="0" fill="#007b71"/>
+<rect x="411" y="357" width="31" height="18" rx="0" fill="#385792"/>
+<text x="808" y="372" font-size="17" font-weight="600" fill="#17364b" text-anchor="end">1,152</text>
+<text x="26" y="408" font-size="16" font-weight="500" fill="#476577" text-anchor="start">09</text>
+<text x="61" y="408" font-size="17" font-weight="500" fill="#17364b" text-anchor="start">Missing legend</text>
+<rect x="218" y="393" width="486" height="18" rx="0" fill="#dee9ed"/>
+<rect x="218" y="393" width="429" height="18" rx="0" fill="#007b71"/>
+<rect x="647" y="393" width="41" height="18" rx="0" fill="#385792"/>
+<text x="808" y="408" font-size="17" font-weight="600" fill="#17364b" text-anchor="end">2,417</text>
+<text x="26" y="444" font-size="16" font-weight="500" fill="#476577" text-anchor="start">10</text>
+<text x="61" y="444" font-size="17" font-weight="500" fill="#17364b" text-anchor="start">Image</text>
+<rect x="218" y="429" width="486" height="18" rx="0" fill="#dee9ed"/>
+<rect x="218" y="429" width="219" height="18" rx="0" fill="#007b71"/>
+<rect x="437" y="429" width="26" height="18" rx="0" fill="#385792"/>
+<text x="808" y="444" font-size="17" font-weight="600" fill="#17364b" text-anchor="end">1,262</text>
+</g>
+</svg>

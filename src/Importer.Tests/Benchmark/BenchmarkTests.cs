@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using AIShiftImporter.Models;
 using AIShiftImporter.OpenAI;
 using AIShiftImporter.Persistence;
@@ -25,6 +26,29 @@ public sealed class BenchmarkTests
         Directory.CreateDirectory(path);
         await RunAsync(path, "baseline");
         await RunAsync(path, "dry");
+    }
+
+    [PostgresFact]
+    public async Task ReplayMeasuredDecisionsAsync()
+    {
+        var baseline = Path.Combine(Root(), "evals", "reports", BenchmarkExchange.MODEL);
+        var output = Directory.CreateDirectory(Path.Combine(Root(), "artifacts", "benchmark-replay")).FullName;
+        await RunAsync(output, "replay", Path.Combine(baseline, "responses"));
+        var actual = await DecisionsAsync(Path.Combine(output, "replay.json"));
+        var expected = await DecisionsAsync(Path.Combine(baseline, "live.json"));
+        actual.Should().Equal(expected);
+    }
+
+    private static async Task<string[]> DecisionsAsync(string path)
+    {
+        var report = JsonNode.Parse(await File.ReadAllTextAsync(path))!;
+        var documents = report["documents"]!.AsArray();
+        foreach (var row in documents)
+        {
+            row!.AsObject().Remove("elapsedMs");
+        }
+
+        return [.. documents.Select(row => row!.ToJsonString())];
     }
 
     [LiveBenchmarkFact]

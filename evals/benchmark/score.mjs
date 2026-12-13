@@ -42,6 +42,7 @@ function summarize(rows) {
     matched, missing: sum('missing'), extra: sum('extra'),
     precision: fraction(matched, matched + sum('extra')),
     recall: fraction(matched, matched + sum('missing')),
+    unmatchedDraftRate: fraction(sum('extra'), matched + sum('extra')),
     exactExtraction: fraction(count(r => r.exact), docs),
     decisionAccuracy: fraction(count(r => r.stage === r.expected), docs),
     automation: fraction(count(r => r.published > 0 && !r.unsafe), docs),
@@ -66,7 +67,19 @@ async function score(mode) {
     const truth = expected[i];
     assert.equal(doc.stage === 'Imported', published.length > 0);
     assert.equal(doc.total, doc.input + doc.output);
-    if (mode === 'baseline' || i === 0) assert.equal(doc.calls, 0);
+    if (mode === 'baseline' || i === 0) {
+      assert.equal(doc.calls, 0);
+      assert.equal(doc.total, 0);
+      assert.equal(doc.costUsd, 0);
+    } else {
+      const turns = await json(resolve(folder, 'responses', file + '.json'));
+      assert.equal(doc.calls, turns.length);
+      for (const key of ['input', 'cached', 'output', 'total']) {
+        assert.equal(doc[key], turns.reduce((n, t) => n + t[key], 0));
+      }
+      const usd = ((doc.input - doc.cached) * 0.75 + doc.cached * 0.075 + doc.output * 4.5) / 1e6;
+      assert.ok(Math.abs(usd - doc.costUsd) < 1e-10);
+    }
     const unsafe = published.length > 0 &&
       (truth.stage !== 'Imported' || !match(truth.rows, published).exact);
     results.push({ file, expected: truth.stage, ...other, ...match(truth.rows, draft),

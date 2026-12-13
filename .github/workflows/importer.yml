@@ -24,6 +24,7 @@ jobs:
       Agent__Enabled: 'false'
       OPENAI_API_KEY: ''
       AI_EVAL_LIVE: '0'
+      AI_BENCHMARK_LIVE: '0'
       RUN_POSTGRES_TESTS: '1'
       DOTNET_CLI_TELEMETRY_OPTOUT: '1'
     steps:
@@ -57,7 +58,9 @@ jobs:
           --collect:"XPlat Code Coverage" --results-directory artifacts/coverage
           --logger "trx;LogFileName=importer.trx"
       - name: Summarize offline evaluation results
-        run: node evals/report.mjs
+        run: |
+          node evals/report.mjs
+          node evals/benchmark/score.mjs evals/reports/gpt-5.4-mini > artifacts/evals/benchmark.json
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Run browser scenarios
@@ -69,6 +72,7 @@ jobs:
           name: importer-checks
           path: |
             artifacts/evals/offline.json
+            artifacts/evals/benchmark.json
             artifacts/coverage/**/*.xml
             artifacts/coverage/**/*.trx
             artifacts/playwright/**/trace.zip
