@@ -19,6 +19,7 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="../../samples/*" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../tests/contracts/portal.json" Link="portal.json" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="../OpenAI/OpenAI.csproj" />
     <ProjectReference Include="../Agent/Agent.csproj" />
   </ItemGroup>
