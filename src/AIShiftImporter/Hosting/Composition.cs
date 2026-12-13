@@ -21,11 +21,16 @@ internal static class Composition
             .ValidateOnStart();
         services.AddSingleton<IPostgresPool, PostgresPool>();
         services.AddSingleton<IDatabaseInitializer, DatabaseInitializer>();
-        services.AddSingleton<IImportQueue, ImportQueue>();
-        services.AddSingleton<IImportQueries, ImportQueries>();
+        services.AddSingleton<IImportInbox, ImportQueue>();
+        services.AddSingleton<IJobClaimer, ImportQueue>();
+        services.AddSingleton<IImportHistory, ImportQueries>();
+        services.AddSingleton<IImportDetails, ImportQueries>();
+        services.AddSingleton<IImportSource, ImportQueries>();
+        services.AddSingleton<IScheduleReader, ImportQueries>();
         services.AddSingleton<IImportPublisher, ImportPublisher>();
         services.AddSingleton<IEmployeeDirectory, PostgresDirectory>();
-        services.AddSingleton<IPostgresDirectory, PostgresDirectory>();
+        services.AddSingleton<ICalendarDirectory, PostgresDirectory>();
+        services.AddSingleton<IPublicationDirectory, PostgresDirectory>();
         services.AddSingleton<ITokenLedger, TokenLedger>();
         services.AddSingleton<IBillingReports, BillingReports>();
         var settings = builder.Configuration.GetSection(AGENT);
@@ -55,7 +60,8 @@ internal static class Composition
             return options.IsAvailable ? sp.GetRequiredKeyedService<IRosterAgent>(AGENT) : new ManualFallback();
         });
         services.AddScoped<IRosterReader, RosterReader>();
-        services.AddSingleton<IWorkerClock, WorkerClock>();
+        services.AddSingleton<IPollDelay, WorkerClock>();
+        services.AddSingleton<IProcessingTimeout, WorkerClock>();
         services.AddScoped<IImportProcessor, ImportProcessor>();
         services.AddHostedService<ImportWorker>();
     }

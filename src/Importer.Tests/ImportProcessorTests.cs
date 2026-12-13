@@ -135,7 +135,7 @@ public sealed class ImportProcessorTests
 
     private readonly Mock<IRosterReader> _reader = new(MockBehavior.Strict);
     private readonly Mock<IImportPublisher> _publisher = new(MockBehavior.Strict);
-    private readonly Mock<IWorkerClock> _clock = new(MockBehavior.Strict);
+    private readonly Mock<IProcessingTimeout> _clock = new(MockBehavior.Strict);
     private readonly TestLogger<ImportProcessor> _logger = new();
     private readonly CancellationTokenSource _timeout = new();
 }

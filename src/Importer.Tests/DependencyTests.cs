@@ -16,6 +16,23 @@ namespace Importer.Tests;
 public sealed class DependencyTests
 {
     [Theory]
+    [InlineData(typeof(IImportHistory), "ListAsync")]
+    [InlineData(typeof(IImportDetails), "GetAsync")]
+    [InlineData(typeof(IImportSource), "SourceAsync")]
+    [InlineData(typeof(IScheduleReader), "WeekAsync")]
+    [InlineData(typeof(IImportInbox), "EnqueueAsync")]
+    [InlineData(typeof(IJobClaimer), "ClaimAsync")]
+    [InlineData(typeof(IPollDelay), "WaitForPollAsync")]
+    [InlineData(typeof(IProcessingTimeout), "StartTimeout")]
+    [InlineData(typeof(ISheetReply), "ReportSheet")]
+    [InlineData(typeof(IEmployeeReply), "ReportEmployees")]
+    public void ConsumersHaveAccessOnlyToTheirOwnOperation(Type contract, string operation)
+    {
+        contract.GetInterfaces().Should().BeEmpty();
+        contract.GetMethods().Should().ContainSingle().Which.Name.Should().Be(operation);
+    }
+
+    [Theory]
     [InlineData(true)]
     [InlineData(false)]
     public async Task ImporterServicesUseInterfacesAndResolveWithinTheirScopeAsync(bool enabled)

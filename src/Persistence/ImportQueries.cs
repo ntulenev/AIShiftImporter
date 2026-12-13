@@ -7,12 +7,12 @@ using Npgsql;
 namespace AIShiftImporter.Persistence;
 
 /// <summary>Reads import history and the calendar in PostgreSQL.</summary>
-public sealed class ImportQueries : IImportQueries
+public sealed class ImportQueries : IImportHistory, IImportDetails, IImportSource, IScheduleReader
 {
     /// <summary>Connects to the host-owned pool.</summary>
     /// <param name="pool">PostgreSQL connection pool.</param>
     /// <param name="directory">Staff for the weekly schedule.</param>
-    public ImportQueries(IPostgresPool pool, IPostgresDirectory directory)
+    public ImportQueries(IPostgresPool pool, ICalendarDirectory directory)
     {
         ArgumentNullException.ThrowIfNull(pool);
         ArgumentNullException.ThrowIfNull(directory);
@@ -92,6 +92,6 @@ public sealed class ImportQueries : IImportQueries
             full ? JsonSerializer.Deserialize<ImmutableArray<Evidence>>((string)reader["trace"]) : []);
 
     private const string COLUMNS = "id,name,created_at,updated_at,stage,method,shift_count,issue";
-    private readonly IPostgresDirectory _directory;
+    private readonly ICalendarDirectory _directory;
     private readonly IPostgresPool _pool;
 }

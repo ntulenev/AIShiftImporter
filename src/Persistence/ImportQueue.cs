@@ -4,7 +4,7 @@ using AIShiftImporter.Models;
 namespace AIShiftImporter.Persistence;
 
 /// <summary>Queues new files and issues exclusive processing leases.</summary>
-public sealed class ImportQueue : IImportQueue
+public sealed class ImportQueue : IImportInbox, IJobClaimer
 {
     /// <summary>Uses the shared application pool.</summary>
     /// <param name="pool">PostgreSQL connection pool.</param>

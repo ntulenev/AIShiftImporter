@@ -11,7 +11,7 @@ public sealed class ImportPublisher : IImportPublisher
     /// <summary>Uses a single transaction for directory validation, conflict detection and publication.</summary>
     /// <param name="pool">PostgreSQL connection pool.</param>
     /// <param name="directory">Transactional directory access.</param>
-    public ImportPublisher(IPostgresPool pool, IPostgresDirectory directory)
+    public ImportPublisher(IPostgresPool pool, IPublicationDirectory directory)
     {
         ArgumentNullException.ThrowIfNull(pool);
         ArgumentNullException.ThrowIfNull(directory);
@@ -104,5 +104,5 @@ public sealed class ImportPublisher : IImportPublisher
 
     private const string CONFLICT = "Import missing or already resolved.";
     private readonly IPostgresPool _pool;
-    private readonly IPostgresDirectory _directory;
+    private readonly IPublicationDirectory _directory;
 }
